@@ -14,6 +14,8 @@ export type ConsoleScriptOptions = {
   automatic: boolean
   needsInstall: boolean
   pid: number
+  /** The app's userData folder: the route, report, lock and log live beside its settings. */
+  stateDirectory: string
 }
 
 function ps(value: string): string {
@@ -83,6 +85,15 @@ if (-not $stateRoot) {
 }
 $resetMarker = Join-Path (Join-Path $stateRoot 'opencode') 'vintagecode-usage-reset'
 
+# The app reads these on its next start: the route to run on, the outcome to show once, and a lock
+# that stops a second reset from stacking on this one. The log outlives the console window.
+$stateDirectory = ${ps(options.stateDirectory)}
+New-Item -ItemType Directory -Force -Path $stateDirectory | Out-Null
+$routeFile = Join-Path $stateDirectory 'usage-route.json'
+$reportFile = Join-Path $stateDirectory 'usage-reset-report.json'
+$lockFile = Join-Path $stateDirectory 'usage-reset.lock'
+$logFile = Join-Path $stateDirectory 'usage-reset.log'
+
 # The automatic window is created hidden, so the transcript is the only visible record for
 # reviewing overnight resets; a manual run keeps its console instead.
 $transcript = $null
@@ -100,11 +111,40 @@ $torData = Join-Path $env:TEMP 'vintagecode-tor-data'
 $viaTor = $false
 $torProcess = $null
 
-function Step($text) { Write-Host "  > $text" -ForegroundColor DarkGray }
-function Ok($text) { Write-Host "  + $text" -ForegroundColor Green }
-function Bad($text) { Write-Host "  x $text" -ForegroundColor Red }
+function AddLog($text) {
+  try { Add-Content -LiteralPath $logFile -Value ((Get-Date).ToString('s') + ' ' + $text) } catch {}
+}
+
+function Step($text) { Write-Host "  > $text" -ForegroundColor DarkGray; AddLog ('step ' + $text) }
+function Ok($text) { Write-Host "  + $text" -ForegroundColor Green; AddLog ('ok ' + $text) }
+function Bad($text) { Write-Host "  x $text" -ForegroundColor Red; AddLog ('fail ' + $text) }
 function Note($text) { Write-Host "      $text" -ForegroundColor DarkGray }
 function Rule { Write-Host '  ----------------------------------------------------------' -ForegroundColor DarkCyan }
+
+function Get-EpochMs {
+  [int64]((Get-Date).ToUniversalTime() - [datetime]'1970-01-01T00:00:00Z').TotalMilliseconds
+}
+
+# One reset at a time. A crash can leave the file behind, so a live pid and a recent timestamp both
+# have to agree before this run stands down.
+$lockHeld = $false
+
+if (Test-Path -LiteralPath $lockFile) {
+  try {
+    $parts = (Get-Content -LiteralPath $lockFile -Raw).Trim() -split ';'
+    $otherPid = [int]$parts[0]
+    $age = (Get-EpochMs) - [int64]$parts[1]
+
+    if ($otherPid -gt 0 -and $otherPid -ne $PID -and $age -lt 600000 -and (Get-Process -Id $otherPid -ErrorAction SilentlyContinue)) {
+      Write-Host '  x another usage reset is already running.' -ForegroundColor Red
+      exit 3
+    }
+  } catch {}
+}
+
+Set-Content -LiteralPath $lockFile -Value ([string]$PID + ';' + [string](Get-EpochMs)) -NoNewline -Force
+$lockHeld = $true
+AddLog ('start automatic=' + $automatic)
 
 $scriptStarted = Get-Date
 $scriptStage = 0
@@ -906,6 +946,26 @@ if ($viaTor -and -not $automatic) {
   Write-Host ' (tor keeps running in the background; a new reset will pick up a fresh exit.)'
 }
 
+# The relaunched app inherits this route through its environment. The next start from the shortcut
+# does not, which is why the route is written here: without it the app returns to the address that
+# just ran out of free usage. No proxy means direct, and the old file goes away with it.
+$routeVia = if ($viaTor) { 'tor' } elseif ($proxy) { 'warp' } else { '' }
+
+if ($success -and $proxy) {
+  $route = @{ proxy = $proxy; via = $routeVia; at = (Get-EpochMs) }
+  [IO.File]::WriteAllText($routeFile, ($route | ConvertTo-Json -Compress))
+} else {
+  Remove-Item -LiteralPath $routeFile -Force -ErrorAction SilentlyContinue
+}
+
+# The app is closed while all of this happens, so the outcome is written for the boot that follows.
+$report = @{ ok = [bool]$success; at = (Get-EpochMs) }
+if ($finalIp) { $report.ip = $finalIp }
+if ($originalIp) { $report.previous = $originalIp }
+if ($routeVia) { $report.via = $routeVia }
+[IO.File]::WriteAllText($reportFile, ($report | ConvertTo-Json -Compress))
+AddLog ('finished success=' + $success + ' via=' + $routeVia)
+
 Phase 'relaunching VintageCode'
 
 if (-not $viaTor -and $torWarm) {
@@ -968,6 +1028,7 @@ if ($automatic) {
 
 Start-Sleep -Seconds $settleSeconds
 
+if ($lockHeld) { Remove-Item -LiteralPath $lockFile -Force -ErrorAction SilentlyContinue }
 if ($failure -or ($probeCli -and -not $success)) { exit 1 }
 exit 0
 `

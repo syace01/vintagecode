@@ -7,6 +7,7 @@ import { app } from "electron"
 import { debugBuild, memoryLogInterval } from "@opencode/gui-plugins/debug/options"
 import { APP_ID, APP_NAME, CHANNEL } from "../constants"
 import { remoteDebuggingPort } from "../diagnostics/options"
+import { UsageState } from "../usage-reset/state"
 
 const testOnboarding = process.env.OPENCODE_TEST_ONBOARDING === "1"
 
@@ -24,11 +25,6 @@ export function configureApplication() {
 
   app.setName(APP_NAME)
   app.setAppUserModelId(APP_ID)
-  // A usage reset restarts the app with VINTAGECODE_PROXY pointing at WARP. Chromium needs the switch; the loopback
-  // bypass keeps the local sidecar and the app's own IPC reachable through the tunnel.
-  const proxy = process.env.VINTAGECODE_PROXY
-  app.commandLine.appendSwitch("proxy-bypass-list", proxy ? "localhost;127.0.0.1;::1" : "<-loopback>")
-  if (proxy) app.commandLine.appendSwitch("proxy-server", proxy)
   const features = app.commandLine.getSwitchValue("enable-features")
   app.commandLine.appendSwitch("enable-features", features ? `${jsCallStackFeature},${features}` : jsCallStackFeature)
 
@@ -55,6 +51,14 @@ export function configureApplication() {
 
     if (testOnboarding) app.setPath("documents", path.join(testRoot, "documents"))
   }
+
+  // A usage reset restarts the app with VINTAGECODE_PROXY pointing at WARP or Tor, and an earlier reset
+  // leaves the same route on disk so a start from the shortcut keeps it. This runs after setPath, because
+  // the saved route lives in userData. Chromium needs the switch; the loopback bypass keeps the local
+  // sidecar and the app's own IPC reachable through the tunnel.
+  const proxy = UsageState.apply()
+  app.commandLine.appendSwitch("proxy-bypass-list", proxy ? "localhost;127.0.0.1;::1" : "<-loopback>")
+  if (proxy) app.commandLine.appendSwitch("proxy-server", proxy)
 
   // V8 bytecode for the main bundle survives between launches, like the renderer's code cache.
   enableCompileCache(path.join(app.getPath("userData"), "compile-cache"))

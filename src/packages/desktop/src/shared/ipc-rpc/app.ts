@@ -82,10 +82,24 @@ export const AppResetUsage = Rpc.make("AppResetUsage", {
     }),
     Schema.Struct({
       status: Schema.Literal("failed"),
-      reason: Schema.Literals(["managed", "command", "verify"]),
+      reason: Schema.Literals(["managed", "command", "verify", "busy"]),
       detail: Schema.optionalKey(Schema.String),
     }),
   ]),
+})
+
+// The reset console runs while the app is closed, so it leaves its outcome on disk. Reading it
+// consumes it: one reset shows one notice, on the boot that follows.
+export const AppGetUsageResetReport = Rpc.make("AppGetUsageResetReport", {
+  success: Schema.NullOr(
+    Schema.Struct({
+      ok: Schema.Boolean,
+      ip: Schema.optionalKey(Schema.String),
+      previous: Schema.optionalKey(Schema.String),
+      via: Schema.optionalKey(Schema.String),
+      at: Schema.optionalKey(Schema.Number),
+    }),
+  ),
 })
 
 // The auto-reset toggle lives in the main process: it keeps watching the server log while the window is closed.
@@ -119,6 +133,7 @@ export const AppRpcs = RpcGroup.make(
   AppSetNativeTranslations,
   AppRelaunch,
   AppResetUsage,
+  AppGetUsageResetReport,
   AppGetUsageAutoReset,
   AppSetUsageAutoReset,
   AppGetUsageAutoContinue,

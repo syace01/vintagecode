@@ -9,6 +9,34 @@ import type { UsageResetFailure, UsageResetState } from "./machine"
 
 type OpenState = Extract<UsageResetState, { status: "missing" | "failed" }>
 
+/**
+ * A reset closes the app and moves the network route, so the corner control asks before it starts.
+ * The confirmation carries the same facts the console prints, in the place the person is looking.
+ */
+export function UsageResetConfirmDialog(props: { onConfirm: () => void }) {
+  const dialog = useDialog()
+  const language = useLanguage()
+
+  return (
+    <Dialog fit containerClass="w-[min(calc(100vw-32px),440px)]!">
+      <DialogHeader hideClose>
+        <DialogTitleGroup
+          title={language.t("usageReset.confirm.title")}
+          description={language.t("usageReset.confirm.description")}
+        />
+      </DialogHeader>
+      <DialogFooter>
+        <Button variant="ghost" autofocus onClick={() => dialog.close()}>
+          {language.t("common.cancel")}
+        </Button>
+        <Button variant="neutral" onClick={props.onConfirm}>
+          {language.t("usageReset.confirm.action")}
+        </Button>
+      </DialogFooter>
+    </Dialog>
+  )
+}
+
 export function UsageResetDialog(props: { state: OpenState; onRetry: () => void }) {
   const dialog = useDialog()
   const language = useLanguage()
@@ -97,6 +125,8 @@ export function UsageResetDialog(props: { state: OpenState; onRetry: () => void 
 
 function failureKey(reason: UsageResetFailure) {
   if (reason === "managed") return "usageReset.failed.managed" as const
+
+  if (reason === "busy") return "usageReset.failed.busy" as const
 
   if (reason === "command") return "usageReset.failed.command" as const
 

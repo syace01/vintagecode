@@ -114,6 +114,19 @@ export const dict = {
     "Cloudflare WARP returned an error. Check that the WARP client is running, then try again.",
   "usageReset.failed.verify":
     "WARP registered again, but VintageCode couldn’t confirm a new IP address. Check your connection, then try again.",
+  "usageReset.failed.busy":
+    "Another reset is still running. Wait for it to finish, then try again.",
+  "usageReset.confirm.title": "Reset usage now?",
+  "usageReset.confirm.description":
+    "VintageCode closes, changes your IP with Cloudflare WARP (or Tor), checks that free usage works, then reopens. Saved drafts stay.",
+  "usageReset.confirm.action": "Reset now",
+  "usageReset.report.ok.title": "Usage reset complete",
+  "usageReset.report.ok.changed": "New exit {{ip}} (was {{previous}}). Free usage is working.",
+  "usageReset.report.ok.ip": "New exit {{ip}}. Free usage is working.",
+  "usageReset.report.ok.description": "Free usage is working again.",
+  "usageReset.report.failed.title": "Reset finished without free usage",
+  "usageReset.report.failed.description":
+    "No address had free usage this time. Try again in a few minutes - the free window moves between exits.",
   "usageAutoContinue.resumed.title": "Usage reset finished",
   "usageAutoContinue.resumed.description": "Continuing your interrupted prompt.",
   "usageAutoContinue.failed.title": "Usage reset couldn’t resume your prompt",

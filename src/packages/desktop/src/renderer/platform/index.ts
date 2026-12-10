@@ -29,6 +29,7 @@ export function createDesktopPlatform(api: ElectronAPI, windowState: DesktopWind
     recordFatalRendererError: (error) => api.recordFatalRendererError(error),
     restart: async () => api.relaunch(),
     resetUsage: () => api.resetUsage(),
+    getUsageResetReport: () => api.getUsageResetReport(),
     getUsageAutoReset: () => api.getUsageAutoReset(),
     setUsageAutoReset: (enabled) => api.setUsageAutoReset(enabled),
     getUsageAutoContinue: () => api.getUsageAutoContinue(),

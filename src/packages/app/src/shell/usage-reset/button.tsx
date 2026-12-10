@@ -4,10 +4,11 @@ import { Loader } from "@opencode/ui/loader"
 import { createEffect, createSignal, onCleanup, Show } from "solid-js"
 import { useLanguage } from "@/runtime/i18n/language"
 import { usePlatform } from "@/runtime/platform/platform"
-import { UsageResetDialog } from "./dialog"
+import { UsageResetConfirmDialog, UsageResetDialog } from "./dialog"
 import {
   IDLE_USAGE_RESET,
   isUsageResetBusy,
+  isUsageResetConfirmOpen,
   isUsageResetDialogOpen,
   transitionUsageReset,
   usageResetLabelKey,
@@ -16,8 +17,9 @@ import {
 } from "./machine"
 
 /**
- * The corner control: one press asks the main process to start a reset. On Windows the app closes and a console
- * re-registers WARP and reopens VintageCode; a missing CLI or a failure opens the dialog instead.
+ * The corner control: one press asks for confirmation, then the main process starts a reset. On
+ * Windows the app closes and a console re-registers WARP or Tor, verifies free usage, and reopens
+ * VintageCode; a missing client or a failure opens the dialog instead.
  */
 export function UsageResetButton() {
   const platform = usePlatform()
@@ -27,12 +29,11 @@ export function UsageResetButton() {
 
   const dispatch = (event: UsageResetEvent) => setMachine((state) => transitionUsageReset(state, event))
 
-  const submit = async () => {
+  // The caller has already confirmed (or retried); the machine is `working` by the time this runs.
+  const run = async () => {
     const reset = platform.resetUsage
 
-    if (!reset || isUsageResetBusy(machine())) return
-
-    dispatch({ type: "reset.requested" })
+    if (!reset) return
 
     const result = await reset().catch(() => undefined)
 
@@ -47,6 +48,35 @@ export function UsageResetButton() {
 
     dispatch({ type: "reset.done" })
   }
+
+  const request = () => {
+    if (isUsageResetBusy(machine())) return
+
+    dispatch({ type: "reset.requested" })
+  }
+
+  // A retry from the failure dialog skips the confirmation: the person accepted the reset already.
+  const retry = () => {
+    dispatch({ type: "reset.confirmed" })
+    void run()
+  }
+
+  createEffect(() => {
+    if (!isUsageResetConfirmOpen(machine())) return
+
+    void dialog.show(
+      () => (
+        <UsageResetConfirmDialog
+          onConfirm={() => {
+            dialog.close()
+            dispatch({ type: "reset.confirmed" })
+            void run()
+          }}
+        />
+      ),
+      () => dispatch({ type: "reset.cancelled" }),
+    )
+  })
 
   // Main pushes this for automatic resets while the user is mid-prompt, so the pill flips to
   // Restarting even though nobody touched the corner control; unlisten ties it to this mount.
@@ -70,7 +100,7 @@ export function UsageResetButton() {
     if (!isUsageResetDialogOpen(state)) return
 
     void dialog.show(
-      () => <UsageResetDialog state={state} onRetry={() => void submit()} />,
+      () => <UsageResetDialog state={state} onRetry={retry} />,
       () => dispatch({ type: "dialog.dismissed" }),
     )
   })
@@ -83,7 +113,7 @@ export function UsageResetButton() {
         aria-label={language.t("usageReset.tooltip")}
         title={language.t("usageReset.tooltip")}
         disabled={isUsageResetBusy(machine())}
-        onClick={() => void submit()}
+        onClick={request}
         class="absolute start-[11px] bottom-[10px] z-30 flex h-7 items-center gap-1.5 rounded-full border border-v2-border-border-base bg-v2-background-bg-base px-2.5 text-[12px] leading-4 font-[440] tracking-[-0.04px] text-v2-text-text-faint shadow-sm transition-colors hover:bg-v2-background-bg-layer-02 hover:text-v2-text-text-muted focus-visible:bg-v2-background-bg-layer-02 focus-visible:outline-none disabled:pointer-events-none"
       >
         <Show

@@ -83,6 +83,7 @@ export const api: ElectronAPI = {
   showWindow: () => invoke("WindowShow"),
   relaunch: () => send("AppRelaunch"),
   resetUsage: () => invoke("AppResetUsage"),
+  getUsageResetReport: () => invoke("AppGetUsageResetReport"),
   getUsageAutoReset: () => invoke("AppGetUsageAutoReset"),
   setUsageAutoReset: (enabled) => invoke("AppSetUsageAutoReset", { enabled }),
   getUsageAutoContinue: () => invoke("AppGetUsageAutoContinue"),

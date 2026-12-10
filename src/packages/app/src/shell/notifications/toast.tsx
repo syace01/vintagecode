@@ -1,8 +1,9 @@
 import { Icon, type IconProps } from "@opencode/ui/icon"
 import { Toast, showToast, type ToastOptions } from "@opencode/ui/toast"
-import { createEffect, type JSX } from "solid-js"
+import { createEffect, onMount, type JSX } from "solid-js"
 import { Predicate } from "effect"
 import { useLanguage } from "@/runtime/i18n/language"
+import { usePlatform } from "@/runtime/platform/platform"
 import {
   acknowledgeLocalStorageNotice,
   localStorageNoticePending,
@@ -18,6 +19,29 @@ type AppToastOptions = Omit<ToastOptions, "icon"> & {
 
 export function ToastRegion() {
   const language = useLanguage()
+  const platform = usePlatform()
+
+  // The reset console runs while this app is closed, so it leaves its outcome on disk. The first
+  // boot after a reset reads it once and says what happened, which neither app did before.
+  onMount(async () => {
+    const report = await platform.getUsageResetReport?.().catch(() => undefined)
+
+    if (!report) return
+
+    const details = report.ok
+      ? report.ip && report.previous
+        ? language.t("usageReset.report.ok.changed", { ip: report.ip, previous: report.previous })
+        : report.ip
+          ? language.t("usageReset.report.ok.ip", { ip: report.ip })
+          : language.t("usageReset.report.ok.description")
+      : language.t("usageReset.report.failed.description")
+
+    showAppToast({
+      variant: report.ok ? "success" : "error",
+      title: language.t(report.ok ? "usageReset.report.ok.title" : "usageReset.report.failed.title"),
+      description: details,
+    })
+  })
 
   // A write can fail before this region mounts, so the notice waits in storage state until shown once.
   createEffect(() => {

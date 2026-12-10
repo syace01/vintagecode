@@ -14,6 +14,7 @@ import { BackgroundService } from "../service/background-service"
 import { SidecarCredentials } from "../service/sidecar-credentials"
 import { UsageAutoReset } from "../usage-reset/auto-reset"
 import { UsageReset } from "../usage-reset"
+import { UsageState } from "../usage-reset/state"
 import { getWindowID, setBackgroundColor } from "../windows"
 import { sender } from "./context"
 
@@ -78,10 +79,16 @@ export const appHandlers = AppRpcs.toLayer(
               // Let the reply land so the renderer can say it is restarting before the window goes away.
               if (result.status === "started") setTimeout(() => app.quit(), 900)
 
-              if (result.status === "done") setTimeout(lifecycle.relaunch, 1_200)
+              if (result.status === "done") {
+                // macOS and Linux rotate in place; the relaunched app gets the same notice Windows
+                // gets from its console script.
+                UsageState.writeReport({ ok: true, ip: result.ip, previous: result.previous, via: "warp" })
+                setTimeout(lifecycle.relaunch, 1_200)
+              }
             }),
           ),
         ),
+      AppGetUsageResetReport: () => Effect.sync(() => UsageState.takeReport()),
     })
   }),
 )

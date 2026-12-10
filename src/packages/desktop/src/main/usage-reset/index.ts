@@ -12,6 +12,7 @@ import { UsageResetStarted } from "../../shared/ipc-rpc/events"
 import { emitIpcEvent } from "../ipc-events"
 import { getMainWindows } from "../windows"
 import { consoleScript, type RestartCommand } from "./console-script"
+import { UsageState } from "./state"
 
 const locate = promisify(execFile)
 
@@ -40,6 +41,10 @@ const installed: Partial<Record<NodeJS.Platform, readonly string[]>> = {
 
 
 export async function resetUsage(options: { automatic?: boolean } = {}): Promise<UsageResetResult> {
+  // A reset that is still running already owns the network work. Starting a second one would
+  // replace its window and race two registrations against Cloudflare's rate limit.
+  if (UsageState.lockActive()) return { status: "failed", reason: "busy" }
+
   const cli = await resolveCli()
 
   if (process.platform !== "win32") {
@@ -59,6 +64,7 @@ export async function resetUsage(options: { automatic?: boolean } = {}): Promise
       cli ? await proxyPort(cli) : undefined,
       options.automatic === true,
       !cli,
+      app.getPath("userData"),
     )
   } catch (error) {
     return {
@@ -135,13 +141,14 @@ function openConsole(
   port: number | undefined,
   automatic: boolean,
   needsInstall: boolean,
+  stateDirectory: string,
 ) {
   const script = join(tmpdir(), `vintagecode-usage-reset-${process.pid}.ps1`)
 
   
   writeFileSync(
     script,
-    `\uFEFF${consoleScript({ cli, probe, restart, port, automatic, needsInstall, pid: process.pid })}`,
+    `\uFEFF${consoleScript({ cli, probe, restart, port, automatic, needsInstall, pid: process.pid, stateDirectory })}`,
     "utf8",
   )
 

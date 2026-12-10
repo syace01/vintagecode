@@ -42,7 +42,15 @@ export type UsageResetResult =
   | { status: "missing" }
   | { status: "started" }
   | { status: "done"; ip: string; previous?: string }
-  | { status: "failed"; reason: "managed" | "command" | "verify"; detail?: string }
+  | { status: "failed"; reason: "managed" | "command" | "verify" | "busy"; detail?: string }
+
+/** What the reset console left on disk for the relaunched app to show once. */
+export type UsageResetReport = {
+  ok: boolean
+  ip?: string
+  previous?: string
+  via?: string
+}
 
 type PlatformBase = {
   requestMicrophone?(): Promise<boolean>
@@ -151,6 +159,9 @@ type PlatformBase = {
 
   /** Replace the network identity through Cloudflare WARP and restart the app (desktop only) */
   resetUsage?(): Promise<UsageResetResult>
+
+  /** Read and consume the outcome the reset console left for this boot (desktop only) */
+  getUsageResetReport?(): Promise<UsageResetReport | null>
 
   /** Get whether a usage limit resets the network identity automatically (desktop only) */
   getUsageAutoReset?(): Promise<boolean>

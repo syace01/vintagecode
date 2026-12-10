@@ -10,6 +10,7 @@ export {
   type FatalRendererErrorLog,
   type Platform,
   PlatformProvider,
+  type UsageResetReport,
   type UsageResetResult,
 } from "./runtime/platform/platform"
 
