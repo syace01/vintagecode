@@ -1,0 +1,34 @@
+# --- Dependencies ---
+node_modules/
+node_modules.broken/
+.old_modules*/
+.bun-cache/
+
+# --- Build output (anchored to repo root) ---
+/build/
+dist/
+dist-node/
+ts-dist/
+out/
+.turbo/
+*.bun-build
+tsconfig.tsbuildinfo
+
+# --- Local-only backups ---
+backup/
+
+# --- Logs & secrets ---
+*.log
+.env
+.env.*
+.release-token
+
+# --- OS junk ---
+Thumbs.db
+.DS_Store
+desktop.ini
+
+# --- Bundled CLI (built by the release pipeline, not committed) ---
+src/packages/desktop/resources/opencode-cli
+src/packages/desktop/resources/opencode-cli.exe
+src/packages/desktop/resources/opencode-cli.version

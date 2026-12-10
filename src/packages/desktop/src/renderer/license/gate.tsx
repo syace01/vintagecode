@@ -1,0 +1,505 @@
+// The free-key gate.
+//
+// VintageCode is free. A user gets a key by completing one Work.ink gate, and the
+// key that comes back is a signed lease bound to this device. There are no
+// plans, no upgrade buttons, and no payment forms in the app.
+//
+// Flow:
+//   1. stored lease -> verify offline -> straight in
+//   2. "Get a free key" -> open <license>/v1/gate/workink/start?uid=<device>
+//   3. Work.ink postbacks the server, the server stashes a key for this device
+//   4. the gate polls /v1/claim?uid=<device>, receives the key, activates, stores
+//      the lease, and the app opens
+//
+// The server URL and public key are compile-time constants (license/config.ts).
+
+import { useLanguage } from "@opencode/app/desktop"
+import { Show, createSignal, onCleanup, onMount, type JSX } from "solid-js"
+import type { ElectronAPI } from "../api-types"
+import {
+  CLAIM_POLL_MS,
+  CLAIM_TIMEOUT_MS,
+  CLAIM_URL,
+  GATE_START,
+  LICENSE_PUBLIC_KEY,
+  LICENSE_URL,
+  STORAGE,
+} from "./config"
+import { verifyLease, type Claims } from "./verify"
+
+type Phase = "checking" | "locked" | "waiting" | "activating" | "ready"
+
+const ERRORS: Record<string, string> = {
+  no_seats: "license.error.noSeats",
+  expired: "license.error.expired",
+  revoked: "license.error.revoked",
+  bad_request: "license.error.badRequest",
+  bad_lease: "license.error.badLease",
+  invalid_key: "license.error.invalidKey",
+}
+
+export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) {
+  const language = useLanguage()
+  const [phase, setPhase] = createSignal<Phase>("checking")
+  const [claims, setClaims] = createSignal<Claims>()
+  const [input, setInput] = createSignal("")
+  const [error, setError] = createSignal<string | undefined>("")
+  const [notice, setNotice] = createSignal<string | undefined>("")
+  const [showKey, setShowKey] = createSignal(false)
+  const [elapsed, setElapsed] = createSignal(0)
+
+  let poll: ReturnType<typeof setInterval> | undefined
+
+  // The keystore stores a 16-character fingerprint in the lease (server.ts mints
+  // hwid.slice(0, 16)), so comparison happens on the same prefix.
+  function fingerprint() {
+    return device().slice(0, 16)
+  }
+
+  function device(): string {
+    let id = localStorage.getItem(STORAGE.device)
+
+    if (!id) {
+      id = `vc-${crypto.randomUUID().replace(/-/g, "")}`
+      localStorage.setItem(STORAGE.device, id)
+    }
+
+    return id
+  }
+
+  function stopPoll() {
+    if (poll !== undefined) {
+      clearInterval(poll)
+      poll = undefined
+    }
+    setElapsed(0)
+  }
+
+  onCleanup(stopPoll)
+
+  onMount(async () => {
+    // Dev-only escape hatch for working on the app itself; compiled out of
+    // production bundles because import.meta.env.DEV is false there.
+    if (import.meta.env.DEV && import.meta.env.VITE_VINTAGECODE_LICENSE_BYPASS === "1") {
+      setPhase("ready")
+      return
+    }
+
+    const stored = localStorage.getItem(STORAGE.lease)
+
+    if (!stored) {
+      setPhase("locked")
+      return
+    }
+
+    const result = await verifyLease(stored, LICENSE_PUBLIC_KEY, { hwid: fingerprint() })
+
+    if (result.ok) {
+      setClaims(result.claims)
+      setPhase("ready")
+      return
+    }
+
+    // Expired leases are the normal case; a bad signature is not. Either way
+    // the stored token is useless, and the gate asks for a key.
+    localStorage.removeItem(STORAGE.lease)
+    setNotice(result.reason === "expired" ? language.t("license.error.expired") : "")
+    setPhase("locked")
+  })
+
+  async function activate(raw: string) {
+    const value = raw.trim()
+
+    if (!value) {
+      setError(language.t("license.error.empty"))
+      return
+    }
+
+    setPhase("activating")
+    setError("")
+    setNotice(language.t("license.activating"))
+
+    try {
+      const response = await fetch(`${LICENSE_URL}/v1/activate`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ key: value, hwid: device() }),
+      })
+
+      const data = (await response.json().catch(() => ({}))) as {
+        lease?: string
+        error?: string
+      }
+
+      if (!response.ok) {
+        const key = ERRORS[data.error ?? ""]
+        setPhase("locked")
+        setNotice("")
+        setError(key ? language.t(key) : language.t("license.error.generic", { status: response.status }))
+        return
+      }
+
+      if (!data.lease) {
+        setPhase("locked")
+        setNotice("")
+        setError(language.t("license.error.noLease"))
+        return
+      }
+
+      const verified = await verifyLease(data.lease, LICENSE_PUBLIC_KEY, { hwid: fingerprint() })
+
+      if (!verified.ok) {
+        setPhase("locked")
+        setNotice("")
+        setError(`${language.t("license.error.verify")} (${verified.reason})`)
+        return
+      }
+
+      localStorage.setItem(STORAGE.lease, data.lease)
+      setClaims(verified.claims)
+      setNotice("")
+      setPhase("ready")
+    } catch {
+      setPhase("locked")
+      setNotice("")
+      setError(language.t("license.error.unreachable"))
+    }
+  }
+
+  async function startFree() {
+    stopPoll()
+    setPhase("waiting")
+    setError("")
+
+    const opened = await props.api.openBrowser(GATE_START(device())).catch(() => false)
+
+    if (!opened) {
+      setPhase("locked")
+      setError(language.t("license.error.browser"))
+      return
+    }
+
+    const startedAt = Date.now()
+    const deadline = startedAt + CLAIM_TIMEOUT_MS
+
+    poll = setInterval(async () => {
+      if (Date.now() > deadline) {
+        stopPoll()
+        setPhase("locked")
+        setError(language.t("license.error.timeout") ?? "")
+        return
+      }
+
+      setElapsed(Math.floor((Date.now() - startedAt) / 1000))
+
+      try {
+        const response = await fetch(CLAIM_URL(device()))
+
+        if (response.status === 202) return
+
+        if (!response.ok) {
+          stopPoll()
+          setPhase("locked")
+          setError(language.t("license.error.claimStatus", { status: response.status }) ?? "")
+          return
+        }
+
+        const data = (await response.json()) as { ready?: boolean; key?: string }
+
+        if (data.ready && data.key) {
+          stopPoll()
+          await activate(data.key)
+        }
+      } catch {
+        // A dropped poll is not a failed gate; keep waiting until the deadline.
+      }
+    }, CLAIM_POLL_MS)
+  }
+
+  function cancel() {
+    stopPoll()
+    setPhase("locked")
+    setError("")
+    setNotice("")
+  }
+
+  function signOut() {
+    localStorage.removeItem(STORAGE.lease)
+    setClaims(undefined)
+    setPhase("locked")
+    setNotice("")
+  }
+
+  return (
+    <>
+      <style>{CSS}</style>
+
+      <Show
+        when={phase() === "ready"}
+        fallback={
+          <div class="fc-gate">
+            <div class="fc-gate-card">
+              <div class="fc-gate-brand">
+                <span class="fc-gate-dot" />
+                <span>{language.t("license.brand")}</span>
+              </div>
+
+              <h1 class="fc-gate-title">{language.t("license.title")}</h1>
+              <p class="fc-gate-copy">{language.t("license.copy")}</p>
+
+              <Show when={phase() === "checking"}>
+                <p class="fc-gate-note">{language.t("license.checking")}</p>
+              </Show>
+
+              <Show when={phase() !== "checking"}>
+                <div class="fc-gate-actions">
+                  <button
+                    class="fc-gate-primary"
+                    onClick={() => void startFree()}
+                    disabled={phase() === "waiting"}
+                  >
+                    {phase() === "waiting"
+                      ? elapsed() > 0
+                        ? language.t("license.waiting.progress", { seconds: elapsed() })
+                        : language.t("license.waiting")
+                      : language.t("license.getKey")}
+                  </button>
+
+                  <Show when={phase() === "waiting"}>
+                    <button class="fc-gate-secondary" onClick={cancel}>
+                      {language.t("license.cancel")}
+                    </button>
+                  </Show>
+
+                  <Show when={phase() !== "waiting"}>
+                    <button class="fc-gate-secondary" onClick={() => setShowKey(!showKey())}>
+                      {showKey() ? language.t("license.hideKey") : language.t("license.haveKey")}
+                    </button>
+                  </Show>
+                </div>
+
+                <Show when={showKey() || phase() === "activating"}>
+                  <div class="fc-gate-form">
+                    <input
+                      class="fc-gate-input"
+                      value={input()}
+                      spellcheck={false}
+                      autocomplete="off"
+                      placeholder={language.t("license.placeholder")}
+                      onInput={(event) => setInput(event.currentTarget.value)}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter") void activate(input())
+                      }}
+                    />
+                    <button
+                      class="fc-gate-primary fc-gate-inline"
+                      onClick={() => void activate(input())}
+                      disabled={phase() === "activating"}
+                    >
+                      {language.t("license.activate")}
+                    </button>
+                  </div>
+                </Show>
+
+                <Show when={notice()}>
+                  <p class="fc-gate-note">{notice()}</p>
+                </Show>
+
+                <Show when={error()}>
+                  <p class="fc-gate-error">{error()}</p>
+                </Show>
+              </Show>
+
+              <div class="fc-gate-foot">
+                <span>{language.t("license.foot")}</span>
+                <span class="fc-gate-device">claim code {fingerprint()}</span>
+              </div>
+            </div>
+          </div>
+        }
+      >
+        <Show when={claims()}>
+          {(value) => {
+            const days = Math.max(0, Math.ceil((value().exp * 1000 - Date.now()) / 86_400_000))
+            return (
+              <div class="fc-gate-chip" title={`${value().kid.slice(0, 8)}`}>
+                <span class="fc-gate-dot" />
+                <span>{language.t("license.chip", { plan: value().plan, days })}</span>
+                <button onClick={signOut}>{language.t("license.signOut")}</button>
+              </div>
+            )
+          }}
+        </Show>
+        {props.children}
+      </Show>
+    </>
+  )
+}
+
+const CSS = `
+.fc-gate {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--background-base, #0b0d10);
+  color: var(--text-base, #e8eaed);
+  z-index: 50;
+  padding: 24px;
+}
+
+.fc-gate-card {
+  width: min(460px, 100%);
+  border: 1px solid var(--border-weak-base, #1f242b);
+  border-radius: 18px;
+  background: var(--surface-base, #0d1014);
+  padding: 32px;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5);
+}
+
+.fc-gate-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--text-weak, #9aa3ad);
+  text-transform: uppercase;
+}
+
+.fc-gate-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  background: #24e07a;
+  box-shadow: 0 0 12px #24e07a;
+}
+
+.fc-gate-title {
+  margin: 22px 0 10px;
+  font-size: 28px;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.fc-gate-copy {
+  margin: 0 0 22px;
+  color: var(--text-weak, #9aa3ad);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.fc-gate-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.fc-gate-primary {
+  appearance: none;
+  border: 0;
+  border-radius: 12px;
+  background: #24e07a;
+  color: #06130b;
+  font-size: 14px;
+  font-weight: 700;
+  padding: 13px 16px;
+  cursor: pointer;
+}
+
+.fc-gate-primary:hover:not(:disabled) { filter: brightness(1.06); }
+.fc-gate-primary:disabled { opacity: 0.55; cursor: default; }
+
+.fc-gate-secondary {
+  appearance: none;
+  border: 1px solid var(--border-weak-base, #252b33);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--text-base, #e8eaed);
+  font-size: 14px;
+  font-weight: 600;
+  padding: 12px 16px;
+  cursor: pointer;
+}
+
+.fc-gate-secondary:hover { background: var(--surface-hover-base, #14181d); }
+
+.fc-gate-form {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.fc-gate-input {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid var(--border-weak-base, #252b33);
+  border-radius: 12px;
+  background: var(--background-weak-base, #0a0c0f);
+  color: var(--text-base, #e8eaed);
+  font-family: var(--font-family-mono, ui-monospace, monospace);
+  font-size: 13px;
+  padding: 12px 14px;
+  outline: none;
+}
+
+.fc-gate-input:focus { border-color: #24e07a; }
+.fc-gate-inline { width: auto; padding-inline: 18px; }
+
+.fc-gate-note {
+  margin: 18px 0 0;
+  color: var(--text-weak, #9aa3ad);
+  font-size: 13px;
+}
+
+.fc-gate-error {
+  margin: 16px 0 0;
+  border-left: 2px solid #f2616d;
+  padding-left: 10px;
+  color: #f2a5ac;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.fc-gate-foot {
+  margin-top: 26px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-weak-base, #1b2026);
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--text-weaker, #6d7681);
+  font-size: 11px;
+}
+
+.fc-gate-device {
+  font-family: var(--font-family-mono, ui-monospace, monospace);
+}
+
+.fc-gate-chip {
+  position: fixed;
+  right: 14px;
+  bottom: 14px;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--border-weak-base, #1f242b);
+  border-radius: 999px;
+  background: var(--surface-base, #0d1014);
+  padding: 6px 10px;
+  color: var(--text-weak, #9aa3ad);
+  font-size: 11px;
+}
+
+.fc-gate-chip button {
+  border: 0;
+  background: transparent;
+  color: var(--text-weak, #9aa3ad);
+  font-size: 11px;
+  cursor: pointer;
+  text-decoration: underline;
+}
+`

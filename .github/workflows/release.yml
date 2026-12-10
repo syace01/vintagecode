@@ -1,0 +1,52 @@
+name: release
+
+# Builds the Windows installer and publishes it to GitHub Releases, which doubles as the
+# update feed when the app is built with VINTAGECODE_REPO set to this repository.
+#
+# Trigger: push a tag like v2.2.7, or run the workflow by hand with a version.
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to build (x.y.z). Empty takes the tag."
+        required: false
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install
+        run: bun install
+        working-directory: src
+
+      - name: Build and publish
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          OPENCODE_CHANNEL: prod
+          # Bakes the GitHub provider into app-update.yml, so installed copies read
+          # this repository's Releases directly instead of the Pages mirror.
+          VINTAGECODE_REPO: ${{ github.repository }}
+        run: |
+          $version = "${{ inputs.version }}"
+          if (-not $version) { $version = "${{ github.ref_name }}".TrimStart("v") }
+          if ($version -notmatch '^\d+\.\d+\.\d+$') { throw "bad version: $version" }
+          bun run src/script/push.ts --version $version --github --repo ${{ github.repository }} --out site/updates
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: installer
+          path: src/packages/desktop/dist/vintagecode-desktop-win-x64.exe
