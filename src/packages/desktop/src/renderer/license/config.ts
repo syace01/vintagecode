@@ -13,12 +13,12 @@
 export const LICENSE_URL: string =
   (typeof process !== "undefined" && process.env?.VINTAGECODE_LICENSE_URL) ||
   import.meta.env.VITE_VINTAGECODE_LICENSE_URL ||
-  "http://127.0.0.1:8787"
+  "https://vintagecode-license.vintagecode.workers.dev"
 
 // SPKI, DER, base64 — exactly what the keystore prints at /health.
 export const LICENSE_PUBLIC_KEY: string =
   import.meta.env.VITE_VINTAGECODE_LICENSE_KEY ||
-  "MCowBQYDK2VwAyEA897/1oZBUgehdsFHjfeCf4a6UMgdRwr2f7IpvW7AGLw="
+  "MCowBQYDK2VwAyEAIGSVeRQHiZt1v//Bw2RIfZCdyfk9JidZY+sw7P0MgBY="
 
 export const GATE_PROVIDER = "workink"
 
