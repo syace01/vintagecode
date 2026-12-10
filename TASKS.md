@@ -29,7 +29,8 @@ item by starting a new one: mark it blocked and move on.
 - [ ] Set `WORKINK_LINK_ID` from the Work.ink dashboard (Key System → link). Optional.
       It stops a token from a different link from minting a key.
 - [ ] Gate inside the real app: install `VintageCode-Setup.exe`, finish one gate, and
-      watch the app take the key without a paste.
+      watch the app take the key without a paste. The gate had a device-id bug that
+      stopped it opening after a real gate; it is fixed, but not yet seen working.
 - [ ] Second and third gate on one device, to see 36 and then 42 hours.
 - [ ] Check the reset flow on a clean machine: no saved route, no Tor, then one with a
       dead saved route (it must relaunch on a direct route once).

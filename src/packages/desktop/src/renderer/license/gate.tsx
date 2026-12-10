@@ -83,8 +83,8 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
     }
   }
 
-  // The keystore stores a 16-character fingerprint in the lease (server.ts mints
-  // hwid.slice(0, 16)), so comparison happens on the same prefix.
+  // Short form for display only. The lease carries the full device id, because
+  // /v1/activate signs the string it was sent, so checks use device().
   function fingerprint() {
     return device().slice(0, 16)
   }
@@ -126,7 +126,7 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
       return
     }
 
-    const result = await verifyLease(stored, LICENSE_PUBLIC_KEY, { hwid: fingerprint() })
+    const result = await verifyLease(stored, LICENSE_PUBLIC_KEY, { hwid: device() })
 
     if (result.ok) {
       setClaims(result.claims)
@@ -181,7 +181,7 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
         return
       }
 
-      const verified = await verifyLease(data.lease, LICENSE_PUBLIC_KEY, { hwid: fingerprint() })
+      const verified = await verifyLease(data.lease, LICENSE_PUBLIC_KEY, { hwid: device() })
 
       if (!verified.ok) {
         setPhase("locked")

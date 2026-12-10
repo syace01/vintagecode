@@ -71,6 +71,20 @@ describe("lease verifier", () => {
     expect(result).toEqual({ ok: false, reason: "signature" })
   })
 
+  // The gate sends its full 35-character device id to /v1/activate, and the
+  // server signs the string it was sent. A check against a shortened id therefore
+  // rejects a lease the server minted, and the app never opens.
+  test("checks the full device id, not a shortened form", async () => {
+    const hwid = "vc-0123456789abcdef0123456789abcdef"
+    const { token } = lease({ hwid })
+
+    const full = await verifyLease(token, PUBLIC_KEY, { hwid, now: NOW })
+    const short = await verifyLease(token, PUBLIC_KEY, { hwid: hwid.slice(0, 16), now: NOW })
+
+    expect(full.ok).toBe(true)
+    expect(short).toEqual({ ok: false, reason: "device" })
+  })
+
   test("rejects an expired lease", async () => {
     const { token } = lease({ exp: NOW - 1 })
     const result = await verifyLease(token, PUBLIC_KEY, { now: NOW })
