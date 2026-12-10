@@ -120,6 +120,21 @@ h1 span {
   gap: 12px;
 }
 
+.platforms {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 18px 0 0;
+}
+
+.platforms span {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 3px 10px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
 .button {
   display: inline-flex;
   align-items: center;
