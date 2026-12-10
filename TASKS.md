@@ -12,6 +12,9 @@ item by starting a new one: mark it blocked and move on.
 - [x] Key pass: signature checks against the public key, expires in 24 hours.
 - [x] Seats: three devices per key, the fourth gets `403`.
 - [x] Tests: 6 key-server tests, 8 reset-machine tests, desktop typecheck clean.
+- [x] App-side lease check: 5 tests against a standard Ed25519 signer. It accepts a good
+      lease and rejects another device, a changed payload, a foreign key and an expired
+      lease.
 - [x] Website live: `https://vintagecode.pages.dev`.
 - [x] Windows build: portable app in `build/`, installer at
       `C:\Users\almod\Downloads\VintageCode-Setup.exe`.

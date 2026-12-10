@@ -1,0 +1,80 @@
+// Proves the renderer verifier accepts a lease from a standard Ed25519 signer
+// (the same shape the key server mints) and rejects the cases that matter:
+// another device, a changed payload, a foreign key, and an expired lease.
+
+import { describe, expect, test } from "bun:test"
+import { generateKeyPairSync, sign, type KeyObject } from "node:crypto"
+import { verifyLease, type Claims } from "./verify"
+
+const NOW = 1_700_000_100
+
+const ours = generateKeyPairSync("ed25519")
+const stranger = generateKeyPairSync("ed25519")
+
+function publicB64(key: KeyObject) {
+  return key.export({ type: "spki", format: "der" }).toString("base64")
+}
+
+const PUBLIC_KEY = publicB64(ours.publicKey)
+
+function lease(overrides: Partial<Claims> = {}, signer: KeyObject = ours.privateKey) {
+  const claims: Claims = {
+    v: 1,
+    kid: "vc-test",
+    hwid: "vc-0123456789ab",
+    plan: "free-24h",
+    iat: 1_699_913_700,
+    exp: NOW + 24 * 3600,
+    jti: "test-lease",
+    ...overrides,
+  }
+
+  const payload = new TextEncoder().encode(JSON.stringify(claims))
+  const signature = sign(null, payload, signer)
+  return {
+    claims,
+    token: `${Buffer.from(payload).toString("base64url")}.${Buffer.from(signature).toString("base64url")}`,
+  }
+}
+
+describe("lease verifier", () => {
+  test("accepts a lease from a standard Ed25519 signer", async () => {
+    const { claims, token } = lease()
+    const result = await verifyLease(token, PUBLIC_KEY, { hwid: claims.hwid, now: NOW })
+
+    expect(result.ok).toBe(true)
+    if (result.ok) expect(result.claims.plan).toBe("free-24h")
+  })
+
+  test("rejects a lease minted for another device", async () => {
+    const { token } = lease()
+    const result = await verifyLease(token, PUBLIC_KEY, { hwid: "vc-ffffffffffff", now: NOW })
+
+    expect(result).toEqual({ ok: false, reason: "device" })
+  })
+
+  test("rejects a changed payload", async () => {
+    const { claims, token } = lease()
+    const [payload, signature] = token.split(".")
+    const forged = { ...claims, exp: claims.exp + 365 * 24 * 3600 }
+    const swapped = `${Buffer.from(JSON.stringify(forged)).toString("base64url")}.${signature}`
+
+    expect(payload).toBeDefined()
+    const result = await verifyLease(swapped, PUBLIC_KEY, { now: NOW })
+    expect(result).toEqual({ ok: false, reason: "signature" })
+  })
+
+  test("rejects a lease from another key", async () => {
+    const { token } = lease({}, stranger.privateKey)
+    const result = await verifyLease(token, PUBLIC_KEY, { now: NOW })
+
+    expect(result).toEqual({ ok: false, reason: "signature" })
+  })
+
+  test("rejects an expired lease", async () => {
+    const { token } = lease({ exp: NOW - 1 })
+    const result = await verifyLease(token, PUBLIC_KEY, { now: NOW })
+
+    expect(result).toEqual({ ok: false, reason: "expired" })
+  })
+})
