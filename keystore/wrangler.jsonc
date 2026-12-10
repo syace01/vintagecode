@@ -22,6 +22,9 @@
   //   PUBLIC_BASE_URL      https://license.vintagecode.dev (this worker)
   "vars": {
     "WORKINK_API_BASE": "https://work.ink",
+    // The public gate link. It is not a secret, so it lives here: one fewer value to paste before
+    // the first deploy. WORKINK_LINK_ID stays a secret because it is optional per account.
+    "WORKINK_LINK": "https://work.ink/33YT/vintagecode",
     "KEY_DEVICE_LIMIT": "3",
     "KEY_DAYS": "365"
   }

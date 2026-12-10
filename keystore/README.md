@@ -30,7 +30,6 @@ bun run keys                                        # prints the pair and the co
 bunx wrangler secret put LICENSE_PRIVATE_KEY
 bunx wrangler secret put LICENSE_PUBLIC_KEY
 bunx wrangler secret put LICENSE_KID
-bunx wrangler secret put WORKINK_LINK
 bunx wrangler secret put PUBLIC_BASE_URL             # https://license.example.com
 bunx wrangler secret put WORKINK_LINK_ID             # optional, from the Work.ink dashboard
 bunx wrangler deploy
@@ -42,10 +41,11 @@ bunx wrangler deploy
 
 1. Create a publisher account at <https://dashboard.work.ink>.
 2. Create a link. The destination does not matter: the worker overrides it for every device with the
-   Link Override API.
-3. Copy the `https://work.ink/...` link into `WORKINK_LINK`.
+   Link Override API. Turn on **Key System** for that link.
+3. The link is already set in `wrangler.jsonc` (`WORKINK_LINK`). Change it there if you make a new one.
 4. Open **For Developers → Key System** and note the link id, then set `WORKINK_LINK_ID`. This stops
-   a token from a different link from minting a key.
+   a token from a different link from minting a key. Without it, any valid token from the account is
+   accepted.
 5. Earnings and payouts are handled in the same dashboard.
 
 Tokens are verified with `GET https://work.ink/_api/v2/token/isValid/<token>?deleteToken=1`, so a
