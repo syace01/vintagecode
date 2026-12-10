@@ -1,4 +1,4 @@
-# focuscode auto-resume — after a usage reset is proven, send "continue" to every
+# vintagecode auto-resume — after a usage reset is proven, send "continue" to every
 # session whose history ends on a free/go limit failure. runs hidden, forever.
 #
 # reset proof: the reset kills the local engine, so the service goes unreachable
@@ -14,7 +14,7 @@ param(
 
 $ErrorActionPreference = 'Continue'
 
-$StateDir = Join-Path $env:LOCALAPPDATA 'FocusCode'
+$StateDir = Join-Path $env:LOCALAPPDATA 'VintageCode'
 if (-not (Test-Path -LiteralPath $StateDir)) { New-Item -ItemType Directory -Path $StateDir -Force | Out-Null }
 
 $LogPath = Join-Path $StateDir 'auto-resume.log'
@@ -30,7 +30,7 @@ function Note([string]$message) {
 }
 
 # one supervisor per session; a second launch exits instead of double-posting
-$mutex = New-Object System.Threading.Mutex($false, 'FocusCodeAutoResume')
+$mutex = New-Object System.Threading.Mutex($false, 'VintageCodeAutoResume')
 $owned = $false
 try { $owned = $mutex.WaitOne(0, $false) } catch { $owned = $false }
 if (-not $owned) { exit 0 }
@@ -85,10 +85,10 @@ function Write-State($map) {
 # the app reads its settings once per boot and rewrites the whole file on change,
 # so a key dropped while it runs is lost. this repairs it only while it is closed.
 function Repair-AutoResetKey {
-  $running = @(Get-Process -Name 'FocusCode' -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path -notmatch 'focuscode-cli-main' })
+  $running = @(Get-Process -Name 'VintageCode' -ErrorAction SilentlyContinue | Where-Object { $_.Path })
   if ($running.Count -gt 0) { return }
 
-  foreach ($dir in @('ai.focuscode.desktop', 'ai.focuscode.desktop.dev', 'ai.focuscode.desktop.beta')) {
+  foreach ($dir in @('ai.vintagecode.desktop', 'ai.vintagecode.desktop.dev', 'ai.vintagecode.desktop.beta')) {
     $file = Join-Path (Join-Path $env:APPDATA $dir) 'opencode.settings'
     if (-not (Test-Path -LiteralPath $file)) { continue }
 

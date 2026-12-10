@@ -150,7 +150,9 @@ export default { path: file, version: ${JSON.stringify(opencodePty.version)}, sh
     name: "opencode-simulation-graph",
     setup(build) {
       build.onLoad(
-        { filter: /packages[/\\]simulation[/\\]src[/\\](frontend[/\\](simulation|server)|control-server)\.ts$/ },
+        // The package resolves either from the workspace (packages/simulation) or from the
+        // hoisted @opencode/simulation copy, so match both paths.
+        { filter: /(?:packages[/\\]simulation|@opencode[/\\]simulation)[/\\]src[/\\](frontend[/\\](simulation|server)|control-server)\.ts$/ },
         (args) => void simulationInputs.add(args.path),
       )
     },

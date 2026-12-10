@@ -8,7 +8,7 @@ const appId = channel === "prod" ? "ai.vintagecode.desktop" : `ai.vintagecode.de
 
 const productName = channel === "prod" ? "VintageCode" : `VintageCode ${channel.charAt(0).toUpperCase() + channel.slice(1)}`
 
-const summary = `Open source AI coding agent${channel !== "prod" ? ` (${channel})` : ""}`
+const summary = `Free, uncensored AI coding agent${channel !== "prod" ? ` (${channel})` : ""}`
 
 const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <component type="desktop-application">
@@ -20,13 +20,14 @@ const xml = `<?xml version="1.0" encoding="UTF-8"?>
   <name>${productName}</name>
   <summary>${summary}</summary>
 
-  <developer id="ly.anoma">
-    <name>Anomaly Innovations Inc.</name>
+  <developer id="ai.vintagecode">
+    <name>VintageCode</name>
   </developer>
 
   <description>
     <p>
-      VintageCode is an Electron desktop client for the OpenCode agent, rebuilt to write and run code with any AI model.
+      VintageCode is a free desktop coding agent with a bundled engine, any model provider,
+      and a one-click usage reset.
     </p>
   </description>
 
@@ -34,15 +35,7 @@ const xml = `<?xml version="1.0" encoding="UTF-8"?>
 
   <content_rating type="oars-1.1" />
 
-  <url type="bugtracker">https://github.com/anomalyco/opencode/issues</url>
-  <url type="homepage">https://opencode.ai</url>
-  <url type="vcs-browser">https://github.com/anomalyco/opencode</url>
-
-  <screenshots>
-    <screenshot type="default">
-      <image>https://raw.githubusercontent.com/anomalyco/opencode/b75d4d1c5ec449585d515c756fc81f080a157a9a/packages/web/src/assets/lander/screenshot.png</image>
-    </screenshot>
-  </screenshots>
+  <url type="homepage">https://vintagecode.pages.dev</url>
 </component>
 `
 

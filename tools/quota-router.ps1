@@ -1,6 +1,6 @@
-﻿param(
+param(
   [int]$Attempts = 6,
-  [string]$StateDir = "$env:LOCALAPPDATA\FocusCode"
+  [string]$StateDir = "$env:LOCALAPPDATA\VintageCode"
 )
 
 $ErrorActionPreference = 'Stop'

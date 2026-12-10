@@ -1,6 +1,6 @@
-# focuscode auto-resume installer
+# vintagecode auto-resume installer
 #
-# 1. copies the supervisor + restart helper into %LOCALAPPDATA%\FocusCode
+# 1. copies the supervisor + restart helper into %LOCALAPPDATA%\VintageCode
 # 2. turns on the app's own usageAutoReset key (same code path the Reset usage
 #    button runs — the rotation script is the app's, not ours)
 # 3. stops the old cli watcher and the stale old engine
@@ -18,7 +18,7 @@ param(
 $ErrorActionPreference = 'Stop'
 
 $SourceDir = $PSScriptRoot
-$StateDir = Join-Path $env:LOCALAPPDATA 'FocusCode'
+$StateDir = Join-Path $env:LOCALAPPDATA 'VintageCode'
 if (-not (Test-Path -LiteralPath $StateDir)) { New-Item -ItemType Directory -Path $StateDir -Force | Out-Null }
 
 function Write-JsonFile([string]$path, $data) {
@@ -28,7 +28,7 @@ function Write-JsonFile([string]$path, $data) {
 
 function Enable-AutoReset {
   $changed = @()
-  foreach ($dir in @('ai.focuscode.desktop', 'ai.focuscode.desktop.dev', 'ai.focuscode.desktop.beta')) {
+  foreach ($dir in @('ai.vintagecode.desktop', 'ai.vintagecode.desktop.dev', 'ai.vintagecode.desktop.beta')) {
     $file = Join-Path (Join-Path $env:APPDATA $dir) 'opencode.settings'
     if (-not (Test-Path -LiteralPath $file)) { continue }
 
@@ -66,27 +66,9 @@ Copy-Item -LiteralPath $restartSource -Destination $restartTarget -Force
 
 $changedSettings = Enable-AutoReset
 
-# --- 3. old watcher + stale engine ----------------------------------------------
+# --- 3. scheduled task -----------------------------------------------------------
 
-$killed = @()
-
-Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" -ErrorAction SilentlyContinue |
-  Where-Object { $_.CommandLine -and $_.CommandLine -match 'watch\.ps1' -and $_.CommandLine -match 'focuscode-cli-main' } |
-  ForEach-Object {
-    Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue
-    $killed += ('watcher ' + [string]$_.ProcessId)
-  }
-
-Get-CimInstance Win32_Process -ErrorAction SilentlyContinue |
-  Where-Object { $_.Name -eq 'focuscode.exe' -and $_.ExecutablePath -and $_.ExecutablePath -match 'focuscode-cli-main' } |
-  ForEach-Object {
-    Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue
-    $killed += ('old engine ' + [string]$_.ProcessId)
-  }
-
-# --- 4. scheduled task -----------------------------------------------------------
-
-$taskName = 'FocusCodeAutoResume'
+$taskName = 'VintageCodeAutoResume'
 $userId = "$env:USERDOMAIN\$env:USERNAME"
 $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument ('-NoLogo -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File "{0}"' -f $supervisorTarget)
 $trigger = New-ScheduledTaskTrigger -AtLogOn -User $userId
@@ -100,7 +82,7 @@ try {
   Register-ScheduledTask -TaskName $taskName -Action $action -Trigger $trigger -Settings $settings -Principal $principal -Force | Out-Null
 }
 
-# --- 5. start the supervisor now -------------------------------------------------
+# --- 4. start the supervisor now -------------------------------------------------
 
 $already = @(Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" -ErrorAction SilentlyContinue |
   Where-Object { $_.CommandLine -and $_.CommandLine -match 'auto-resume\.ps1' }).Count
@@ -109,13 +91,13 @@ if ($already -eq 0) {
   Start-Process -FilePath 'powershell.exe' -WindowStyle Hidden -ArgumentList ('-NoLogo -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File "{0}"' -f $supervisorTarget)
 }
 
-# --- 6. delayed app restart ------------------------------------------------------
+# --- 5. delayed app restart ------------------------------------------------------
 
 $restarted = $false
 if (-not $NoRestart) {
   if (-not $AppExe) {
-    $paths = @(Get-Process -Name 'FocusCode' -ErrorAction SilentlyContinue |
-      Where-Object { $_.Path -and $_.Path -notmatch 'focuscode-cli-main' } |
+    $paths = @(Get-Process -Name 'VintageCode' -ErrorAction SilentlyContinue |
+      Where-Object { $_.Path } |
       Select-Object -ExpandProperty Path -Unique)
     if ($paths.Count -gt 0) { $AppExe = $paths[0] }
   }

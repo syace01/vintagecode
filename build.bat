@@ -1,6 +1,6 @@
 @echo off
 setlocal EnableExtensions
-title FocusCode Build
+title VintageCode Build
 
 rem Run from the folder this script lives in, no matter where it was launched from.
 cd /d "%~dp0"
@@ -37,7 +37,7 @@ rem pull it back down from GitHub.
 if not exist "%~dp0src\package.json" call :fetchsrc
 if not exist "%~dp0src\package.json" (
   echo The src folder is missing and could not be restored. Download the whole project
-  echo from https://github.com/FocusCoder-afk/Focuscode- and run this script from its build
+  echo from https://github.com/vintagecode-group/vintagecode and run this script from its build
   echo location, next to the src folder.
   pause
   exit /b 1
@@ -50,7 +50,7 @@ if errorlevel 1 (
   exit /b 1
 )
 
-rem The production channel is what names the app "FocusCode" and gives it the prod icon and id.
+rem The production channel is what names the app "VintageCode" and gives it the prod icon and id.
 set "OPENCODE_CHANNEL=prod"
 
 echo [1/4] Installing dependencies...
@@ -87,7 +87,7 @@ if errorlevel 1 goto fail
 set "OPENCODE_TARGET="
 set "OPENCODE_CHANNEL=prod"
 
-echo [3/4] Building the FocusCode app...
+echo [3/4] Building the VintageCode app...
 call bun run --cwd packages/desktop build
 if errorlevel 1 goto fail
 
@@ -103,7 +103,7 @@ if not exist "dist\desktop\app" (
 set "OUT=%~dp0build"
 if exist "%OUT%" rmdir /s /q "%OUT%" 2>nul
 if exist "%OUT%" (
-  echo Could not remove the old build folder. Close FocusCode if it is running and try again.
+  echo Could not remove the old build folder. Close VintageCode if it is running and try again.
   goto fail
 )
 mkdir "%OUT%"
@@ -111,7 +111,7 @@ xcopy "dist\desktop\app\*" "%OUT%\" /E /I /H /Y >nul
 if errorlevel 1 goto fail
 
 echo.
-echo Done. FocusCode is in "%OUT%":
+echo Done. VintageCode is in "%OUT%":
 for %%f in ("%OUT%\*.exe") do echo   %%~nxf
 pause
 exit /b 0
@@ -120,15 +120,15 @@ exit /b 0
 echo The src folder is missing. Fetching the project source...
 where git >nul 2>nul
 if errorlevel 1 goto zipball
-git clone --depth 1 https://github.com/FocusCoder-afk/Focuscode-.git "%TEMP%\focuscode-src"
+git clone --depth 1 https://github.com/vintagecode-group/vintagecode.git "%TEMP%\vintagecode-src"
 if errorlevel 1 goto zipball
-if not exist "%TEMP%\focuscode-src\src\package.json" goto zipball
-robocopy "%TEMP%\focuscode-src\src" "%~dp0src" /E /MOVE /NFL /NDL /NJH /NJS >nul
-rmdir /s /q "%TEMP%\focuscode-src" 2>nul
+if not exist "%TEMP%\vintagecode-src\src\package.json" goto zipball
+robocopy "%TEMP%\vintagecode-src\src" "%~dp0src" /E /MOVE /NFL /NDL /NJH /NJS >nul
+rmdir /s /q "%TEMP%\vintagecode-src" 2>nul
 goto :eof
 :zipball
 rem No git installed: download the repository as a zip and pull the src folder out of it.
-powershell -NoProfile -ExecutionPolicy Bypass -Command "$z = Join-Path $env:TEMP 'focuscode-src.zip'; $d = Join-Path $env:TEMP 'focuscode-unzip'; Remove-Item $z,$d -Recurse -Force -ErrorAction SilentlyContinue; Invoke-WebRequest 'https://api.github.com/repos/FocusCoder-afk/Focuscode-/zipball' -OutFile $z -UseBasicParsing; Expand-Archive $z $d -Force; $root = (Get-ChildItem $d -Directory | Select-Object -First 1).FullName; robocopy (Join-Path $root 'src') 'src' /E /NFL /NDL /NJH /NJS; Remove-Item $z,$d -Recurse -Force"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$z = Join-Path $env:TEMP 'vintagecode-src.zip'; $d = Join-Path $env:TEMP 'vintagecode-unzip'; Remove-Item $z,$d -Recurse -Force -ErrorAction SilentlyContinue; Invoke-WebRequest 'https://api.github.com/repos/vintagecode-group/vintagecode/zipball' -OutFile $z -UseBasicParsing; Expand-Archive $z $d -Force; $root = (Get-ChildItem $d -Directory | Select-Object -First 1).FullName; robocopy (Join-Path $root 'src') 'src' /E /NFL /NDL /NJH /NJS; Remove-Item $z,$d -Recurse -Force"
 goto :eof
 
 :fail

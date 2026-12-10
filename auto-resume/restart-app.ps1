@@ -13,13 +13,13 @@ Start-Sleep -Seconds $DelaySeconds
 
 $appPath = [IO.Path]::GetFullPath($AppExe)
 
-Get-Process -Name 'FocusCode' -ErrorAction SilentlyContinue |
+Get-Process -Name 'VintageCode' -ErrorAction SilentlyContinue |
   Where-Object { $_.Path -eq $appPath } |
   ForEach-Object { Stop-Process -Id $_.Id -Force -ErrorAction SilentlyContinue }
 
 Start-Sleep -Seconds 3
 
-foreach ($dir in @('ai.focuscode.desktop', 'ai.focuscode.desktop.dev', 'ai.focuscode.desktop.beta')) {
+foreach ($dir in @('ai.vintagecode.desktop', 'ai.vintagecode.desktop.dev', 'ai.vintagecode.desktop.beta')) {
   $file = Join-Path (Join-Path $env:APPDATA $dir) 'opencode.settings'
   if (-not (Test-Path -LiteralPath $file)) { continue }
 

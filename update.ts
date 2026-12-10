@@ -1,6 +1,9 @@
-// this will keep focuscode up to date otherwise the fucking ai wont fucking WORK OK
-// uhm why r u even looking trough my beautifull code
-// uhm add me on discord if ya want: focuscoder.lol 
+// VintageCode engine updater.
+//
+// The desktop app updates itself through app-update.yml; this script is for the portable
+// `build/` layout, where the engine binary sits in build/resources. It pulls the branded CLI
+// asset from this repository's latest GitHub release, verifies it runs, and swaps it in.
+//
 // Usage:
 //   bun update.ts           update now if a newer release exists
 //   bun update.ts --check   report only, change nothing
@@ -11,6 +14,11 @@ import { $ } from "bun"
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 
+const REPO = "vintagecode-group/vintagecode"
+const ASSET_CLI = "vintagecode-cli-win-x64.exe"
+const ASSET_VERSION = "vintagecode-cli.version"
+const DUE_HOURS = 6
+
 const root = import.meta.dir
 const build = join(root, "build")
 const resources = join(build, "resources")
@@ -18,57 +26,42 @@ const engine = join(resources, "opencode-cli.exe")
 const versionFile = join(resources, "opencode-cli.version")
 const stamp = join(root, "backup", ".last-update-check")
 const backup = join(root, "backup")
-const DUE_HOURS = 6
-const FEED = "https://opencode.ai/update/api/latest/cli/npm"
+const staging = join(root, "backup", "staging")
 
-const flags = new Set(process.argv.slice(2))
-const quiet = flags.has("--quiet")
-const check = flags.has("--check")
-const ifDue = flags.has("--if-due")
+const check = process.argv.includes("--check")
+const ifDue = process.argv.includes("--if-due")
+const quiet = process.argv.includes("--quiet")
 
-const log = (message: string) => {
+function log(message: string) {
   if (!quiet) console.log(message)
 }
 
-function currentVersion() {
+function read(file: string) {
   try {
-    return readFileSync(versionFile, "utf8").trim()
+    return readFileSync(file, "utf8").trim()
   } catch {
     return ""
   }
 }
 
-function semver(input: string) {
-  const match = input.trim().match(/^v?(\d+)\.(\d+)\.(\d+)/)
-  if (!match) return
-  return [Number(match[1]), Number(match[2]), Number(match[3])] as const
+function parseVersion(value: string) {
+  const match = value.match(/(\d+)\.(\d+)\.(\d+)/)
+  return match ? [Number(match[1]), Number(match[2]), Number(match[3])] : undefined
 }
 
-function isNewer(candidate: string, existing: string) {
-  const next = semver(candidate)
-  const prev = semver(existing)
-  if (!next) return false
-  if (!prev) return true
-  for (let index = 0; index < 3; index++) {
-    if (next[index] !== prev[index]) return next[index] > prev[index]
+function newer(a: string, b: string) {
+  const left = parseVersion(a)
+  const right = parseVersion(b)
+  if (!left || !right) return a !== b
+  for (let i = 0; i < 3; i++) {
+    if (left[i] !== right[i]) return left[i] > right[i]
   }
   return false
 }
 
-async function latestRelease() {
-  const response = await fetch(FEED, { signal: AbortSignal.timeout(20_000) })
-  if (!response.ok) throw new Error(`release feed returned HTTP ${response.status}`)
-  const data: { version?: string; metadata?: { package?: string } } = await response.json()
-  if (!data.version) throw new Error("release feed returned no version")
-  return { version: data.version, package: data.metadata?.package ?? "@opencode/cli" }
-}
-
-function due() {
-  if (!ifDue) return true
+function dueNow() {
   try {
-    const wrote = readFileSync(stamp, "utf8").trim()
-    const age = Date.now() - Date.parse(wrote)
-    return !Number.isFinite(age) || age > DUE_HOURS * 60 * 60 * 1000
+    return (Date.now() - statSync(stamp).mtimeMs) / 36e5 >= DUE_HOURS
   } catch {
     return true
   }
@@ -79,75 +72,95 @@ function markChecked() {
   writeFileSync(stamp, new Date().toISOString())
 }
 
-
 function pruneBackups() {
   const kept = readdirSync(backup)
-    .filter((name) => /^opencode-cli-.+\.exe$/.test(name))
+    .filter((name) => name.startsWith("opencode-cli-") && name.endsWith(".exe"))
     .map((name) => ({ name, at: statSync(join(backup, name)).mtimeMs }))
     .sort((a, b) => b.at - a.at)
-    .slice(2)
-  kept.forEach((entry) => rmSync(join(backup, entry.name), { force: true }))
+
+  for (const entry of kept.slice(3)) rmSync(join(backup, entry.name), { force: true })
 }
 
-if (!existsSync(engine)) {
-  console.error(`No engine at ${engine}. Run build.bat first.`)
-  process.exit(1)
+async function release() {
+  const response = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, {
+    headers: { accept: "application/vnd.github+json", "user-agent": "vintagecode-update" },
+  })
+
+  if (!response.ok) throw new Error(`release lookup failed: ${response.status}`)
+
+  const data = (await response.json()) as {
+    tag_name?: string
+    assets?: Array<{ name: string; browser_download_url: string; size: number }>
+  }
+
+  const tag = (data.tag_name ?? "").replace(/^v/, "")
+  const cli = data.assets?.find((asset) => asset.name === ASSET_CLI)
+  const marker = data.assets?.find((asset) => asset.name === ASSET_VERSION)
+
+  if (!cli) throw new Error(`release ${tag || "(untagged)"} has no ${ASSET_CLI} asset`)
+
+  return { version: tag, cli, marker }
 }
 
-if (!due()) process.exit(0)
+log("VintageCode engine updater")
+log(`repo: ${REPO}`)
 
-const installed = currentVersion()
-let release
+if (ifDue && !dueNow()) {
+  log(`last check was under ${DUE_HOURS}h ago; skipping`)
+  process.exit(0)
+}
+
+const installed = read(versionFile)
+log(`installed: ${installed || "unknown"}`)
+
+let latest: Awaited<ReturnType<typeof release>>
+
 try {
-  release = await latestRelease()
+  latest = await release()
 } catch (error) {
-
-  log(`update check skipped: ${error instanceof Error ? error.message : String(error)}`)
-  process.exit(0)
+  log(`check failed: ${(error as Error).message}`)
+  process.exit(check ? 1 : 0)
 }
 
-if (installed === release.version) {
-  markChecked()
-  log(`FocusCode engine ${installed} is current`)
-  process.exit(0)
-}
+log(`latest: ${latest.version || "unknown"}`)
 
-if (!isNewer(release.version, installed)) {
-  markChecked()
-  log(`FocusCode engine ${installed} is newer than the release feed (${release.version}); nothing to do`)
-  process.exit(0)
-}
-
-log(`FocusCode engine ${installed || "unknown"} -> ${release.version}`)
 if (check) {
-  console.log(`update available: ${release.version}`)
+  markChecked()
+  const exists = Boolean(installed) && latest.version ? newer(latest.version, installed) : true
+  log(exists ? "update available" : "already current")
   process.exit(0)
 }
 
-const staging = join(root, "backup", `cli-${release.version}`)
+if (installed && latest.version && !newer(latest.version, installed)) {
+  markChecked()
+  log("already current")
+  process.exit(0)
+}
+
 rmSync(staging, { recursive: true, force: true })
 mkdirSync(staging, { recursive: true })
 
-log(`downloading ${release.package}@${release.version}`)
-const result = await $`npm install ${release.package}@${release.version} --prefix ${staging} --no-save --no-audit --no-fund --loglevel=error`.quiet()
-if (result.exitCode !== 0) {
-  console.error(result.stderr.toString().trim() || `npm exited with ${result.exitCode}`)
+const downloaded = join(staging, ASSET_CLI)
+log(`downloading ${latest.cli.size ? Math.round((latest.cli.size / 1024 / 1024) * 10) / 10 + " MB" : ""}`)
+
+const response = await fetch(latest.cli.browser_download_url, {
+  headers: { "user-agent": "vintagecode-update" },
+})
+
+if (!response.ok) {
+  log(`download failed: ${response.status}`)
   process.exit(1)
 }
 
-const downloaded = join(staging, "node_modules", "@opencode", "cli", "bin", "opencode.exe")
-if (!existsSync(downloaded)) {
-  console.error(`The ${release.package} package did not contain bin/opencode.exe`)
+await Bun.write(downloaded, response)
+
+const reported = (await $`"${downloaded}" --version`.text().catch(() => "")).trim()
+const expected = latest.marker ? (await fetch(latest.marker.browser_download_url)).text().then((v) => v.trim()) : latest.version
+
+if (expected && !reported.includes(expected)) {
+  log(`downloaded engine reports "${reported}", expected ${expected}`)
   process.exit(1)
 }
-
-const probe = await $`${downloaded} --version`.quiet()
-const reported = probe.stdout.toString().trim()
-if (!reported.includes(release.version)) {
-  console.error(`The downloaded engine reports "${reported}", expected ${release.version}`)
-  process.exit(1)
-}
-
 
 if (installed) {
   mkdirSync(backup, { recursive: true })
@@ -156,8 +169,8 @@ if (installed) {
 }
 
 copyFileSync(downloaded, engine)
-writeFileSync(versionFile, release.version)
+writeFileSync(versionFile, expected || latest.version)
 rmSync(staging, { recursive: true, force: true })
 markChecked()
 
-log(`engine updated to ${release.version}. Relaunch FocusCode to use it.`)
+log(`engine updated to ${expected || latest.version}. Relaunch VintageCode to use it.`)

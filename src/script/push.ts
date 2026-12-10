@@ -305,6 +305,17 @@ async function publishGithub() {
 
   if (await exists(blockmap)) assets.push([`${versioned}.blockmap`, blockmap])
 
+  // The portable build layout (run.bat + update.ts) pulls the engine from the release; keep
+  // the branded CLI beside the installer so it never needs another feed.
+  const cliBinary = join(src, "packages", "cli", "dist", "cli-windows-x64-baseline", "bin", "opencode.exe")
+
+  if (await exists(cliBinary)) {
+    const cliMarker = join(dist, "vintagecode-cli.version")
+    await writeFile(cliMarker, `${version}\n`)
+    assets.push(["vintagecode-cli-win-x64.exe", cliBinary])
+    assets.push(["vintagecode-cli.version", cliMarker])
+  }
+
   // electron-updater looks for latest.yml (prod) or <channel>.yml (dev/beta) among the assets.
   assets.push(["latest.yml", feedFile])
 
