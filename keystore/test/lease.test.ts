@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test"
 import { verifyLease } from "../../src/packages/desktop/src/renderer/license/verify"
-import { ladder } from "../src/ladder"
+import { ladder, nextStep } from "../src/ladder"
 import { signLease, toBase64Url } from "../src/lease"
 
 const pair = (await crypto.subtle.generateKey({ name: "Ed25519" }, true, ["sign", "verify"])) as CryptoKeyPair
@@ -57,5 +57,11 @@ describe("ladder", () => {
     expect(ladder(1)).toMatchObject({ checkpoints: 1, hours: 24, nextHours: 36 })
     expect(ladder(2)).toMatchObject({ checkpoints: 2, hours: 36, nextHours: 42 })
     expect(ladder(9)).toMatchObject({ checkpoints: 3, hours: 42, nextHours: 0 })
+  })
+
+  test("a live key grows, an expired one starts over at 24h", () => {
+    expect(nextStep(1, false)).toBe(2)
+    expect(nextStep(3, false)).toBe(3)
+    expect(nextStep(3, true)).toBe(1)
   })
 })

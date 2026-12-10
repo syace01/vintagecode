@@ -8,7 +8,7 @@
 // The desktop app calls /v1/claim and /v1/activate from its renderer, so every JSON response carries
 // CORS headers; the gate pages are ordinary browser redirects.
 
-import { ladder, TIERS } from "./ladder"
+import { ladder, nextStep, TIERS } from "./ladder"
 import { signLease } from "./lease"
 import { consumeToken, overrideDestination } from "./workink"
 
@@ -103,7 +103,10 @@ async function callback(url: URL, env: Env) {
   const current = await env.DB.prepare("SELECT uid, checkpoints, updated_at FROM gates WHERE uid = ?")
     .bind(uid)
     .first<Gate>()
-  const step = Math.min((current?.checkpoints ?? 0) + 1, TIERS.length)
+  const last = await env.DB.prepare("SELECT expires_at FROM keys WHERE uid = ? ORDER BY created_at DESC LIMIT 1")
+    .bind(uid)
+    .first<{ expires_at: number }>()
+  const step = nextStep(current?.checkpoints ?? 0, last !== null && last.expires_at <= now)
   const hours = TIERS[step - 1]!
   const key = newKey()
   const expires = now + Number(env.KEY_DAYS || 365) * 86_400_000

@@ -10,6 +10,12 @@ export type Ladder = {
   steps: number[]
 }
 
+// A device whose last key has already expired starts the ladder over: renewing is another free
+// gate, and the first gate of a new key should pay 24 hours, not hand out the old top tier.
+export function nextStep(checkpoints: number, expired: boolean) {
+  return Math.min((expired ? 0 : Math.max(checkpoints, 0)) + 1, TIERS.length)
+}
+
 export function ladder(checkpoints: number): Ladder {
   const step = Math.min(Math.max(Math.trunc(checkpoints), 0), TIERS.length)
 
