@@ -14,7 +14,7 @@ import { $ } from "bun"
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 
-const REPO = "vintagecode-group/vintagecode"
+const REPO = "syace01/vintagecode"
 const ASSET_CLI = "vintagecode-cli-win-x64.exe"
 const ASSET_VERSION = "vintagecode-cli.version"
 const DUE_HOURS = 6

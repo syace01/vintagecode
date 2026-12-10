@@ -12,7 +12,7 @@ the client, not a seat on someone else's rate limit.
 ## Download
 
 Grab the latest installer from the site (`/#download`) or from
-[Releases](https://github.com/vintagecode-group/vintagecode/releases/latest). Windows 10/11 x64;
+[Releases](https://github.com/syace01/vintagecode/releases/latest). Windows 10/11 x64;
 macOS and Linux builds follow the same release.
 
 The publisher is not code-signed yet, so SmartScreen may warn on first run. Verify the SHA-256
