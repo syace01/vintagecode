@@ -14,7 +14,7 @@
 // The server URL and public key are compile-time constants (license/config.ts).
 
 import { useLanguage } from "@opencode/app/desktop"
-import { Show, createSignal, onCleanup, onMount, type JSX } from "solid-js"
+import { Show, For, createSignal, onCleanup, onMount, type JSX } from "solid-js"
 import type { ElectronAPI } from "../api-types"
 import {
   CLAIM_POLL_MS,
@@ -23,11 +23,20 @@ import {
   GATE_START,
   LICENSE_PUBLIC_KEY,
   LICENSE_URL,
+  STATUS_URL,
   STORAGE,
 } from "./config"
 import { verifyLease, type Claims } from "./verify"
 
 type Phase = "checking" | "locked" | "waiting" | "activating" | "ready"
+
+type Ladder = {
+  checkpoints: number
+  tierMax: number
+  hours: number
+  nextHours: number
+  steps: number[]
+}
 
 const ERRORS: Record<string, string> = {
   no_seats: "license.error.noSeats",
@@ -47,8 +56,32 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
   const [notice, setNotice] = createSignal<string | undefined>("")
   const [showKey, setShowKey] = createSignal(false)
   const [elapsed, setElapsed] = createSignal(0)
+  const [ladder, setLadder] = createSignal<Ladder>()
 
   let poll: ReturnType<typeof setInterval> | undefined
+
+  function applyLadder(data: Partial<Ladder>) {
+    if (typeof data.checkpoints !== "number" || typeof data.tierMax !== "number") return
+    if (typeof data.hours !== "number" || typeof data.nextHours !== "number") return
+
+    setLadder({
+      checkpoints: data.checkpoints,
+      tierMax: data.tierMax,
+      hours: data.hours,
+      nextHours: data.nextHours,
+      steps: Array.isArray(data.steps) && data.steps.length > 0 ? data.steps : [data.hours],
+    })
+  }
+
+  async function refreshLadder() {
+    try {
+      const response = await fetch(STATUS_URL(device()))
+      if (!response.ok) return
+      applyLadder((await response.json()) as Partial<Ladder>)
+    } catch {
+      // The ladder is informational; a dropped fetch must not block the gate.
+    }
+  }
 
   // The keystore stores a 16-character fingerprint in the lease (server.ts mints
   // hwid.slice(0, 16)), so comparison happens on the same prefix.
@@ -89,6 +122,7 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
 
     if (!stored) {
       setPhase("locked")
+      void refreshLadder()
       return
     }
 
@@ -105,6 +139,7 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
     localStorage.removeItem(STORAGE.lease)
     setNotice(result.reason === "expired" ? language.t("license.error.expired") : "")
     setPhase("locked")
+    void refreshLadder()
   })
 
   async function activate(raw: string) {
@@ -170,6 +205,7 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
     stopPoll()
     setPhase("waiting")
     setError("")
+    void refreshLadder()
 
     const opened = await props.api.openBrowser(GATE_START(device())).catch(() => false)
 
@@ -195,7 +231,10 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
       try {
         const response = await fetch(CLAIM_URL(device()))
 
-        if (response.status === 202) return
+        if (response.status === 202) {
+          applyLadder((await response.json()) as Partial<Ladder>)
+          return
+        }
 
         if (!response.ok) {
           stopPoll()
@@ -204,10 +243,11 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
           return
         }
 
-        const data = (await response.json()) as { ready?: boolean; key?: string }
+        const data = (await response.json()) as { ready?: boolean; key?: string } & Partial<Ladder>
 
         if (data.ready && data.key) {
           stopPoll()
+          applyLadder(data)
           await activate(data.key)
         }
       } catch {
@@ -246,6 +286,32 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
 
               <h1 class="fc-gate-title">{language.t("license.title")}</h1>
               <p class="fc-gate-copy">{language.t("license.copy")}</p>
+
+              <Show when={ladder()}>
+                {(value) => (
+                  <div class="fc-gate-ladder">
+                    <div class="fc-gate-ladder-row">
+                      <For each={value().steps}>
+                        {(hours, index) => (
+                          <span
+                            class="fc-gate-step"
+                            classList={{ "fc-gate-step-on": index() < value().checkpoints }}
+                          >
+                            {hours}h
+                          </span>
+                        )}
+                      </For>
+                    </div>
+                    <div class="fc-gate-ladder-note">
+                      {value().checkpoints === 0
+                        ? language.t("license.ladder.empty")
+                        : value().nextHours > 0
+                          ? language.t("license.ladder.next", { hours: value().nextHours })
+                          : language.t("license.ladder.max", { hours: value().hours })}
+                    </div>
+                  </div>
+                )}
+              </Show>
 
               <Show when={phase() === "checking"}>
                 <p class="fc-gate-note">{language.t("license.checking")}</p>
@@ -320,11 +386,11 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
       >
         <Show when={claims()}>
           {(value) => {
-            const days = Math.max(0, Math.ceil((value().exp * 1000 - Date.now()) / 86_400_000))
+            const hours = Math.max(0, Math.ceil((value().exp * 1000 - Date.now()) / 3_600_000))
             return (
               <div class="fc-gate-chip" title={`${value().kid.slice(0, 8)}`}>
                 <span class="fc-gate-dot" />
-                <span>{language.t("license.chip", { plan: value().plan, days })}</span>
+                <span>{language.t("license.chip", { plan: value().plan, hours })}</span>
                 <button onClick={signOut}>{language.t("license.signOut")}</button>
               </div>
             )
@@ -389,6 +455,39 @@ const CSS = `
   color: var(--text-weak, #9aa3ad);
   font-size: 14px;
   line-height: 1.55;
+}
+
+.fc-gate-ladder {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: -6px 0 20px;
+}
+
+.fc-gate-ladder-row {
+  display: flex;
+  gap: 6px;
+}
+
+.fc-gate-step {
+  border: 1px solid var(--border-weak-base, #252b33);
+  border-radius: 999px;
+  padding: 3px 12px;
+  color: var(--text-weak, #9aa3ad);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.fc-gate-step-on {
+  border-color: #24e07a;
+  background: rgba(36, 224, 122, 0.08);
+  color: #24e07a;
+}
+
+.fc-gate-ladder-note {
+  color: var(--text-weaker, #6d7681);
+  font-size: 12px;
 }
 
 .fc-gate-actions {

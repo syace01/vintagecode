@@ -33,7 +33,10 @@ export const GATE_START = (uid: string) =>
 
 export const CLAIM_URL = (uid: string) => `${LICENSE_URL}/v1/claim?uid=${encodeURIComponent(uid)}`
 
-// A postback key is 30 days, so the app never needs to phone home mid-session.
-// The poll is only used to pick up the key after the gate postback lands.
+export const STATUS_URL = (uid: string) =>
+  `${LICENSE_URL}/v1/gate/${GATE_PROVIDER}/status?uid=${encodeURIComponent(uid)}`
+
+// Keys are checkpoint-based: 1 gate = 24h, 2 = 36h, 3 = 42h. The poll only
+// picks up the key after a gate credit lands; the ladder is shown meanwhile.
 export const CLAIM_POLL_MS = 4000
 export const CLAIM_TIMEOUT_MS = 15 * 60 * 1000
