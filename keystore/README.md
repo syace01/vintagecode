@@ -31,6 +31,7 @@ bunx wrangler secret put LICENSE_PRIVATE_KEY
 bunx wrangler secret put LICENSE_PUBLIC_KEY
 bunx wrangler secret put LICENSE_KID
 bunx wrangler secret put PUBLIC_BASE_URL             # https://license.example.com
+bunx wrangler secret put WORKINK_API_KEY             # Work.ink → For Developers → API Keys
 bunx wrangler secret put WORKINK_LINK_ID             # optional, from the Work.ink dashboard
 bunx wrangler deploy
 ```
@@ -48,8 +49,10 @@ bunx wrangler deploy
    accepted.
 5. Earnings and payouts are handled in the same dashboard.
 
-Tokens are verified with `GET https://work.ink/_api/v2/token/isValid/<token>?deleteToken=1`, so a
-token works once and cannot be replayed.
+Tokens are verified with `GET https://work.ink/_api/v2/token/verify/<token>?deleteToken=1` and the
+`X-Api-Key` header, so a token works once, cannot be replayed, and must belong to this account.
+Without `WORKINK_API_KEY` the worker falls back to the public endpoint. The key is a server secret:
+`keystore/.dev.vars` holds it for local runs and is gitignored.
 
 ## Build the app against it
 

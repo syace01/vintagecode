@@ -28,6 +28,7 @@ type Env = {
   LICENSE_KID: string
   WORKINK_LINK: string
   WORKINK_LINK_ID?: string
+  WORKINK_API_KEY?: string
   WORKINK_API_BASE: string
   PUBLIC_BASE_URL: string
   KEY_DEVICE_LIMIT: string
@@ -91,7 +92,14 @@ async function callback(url: URL, env: Env) {
 
   if (!uid || !token) return page("That link is incomplete", "Open the key screen in VintageCode and try again.", 400)
 
-  const info = await consumeToken(env.WORKINK_API_BASE, token)
+  let info: Awaited<ReturnType<typeof consumeToken>>
+
+  try {
+    info = await consumeToken(env.WORKINK_API_BASE, token, env.WORKINK_API_KEY)
+  } catch (error) {
+    console.error("work.ink rejected the server key", { error: String(error) })
+    return page("Gate check failed", "The key service is not configured. Try again later.", 500)
+  }
 
   if (!info) return page("That gate did not verify", "The link expired or was already used. Try again.", 400)
 
