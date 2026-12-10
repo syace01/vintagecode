@@ -6,6 +6,7 @@ node_modules.broken/
 
 # --- Build output (anchored to repo root) ---
 /build/
+site/.wrangler/
 dist/
 dist-node/
 ts-dist/

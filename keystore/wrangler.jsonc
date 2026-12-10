@@ -10,7 +10,7 @@
     {
       "binding": "DB",
       "database_name": "vintagecode-license",
-      "database_id": "PASTE_D1_DATABASE_ID"
+      "database_id": "6928f0d5-4bdd-4dc0-97c0-7134c445d518"
     }
   ],
   // Every secret is set with `bunx wrangler secret put NAME`:

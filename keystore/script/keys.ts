@@ -13,6 +13,33 @@ const pkcs8 = toBase64(await crypto.subtle.exportKey("pkcs8", pair.privateKey))
 const spki = toBase64(await crypto.subtle.exportKey("spki", pair.publicKey))
 const kid = `vc-${spki.replace(/[^A-Za-z0-9]/g, "").slice(-8).toLowerCase()}`
 
+// `bun run keys --write` fills the gitignored .dev.vars and prints nothing secret, so a key pair
+// can be made on the build machine without the private half ever reaching a console or a chat.
+if (process.argv.includes("--write")) {
+  const file = new URL("../.dev.vars", import.meta.url)
+  const existing = await Bun.file(file)
+    .text()
+    .catch(() => "")
+  const lines = [
+    ["LICENSE_PRIVATE_KEY", pkcs8],
+    ["LICENSE_PUBLIC_KEY", spki],
+    ["LICENSE_KID", kid],
+    ["PUBLIC_BASE_URL", "http://127.0.0.1:8787"],
+  ] as const
+  const next = lines.reduce((text, [name, value]) => {
+    const pattern = new RegExp(`^${name}=.*$`, "m")
+    return pattern.test(text) ? text.replace(pattern, `${name}=${value}`) : `${text.trimEnd()}\n${name}=${value}\n`
+  }, existing)
+
+  await Bun.write(file, next)
+  console.log("Wrote the key pair to keystore/.dev.vars (gitignored).")
+  console.log("Public key:")
+  console.log(spki)
+  console.log("Key id:")
+  console.log(kid)
+  process.exit(0)
+}
+
 console.log("Private key (worker secret LICENSE_PRIVATE_KEY):")
 console.log(pkcs8)
 console.log("")
