@@ -1,0 +1,28 @@
+{
+  "name": "vintagecode-license",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-01-01",
+  "observability": { "enabled": true },
+  // Create the database once, then paste its id here:
+  //   bunx wrangler d1 create vintagecode-license
+  //   bunx wrangler d1 execute vintagecode-license --remote --file schema.sql
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "vintagecode-license",
+      "database_id": "PASTE_D1_DATABASE_ID"
+    }
+  ],
+  // Every secret is set with `bunx wrangler secret put NAME`:
+  //   LICENSE_PRIVATE_KEY  PKCS8, base64 (printed by `bun run keys`)
+  //   LICENSE_PUBLIC_KEY   SPKI, base64  (printed by `bun run keys`)
+  //   LICENSE_KID          short key id  (printed by `bun run keys`)
+  //   WORKINK_LINK         the https://work.ink/... link for this gate
+  //   WORKINK_LINK_ID      optional number from the Work.ink dashboard; rejects foreign tokens
+  //   PUBLIC_BASE_URL      https://license.vintagecode.dev (this worker)
+  "vars": {
+    "WORKINK_API_BASE": "https://work.ink",
+    "KEY_DEVICE_LIMIT": "3",
+    "KEY_DAYS": "365"
+  }
+}

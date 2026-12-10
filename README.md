@@ -25,6 +25,25 @@ shown on the download page before installing.
 3. The app polls, receives the key, activates, and opens. Nothing to paste.
 4. Three devices per key, twelve months. Renewing is another free gate.
 
+## Usage reset
+
+The corner button asks first, then closes the app. A console clears the stored auth identity,
+checks whether free usage works on the current address, rotates Cloudflare WARP (or Tor when WARP
+is refused), verifies free usage on the new address, and reopens the app there.
+
+- The route the reset settles on is saved to `usage-route.json` in the app folder, so a start from
+the shortcut keeps it. A route that no longer answers is dropped and the app restarts direct.
+- The next start shows the result once: the new address, or that free usage was not restored.
+- Two resets cannot run at once; the second asks you to wait.
+- Every run appends to `usage-reset.log` in the same folder.
+
+## License service
+
+`keystore/` is the server behind the key screen: a Cloudflare Worker with a D1 database that sends
+the browser to Work.ink, verifies the returned token, mints a free key, and signs the lease the app
+checks offline. `keystore/README.md` has the deploy steps, the key pair generator and the Work.ink
+link settings.
+
 ## Building from source
 
 Requires Bun and Node 20+.
@@ -68,8 +87,8 @@ and installs on restart. The feed location is baked in at build time:
 | `src/packages/app` | renderer: sessions, composer, settings, jailbreak packs |
 | `src/packages/cli` | bundled engine CLI |
 | `src/script/push.ts` | release pipeline: build, feed, Pages, GitHub |
-| `keystore/` (sibling checkout) | license service and Work.ink gate |
-| `site/` (sibling checkout) | landing page, download, update feed |
+| `keystore/` | license service and Work.ink gate (Cloudflare Worker, D1) |
+| `site/` | landing page, download, update feed |
 
 ## License
 

@@ -1,0 +1,15 @@
+{
+  "name": "@vintagecode/keystore",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "keys": "bun script/keys.ts",
+    "test": "bun test"
+  },
+  "devDependencies": {
+    "wrangler": "4.110.0"
+  }
+}

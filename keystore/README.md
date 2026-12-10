@@ -1,0 +1,73 @@
+# VintageCode license service
+
+One Work.ink gate mints a free key. This worker is the server side of the screen in the app: it
+sends the browser to Work.ink, verifies the token that comes back, mints a key, and signs the lease
+the app checks offline.
+
+## Endpoints
+
+| path | what it does |
+| --- | --- |
+| `GET /health` | prints the SPKI public key and key id |
+| `GET /v1/gate/workink/start?uid=` | builds a per-device return URL and redirects to the Work.ink link |
+| `GET /v1/gate/workink/callback?uid=&token=` | verifies the Work.ink token and mints the key |
+| `GET /v1/gate/workink/status?uid=` | ladder for this device |
+| `GET /v1/claim?uid=` | `202` + ladder while waiting, `{ready, key}` when the key exists |
+| `POST /v1/activate` | `{key, hwid}` to `{lease}` |
+
+The ladder is 24 hours after one gate, 36 after two, 42 after three. A key allows three devices and
+expires after 365 days. A lease lasts the key's ladder hours.
+
+## Deploy
+
+```bash
+cd keystore
+bun install
+bunx wrangler login
+bunx wrangler d1 create vintagecode-license          # paste the id into wrangler.jsonc
+bunx wrangler d1 execute vintagecode-license --remote --file schema.sql
+bun run keys                                        # prints the pair and the commands below
+bunx wrangler secret put LICENSE_PRIVATE_KEY
+bunx wrangler secret put LICENSE_PUBLIC_KEY
+bunx wrangler secret put LICENSE_KID
+bunx wrangler secret put WORKINK_LINK
+bunx wrangler secret put PUBLIC_BASE_URL             # https://license.example.com
+bunx wrangler secret put WORKINK_LINK_ID             # optional, from the Work.ink dashboard
+bunx wrangler deploy
+```
+
+`bunx wrangler dev` runs it at `http://127.0.0.1:8787`, which is what the app uses by default.
+
+## Work.ink
+
+1. Create a publisher account at <https://dashboard.work.ink>.
+2. Create a link. The destination does not matter: the worker overrides it for every device with the
+   Link Override API.
+3. Copy the `https://work.ink/...` link into `WORKINK_LINK`.
+4. Open **For Developers → Key System** and note the link id, then set `WORKINK_LINK_ID`. This stops
+   a token from a different link from minting a key.
+5. Earnings and payouts are handled in the same dashboard.
+
+Tokens are verified with `GET https://work.ink/_api/v2/token/isValid/<token>?deleteToken=1`, so a
+token works once and cannot be replayed.
+
+## Build the app against it
+
+```bash
+cd src/packages/desktop
+VITE_VINTAGECODE_LICENSE_URL=https://license.example.com \
+VITE_VINTAGECODE_LICENSE_KEY=<public key from `bun run keys`> \
+  bunx electron-vite build
+```
+
+Set the same URL and key in the `push.bat` environment for a release build. The placeholder in
+`src/packages/desktop/src/renderer/license/config.ts` will not verify a lease.
+
+## Test
+
+```bash
+bun test
+```
+
+The lease test signs with this worker's key and verifies with the desktop app's own verifier, so a
+format drift fails here first.
