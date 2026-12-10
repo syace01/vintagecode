@@ -18,6 +18,8 @@ item by starting a new one: mark it blocked and move on.
 - [x] Website live: `https://vintagecode.pages.dev`.
 - [x] Windows build: portable app in `build/`, installer at
       `C:\Users\almod\Downloads\VintageCode-Setup.exe`.
+- [x] Installer rebuilt from the fixed gate: `vintagecode-desktop-win-x64.exe`, 254 MB,
+      version 2.2.8. The bundled gate calls the device check with the full id.
 
 ## Open
 
