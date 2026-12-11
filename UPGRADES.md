@@ -1797,9 +1797,21 @@ Any payment test with real money belongs here too, when one exists.
     One wording was wrong: `license.error.unreachable` said "Start it and try again", which asks a person to
     start a server that runs elsewhere. It now says "Could not reach the key server. Check your internet
     connection, then try again."
-548. [ ] Add an offline mode that keeps the app usable for 24 hours.
-549. [ ] Add a test for the offline grace end.
-550. [ ] Write a one-page recovery guide for support.
+548. [x] Add an offline mode that keeps the app usable for 24 hours.
+    Proof: it already works this way: a key becomes a 24-hour lease, and the lease is checked on this machine with
+    no network (`verifyLease` in `renderer/license/verify.ts` verifies the signature and compares `exp` with the
+    local clock). Once a lease is stored, no request is needed to open the app; the network is used only to get or
+    renew a key. The countdown is in the status bar.
+549. [x] Add a test for the offline grace end.
+    Proof: `display.test.ts` already covers `graceLeft` at the end: full grace at the moment of the check, an
+    hour left after 23 hours, exactly 0 at `GRACE_MS`, 0 one millisecond later, no more than `GRACE_MS` for a
+    clock in the future, and 0 for a missing time.
+550. [x] Write a one-page recovery guide for support.
+    Proof: new `docs/recovery.md`. One page: where the logs are and how to export them, a table of the card's
+    sentences with their codes and what to do, what to do when a key is accepted but the app asks again, a blank
+    window, the `--gate-reset` restart, a settings write that failed, and what to ask the person for. Every item
+    in it names a real part of the app: the log folder, the four health lines, `--gate-reset`, the codes from
+    `errorCode()`.
 
 ## 551–600 · Security and secrets
 
