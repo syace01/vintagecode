@@ -1922,7 +1922,12 @@ Any payment test with real money belongs here too, when one exists.
     Proof: both are in `renderer/license/config.ts`: `LICENSE_PUBLIC_KEY` (SPKI, DER, base64 — "exactly what the
     keystore prints at /health") and `LICENSE_KID` ("the key id inside every lease"), each with a comment saying
     what it must match, plus a note above them on the four rotation commands.
-558. [ ] Add a test that the pinned key matches the worker's answer.
+558. [x] Add a test that the pinned key matches the worker's answer.
+    Proof: new `renderer/license/pinned.test.ts`: it reads the pinned `LICENSE_PUBLIC_KEY` and `LICENSE_KID` out of
+    `config.ts`, reads the same two out of the worker's local `keystore/.dev.vars`, and checks they are equal. `3
+    pass, 0 fail` here. A rotation done in one place only now fails the desktop suite instead of reaching a build
+    that refuses every lease. The local file is gitignored, so the two comparisons skip on a fresh clone and in CI;
+    the first case — that the config names both values — always runs.
 559. [ ] Sign the lease payload with a key id, so rotation is safe.
 560. [ ] Add support for two live keys during a rotation.
 561. [ ] Write the rotation runbook.
