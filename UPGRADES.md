@@ -1755,8 +1755,19 @@ Any payment test with real money belongs here too, when one exists.
     scope of the message instead: `[2026-12-10 10:56:03.635] [info]            [global-sdk] event stream
     disconnected`. Nothing was changed here: the line shape already met the line. What the file also shows is
     noise — `[object Object]` on a renderer line — which is item 542.
-542. [ ] Cut log noise from the plugins.
-543. [ ] Add a test that the log has no more than one line per request.
+542. [x] Cut log noise from the plugins.
+    Proof: read from a real `renderer.log`: `[info]            [global-sdk] event stream disconnected [object
+    Object]` — electron-log prints a second console argument as `[object Object]`, and a newline inside a string
+    splits one event into several lines. New `runtime/errors/console.ts` formats every console call before the
+    log sees it: an object becomes its JSON, an error its name and message, a newline is collapsed, a value JSON
+    cannot hold is written as text. The desktop renderer installs it first thing in `renderer/index.tsx`.
+    `console.test.ts` answers `8 pass, 0 fail`; desktop typecheck reports `No type errors in 3,452 files`. Not
+    read in a fresh `renderer.log` — the next run will show the difference.
+543. [ ] **Partly done, then blocked on the word "request".** One console call now reaches the log as exactly one
+    line, and that is tested (`console.test.ts`, "each call reaches the log once, as one line"). A *request* has
+    no id that the log carries, so "one line per request" cannot be counted: the same request writes a start, a
+    result and sometimes an error. Next step: add a request id to the log annotations, then count lines per id in
+    a test.
 544. [ ] Add a "network is down" full-screen state.
 545. [ ] Add an auto-recover when the network returns.
 546. [ ] Add a test for the auto-recover.
