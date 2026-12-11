@@ -180,6 +180,8 @@ type PlatformBase = {
   readDebugLog?(): Promise<string>
   /** Show this run's log in the file manager (desktop only) */
   revealDebugLog?(): Promise<void>
+  /** The sample folder a first run leaves behind, or `null` when it is gone (desktop only) */
+  sampleProjectPath?(): Promise<string | null>
 
   /** Force focus styles on interactive elements through desktop devtools (desktop only) */
   setForceFocus?(enabled: boolean): Promise<void>

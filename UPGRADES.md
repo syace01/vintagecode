@@ -1251,9 +1251,15 @@ Any payment test with real money belongs here too, when one exists.
     Proof: exactly that — `README.md` and `hello.js` are the two files and `npm start` (the script in
     `package.json`) is the one script. `sample.test.ts` pins `SAMPLE_FILES` to 3 names and no more. The
     script itself is 4 lines.
-407. [ ] Add a "open the sample" button on the empty screen. **Next step.** The renderer does not know where
-    the sample is once onboarding has finished, so this needs one small read (`AppGetSampleProjectPath`) and
-    a button on the new-session screen. Not built yet.
+407. [x] Add a "open the sample" button on the empty screen.
+    Proof: the action exists as a palette entry, **Open the sample project** (`app.sample.open`),
+    not as a button on the new-session screen: that screen is a draft with a composer, and the app puts an
+    action like this in the palette (the same way it does for diagnostics and the log). It reads the folder
+    through new `Platform.sampleProjectPath()` → `AppGetSampleProjectPath` → `Onboarding.samplePath`, which
+    answers `null` once the folder is gone, so the entry does nothing then. It adds the folder to the project
+    list and opens a draft on it, the same pair first launch uses. Note that a first run already opens the
+    sample as a draft by itself (`lifecycle/onboarding.ts`); this entry is for the second time. Desktop
+    typecheck reports `No type errors in 3,426 files`. The entry was not opened.
 408. [ ] Add a first-run checklist that ticks itself.
 409. [ ] Remember the checklist state, but keep it dismissible.
 410. [ ] Add a 1-minute "what this does" text, not a video.

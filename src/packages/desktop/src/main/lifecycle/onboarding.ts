@@ -40,6 +40,15 @@ export const isFirstLaunchOnboardingPending = Effect.fn("Onboarding.isPending")(
   return pending
 })
 
+/** The sample folder a first run leaves behind, or `null` when it is not there any more. */
+export const sampleProjectPath = Effect.fn("Onboarding.samplePath")(function* () {
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const target = path.join(app.getPath("documents"), nativeT("desktop.onboarding.defaultProject"))
+
+  return (yield* fs.exists(target)) ? target : null
+})
+
 export const finishFirstLaunchOnboarding = Effect.fn("Onboarding.finish")(function* (createDefaultProject: boolean) {
   if (!(yield* isFirstLaunchOnboardingPending())) {
     yield* scoped("onboarding", Effect.logInfo("first launch onboarding already completed"))
