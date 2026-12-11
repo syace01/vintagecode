@@ -89,6 +89,7 @@ export type ElectronAPI = {
   readDebugLog(): Promise<string>
   revealDebugLog(): Promise<void>
   getSampleProjectPath(): Promise<string | null>
+  resetOnboarding(): Promise<void>
   setForceFocus(enabled: boolean): Promise<void>
   getSpellcheckEnabled(): Promise<boolean>
   setSpellcheckEnabled(enabled: boolean): Promise<void>

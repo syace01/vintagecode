@@ -34,6 +34,7 @@ import { NetworkBanner } from "@/shell/status/network-banner"
 import { PaletteHint } from "@/shell/hints/palette-hint"
 import { SampleProjectCommand } from "@/shell/sample-project/command"
 import { WhatThisDoesCommand } from "@/shell/what-this-does/command"
+import { OnboardingResetCommand } from "@/shell/sample-project/reset"
 import { windowDragEnabled } from "@/session/header/drag-area"
 
 type SidebarPose = { closed: number; peek: number | undefined }
@@ -337,6 +338,7 @@ export default function Layout(props: ParentProps) {
       <PaletteHint />
       <SampleProjectCommand />
       <WhatThisDoesCommand />
+      <OnboardingResetCommand />
       <KeyTimeCommand />
       <LogCommand />
       <ToastRegion />

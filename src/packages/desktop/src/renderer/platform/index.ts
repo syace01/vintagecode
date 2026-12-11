@@ -33,6 +33,7 @@ export function createDesktopPlatform(api: ElectronAPI, windowState: DesktopWind
     readDebugLog: () => api.readDebugLog(),
     revealDebugLog: () => api.revealDebugLog(),
     sampleProjectPath: () => api.getSampleProjectPath(),
+    resetOnboarding: () => api.resetOnboarding(),
     setForceFocus: (enabled) => api.setForceFocus(enabled),
     recordFatalRendererError: (error) => api.recordFatalRendererError(error),
     restart: async () => api.relaunch(),

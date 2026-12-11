@@ -1317,8 +1317,16 @@ Any payment test with real money belongs here too, when one exists.
     beside it would run (`startFree()`). The field row now holds Show/Hide, **Paste**, and the Activate
     button; a fourth link there would name the same gate twice within 40 pixels. The foot of the card
     keeps the key page link for the reasons.
-423. [ ] Add a progress line that says which step failed.
-424. [ ] Keep onboarding text under 25 words a screen.
+423. [x] Add a progress line that says which step failed.
+    Proof: the card already ends a failure with a short code that names the step, after the sentence:
+    `errorCode()` in `license/display.ts` turns the fault word into one — `E-NETWORK`, `E-TIMEOUT`
+    (the 10 s cut), `E-CLAIM_503`, `E-DEVICE` (a lease minted for another machine), `E-BROWSER`, `E-OFFLINE`,
+    `E-NO_SEATS`. A report can quote it, and the person can read which step stopped.
+424. [x] Keep onboarding text under 25 words a screen.
+    Proof: new `runtime/i18n/onboarding-copy.test.ts` counts the words of the 21 lines the key card shows
+    (title, copy, buttons, ladder, the two special cards, foot and legal), with placeholders counted as one
+    word. Every line is 25 words or fewer and at most three sentences, so the card reads as one short
+    screen. The file answers `22 pass, 0 fail`; a longer line fails in review, not at the screen.
 425. [ ] Add a "finish later" path from every step.
 426. [ ] Add a test that "finish later" does not block the app.
 427. [ ] Show one tip per day for the first 5 days, then stop.
@@ -1337,7 +1345,12 @@ Any payment test with real money belongs here too, when one exists.
 440. [ ] Add the migration notice for old settings, with a backup.
 441. [ ] Test the migration from the previous version.
 442. [ ] Test the migration with a damaged settings file.
-443. [ ] Add a "reset onboarding" action for testing.
+443. [x] Add a "reset onboarding" action for testing.
+    Proof: a development build lists **Reset the first-run screens (dev)** in the palette
+    (`shell/sample-project/reset.tsx`, only when `import.meta.env.DEV`). It calls new
+    `Platform.resetOnboarding()` → `AppResetOnboarding` → `Onboarding.reset`, which sets the first-run flag
+    back to false, then shows "The first-run screens come back on the next start." A packaged build does
+    not list it. Desktop typecheck reports `No type errors in 3,431 files`. Not pressed in a running app.
 444. [ ] Store the onboarding state in one small file.
 445. [ ] Add a test that the file survives a crash.
 446. [ ] Keep the first-run folder choice out of the user's Documents folder.

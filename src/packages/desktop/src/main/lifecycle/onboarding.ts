@@ -40,6 +40,12 @@ export const isFirstLaunchOnboardingPending = Effect.fn("Onboarding.isPending")(
   return pending
 })
 
+/** Puts the first-run flag back, so the next start runs the first-run screens again. A test tool. */
+export const resetFirstLaunchOnboarding = Effect.fn("Onboarding.reset")(function* () {
+  getStore().set(FIRST_LAUNCH_ONBOARDING_COMPLETE_KEY, false)
+  yield* scoped("onboarding", Effect.logInfo("first launch onboarding reset"))
+})
+
 /** The sample folder a first run leaves behind, or `null` when it is not there any more. */
 export const sampleProjectPath = Effect.fn("Onboarding.samplePath")(function* () {
   const fs = yield* FileSystem.FileSystem

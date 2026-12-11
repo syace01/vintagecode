@@ -9,7 +9,12 @@ import { getSpellcheckEnabled, setSpellcheckEnabled } from "../native/spellcheck
 import { setNativeTranslations } from "../native/translations"
 import { IpcPortHandoff } from "../ipc-transport"
 import { ApplicationLifecycle } from "../lifecycle"
-import { finishFirstLaunchOnboarding, isFirstLaunchOnboardingPending, sampleProjectPath } from "../lifecycle/onboarding"
+import {
+  finishFirstLaunchOnboarding,
+  isFirstLaunchOnboardingPending,
+  resetFirstLaunchOnboarding,
+  sampleProjectPath,
+} from "../lifecycle/onboarding"
 import { BackgroundService } from "../service/background-service"
 import { SidecarCredentials } from "../service/sidecar-credentials"
 import { UsageAutoReset } from "../usage-reset/auto-reset"
@@ -51,6 +56,7 @@ export const appHandlers = AppRpcs.toLayer(
       AppReadDebugLog: () => logging.readLog.pipe(Effect.orDie),
       AppRevealDebugLog: () => logging.revealLog,
       AppGetSampleProjectPath: () => sampleProjectPath().pipe(Effect.orDie),
+      AppResetOnboarding: () => resetFirstLaunchOnboarding(),
       AppSetForceFocus: ({ enabled }, context) => promise(() => setForceFocus(sender(handoff, context), enabled)),
       AppRecordFatalRendererError: ({ error }) =>
         scoped("renderer", Effect.logError("fatal renderer error", { ...error })),

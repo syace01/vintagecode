@@ -111,6 +111,7 @@ export const api: ElectronAPI = {
   readDebugLog: () => invoke("AppReadDebugLog"),
   revealDebugLog: () => invoke("AppRevealDebugLog"),
   getSampleProjectPath: () => invoke("AppGetSampleProjectPath"),
+  resetOnboarding: () => invoke("AppResetOnboarding"),
   setForceFocus: (enabled) => invoke("AppSetForceFocus", { enabled }),
   getSpellcheckEnabled: () => invoke("AppGetSpellcheckEnabled"),
   setSpellcheckEnabled: (enabled) => invoke("AppSetSpellcheckEnabled", { enabled }),

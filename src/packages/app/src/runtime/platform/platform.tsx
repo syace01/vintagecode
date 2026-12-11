@@ -182,6 +182,8 @@ type PlatformBase = {
   revealDebugLog?(): Promise<void>
   /** The sample folder a first run leaves behind, or `null` when it is gone (desktop only) */
   sampleProjectPath?(): Promise<string | null>
+  /** Put the first-run flag back, so the next start shows the first-run screens again (desktop only) */
+  resetOnboarding?(): Promise<void>
 
   /** Force focus styles on interactive elements through desktop devtools (desktop only) */
   setForceFocus?(enabled: boolean): Promise<void>

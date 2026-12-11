@@ -45,6 +45,8 @@ export const AppReadDebugLog = Rpc.make("AppReadDebugLog", { success: Schema.Str
 
 export const AppGetSampleProjectPath = Rpc.make("AppGetSampleProjectPath", { success: Schema.NullOr(Schema.String) })
 
+export const AppResetOnboarding = Rpc.make("AppResetOnboarding")
+
 export const AppRevealDebugLog = Rpc.make("AppRevealDebugLog")
 
 export const AppSetForceFocus = Rpc.make("AppSetForceFocus", {
@@ -184,6 +186,7 @@ export const AppRpcs = RpcGroup.make(
   AppReadDebugLog,
   AppRevealDebugLog,
   AppGetSampleProjectPath,
+  AppResetOnboarding,
   AppSetForceFocus,
   AppGetSpellcheckEnabled,
   AppSetSpellcheckEnabled,
