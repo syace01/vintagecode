@@ -29,6 +29,7 @@ import { UsageResetButton } from "@/shell/usage-reset/button"
 import { DiagnosticsCommand } from "@/shell/diagnostics/command"
 import { StatusBar } from "@/shell/status/bar"
 import { KeyTimeCommand } from "@/shell/status/command"
+import { LogCommand } from "@/shell/log-viewer/command"
 import { NetworkBanner } from "@/shell/status/network-banner"
 import { windowDragEnabled } from "@/session/header/drag-area"
 
@@ -331,6 +332,7 @@ export default function Layout(props: ParentProps) {
       <StatusBar />
       <NetworkBanner />
       <KeyTimeCommand />
+      <LogCommand />
       <ToastRegion />
       <UploadToastHost />
     </div>

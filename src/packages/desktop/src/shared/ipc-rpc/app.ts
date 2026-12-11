@@ -41,6 +41,10 @@ export const AppSetBackgroundColor = Rpc.make("AppSetBackgroundColor", {
 
 export const AppExportDebugLogs = Rpc.make("AppExportDebugLogs", { success: Schema.String })
 
+export const AppReadDebugLog = Rpc.make("AppReadDebugLog", { success: Schema.String })
+
+export const AppRevealDebugLog = Rpc.make("AppRevealDebugLog")
+
 export const AppSetForceFocus = Rpc.make("AppSetForceFocus", {
   payload: { enabled: Schema.Boolean },
 })
@@ -168,6 +172,8 @@ export const AppRpcs = RpcGroup.make(
   AppResolveAppPath,
   AppSetBackgroundColor,
   AppExportDebugLogs,
+  AppReadDebugLog,
+  AppRevealDebugLog,
   AppSetForceFocus,
   AppGetSpellcheckEnabled,
   AppSetSpellcheckEnabled,

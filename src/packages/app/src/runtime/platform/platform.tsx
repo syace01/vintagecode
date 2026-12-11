@@ -176,6 +176,10 @@ type PlatformBase = {
 
   /** Export collected diagnostic logs (desktop only) */
   exportDebugLogs?(): Promise<string>
+  /** The tail of this run's log, for the viewer (desktop only) */
+  readDebugLog?(): Promise<string>
+  /** Show this run's log in the file manager (desktop only) */
+  revealDebugLog?(): Promise<void>
 
   /** Force focus styles on interactive elements through desktop devtools (desktop only) */
   setForceFocus?(enabled: boolean): Promise<void>

@@ -25,7 +25,14 @@ export interface Interface {
   readonly startNetwork: Effect.Effect<void>
   readonly startCrashReporter: Effect.Effect<void>
   readonly exportDebug: Effect.Effect<string>
+  /** The tail of this run's main log, for the viewer. */
+  readonly readLog: Effect.Effect<string>
+  /** Show this run's main log in the file manager. */
+  readonly revealLog: Effect.Effect<void>
 }
+
+/** The most the viewer reads: the file itself may be several megabytes by the end of a day. */
+const MAX_READ_BYTES = 512 * 1024
 
 export class Service extends Context.Service<Service, Interface>()("opencode/desktop/DesktopLogging") {}
 
@@ -45,8 +52,14 @@ const serviceLayer = Layer.effect(
       marks,
     })
     const exportDebug = exportDebugLogsEffect(fs, path).pipe(Effect.orDie)
+    const logFile = path.join(run, "main.log")
 
     return Service.of({
+      readLog: fs.readFileString(logFile).pipe(
+        Effect.map((text) => (text.length > MAX_READ_BYTES ? text.slice(-MAX_READ_BYTES) : text)),
+        Effect.catch(() => Effect.succeed("")),
+      ),
+      revealLog: Effect.sync(() => shell.showItemInFolder(logFile)),
       startNetwork: startNetLog(path).pipe(
         Effect.catch((error) => Effect.logWarning("failed to start net log", { error })),
       ),

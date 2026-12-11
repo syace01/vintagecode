@@ -1064,13 +1064,13 @@ Any payment test with real money belongs here too, when one exists.
     `description.status`, and the old local-startup and generic cases stay. The file answers `9 pass,
     0 fail`; desktop typecheck reports `No type errors in 3,415 files`.
 371. [x] Add a plain text log viewer in the app.
-    Proof: new **Show log** palette entry (`app.log.view`) opens `shell/logs/page.tsx`: the run's `main.log`
+    Proof: new **Show log** palette entry (`app.log.view`) opens `shell/log-viewer/page.tsx`: the run's `main.log`
     in a text block, newest last, with **Refresh**, **Copy** and **Close**. It reads through new
     `Platform.readDebugLog()`, which passes the IPC to `DesktopLogging.readLog` — the file itself, cut at
     512 KB — so no new file is written. A platform without a reader does nothing on select. Desktop
     typecheck reports `No type errors in 3,419 files`. The dialog was not opened.
 372. [x] Cap the log viewer at 500 lines on screen.
-    Proof: `shell/logs/tail.ts` holds `MAX_LOG_VIEW_LINES = 500` and `tailLines()`, which keeps the last
+    Proof: `shell/log-viewer/tail.ts` holds `MAX_LOG_VIEW_LINES = 500` and `tailLines()`, which keeps the last
     500 lines and drops the empty line a final newline leaves. `tail.test.ts` feeds 1,200 lines, expects
     500 back starting at `line 701`, and answers `4 pass, 0 fail`. The main process reads 512 KB at most,
     so a big log cannot stall the renderer either.
