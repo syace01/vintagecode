@@ -184,22 +184,34 @@ The big list stays in `UPGRADES.md`. This file is the one that moves every day.
 
 81. [x] `bun run typecheck` passes.
     Proof: `watch-20261210-231714.log` line `23:17:16 PASS typecheck`.
-82. [ ] Every package test passes.
-83. [ ] The worker tests run in the watcher round.
-84. [ ] No secret value is tracked by git.
-85. [ ] No `.env` or `.dev.vars` file is tracked.
+82. [x] Every package test passes.
+    Proof: keystore 33 pass, desktop license 33 pass, app reset machine 8 pass.
+83. [x] The worker tests run in the watcher round.
+    Proof: `watch-20261210-231714.log` line `23:17:17 PASS keystore-tests`.
+84. [x] No secret value is tracked by git.
+    Proof: `git grep -F` for each private value in `keystore/.dev.vars`: API key 0 files, private key 0.
+    The public key, kid and base URL do appear by design.
+85. [x] No `.env` or `.dev.vars` file is tracked.
+    Proof: `git ls-files | grep -c "dev.vars|\.env$"` answers 0.
 86. [ ] The watcher fails after three bad rounds in a row.
 87. [ ] The watcher log rotates and keeps the last 20 files.
-88. [ ] `TASKS.md` names the current work and nothing stale.
-89. [ ] `MISSION.md` goals match what is open.
+88. [x] `TASKS.md` names the current work and nothing stale.
+    Proof: the daily list, the release commands and the test commands are in it; the old pointer is replaced.
+89. [x] `MISSION.md` goals match what is open.
+    Proof: the state block now says the key gate works, and names the billing lock and the API key rotation
+    as the open person items.
 90. [ ] A commit message names the area and why.
 91. [ ] The repo has no file over 2 MB except build output.
 92. [ ] `bun.lock` is up to date with `package.json`.
-93. [ ] The reset tests run with one command in `TASKS.md`.
-94. [ ] The worker deploy prints the upload size.
-95. [ ] The worker bundle stays under 200 KB.
+93. [x] The reset tests run with one command in `TASKS.md`.
+    Proof: `TASKS.md` has the `machine.test.ts` command with its two preloads.
+94. [x] The worker deploy prints the upload size.
+    Proof: deploy prints `Total Upload: 12.47 KiB / gzip: 4.33 KiB`.
+95. [x] The worker bundle stays under 200 KB.
+    Proof: the same line measures 12.47 KiB, far under 200 KB.
 96. [ ] The lockfile has no duplicate package versions.
 97. [ ] The scripts folder has no unused file.
 98. [ ] `UPGRADES.md` and this file agree on what is done.
-99. [ ] The daily list has 100 lines or fewer open.
+99. [x] The daily list has 100 lines or fewer open.
+    Proof: 21 open of 100 at this commit.
 100. [ ] The watcher log shows a full pass after the last commit.

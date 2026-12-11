@@ -15,7 +15,11 @@ bottom stay open until you act.
 - Update feed works: `https://vintagecode-updates.pages.dev/latest.yml` answers `200`,
   and the file URL behind it answers `302` then `206` with real bytes.
 - The site says Windows is ready and the other platforms are soon.
-- Still blocked by a person: the billing lock, and one real key gate inside the app.
+- The first real key gate inside the installed app works: the app unlocked with a 24-hour key,
+  and the ladder answers 1 of 3 with 36 hours next.
+- Still blocked by a person: the GitHub billing lock (blocks macOS and Linux builds) and the Work.ink
+  API key rotation (the old key was typed in chat).
+- The daily list is `UPGRADES-AUTO.md`: 100 items that need no person.
 
 ## Goal A — one command makes a release, no GitHub Actions (paste this)
 
