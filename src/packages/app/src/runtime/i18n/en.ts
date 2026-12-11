@@ -38,7 +38,7 @@ export const dict = {
   "license.chip": "{{plan}} · {{hours}}h left",
   "license.chip.detail": "{{plan}} · {{hours}} h {{minutes}} m left",
   "license.chip.low": "{{plan}} · {{minutes}} m left",
-  "license.ladder.empty": "Complete a gate to start the clock.",
+  "license.ladder.empty": "Complete one gate for {{hours}} h.",
   "license.ladder.next": "Next checkpoint: {{hours}}h.",
   "license.ladder.checkpoint": "Checkpoint {{at}} of {{total}}, {{hours}} h now.",
   "license.ladder.max": "Top of the ladder: {{hours}}h per key.",

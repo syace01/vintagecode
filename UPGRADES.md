@@ -76,7 +76,10 @@ Any payment test with real money belongs here too, when one exists.
    built from `checkpoints`, `tierMax` and `hours` that `/v1/status` already answers. The new key is
    `license.ladder.checkpoint` in `en.ts`. Desktop typecheck: `No type errors in 3,399 files`.
    Not viewed in the running app.
-7. [ ] Tell the user the next tier hours before the gate opens.
+7. [x] Tell the user the next tier hours before the gate opens.
+   Proof: a device with no gate now reads `Complete one gate for 24 h.`, taken from the first
+   ladder step `/v1/status` answers; a device with a gate already reads `Next checkpoint: 36h.`
+   as before. Desktop typecheck: `No type errors in 3,399 files`. Not viewed in the running app.
 8. [ ] Add a retry button when the lease check fails for a network reason.
 9. [ ] Give each gate error a short code, such as `E-DEVICE`, that support can ask for.
 10. [ ] Write each gate error to a local log file with time and code.

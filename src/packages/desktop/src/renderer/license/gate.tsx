@@ -336,7 +336,7 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
                     </div>
                     <div class="fc-gate-ladder-note">
                       {value().checkpoints === 0
-                        ? language.t("license.ladder.empty")
+                        ? language.t("license.ladder.empty", { hours: value().steps[0] ?? value().hours })
                         : value().nextHours > 0
                           ? language.t("license.ladder.next", { hours: value().nextHours })
                           : language.t("license.ladder.max", { hours: value().hours })}
