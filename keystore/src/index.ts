@@ -67,6 +67,10 @@ const routes: Record<string, string[]> = {
 
 const keyLookupPath = /^\/v1\/key\/([A-Za-z0-9-]{4,64})$/
 
+// The app writes `vc-` and 32 hex characters for a device id, 35 in all, and that is the only shape
+// it has ever written. A lease bound to anything else is one the app cannot check.
+const deviceIDShape = /^vc-[a-f0-9]{32}$/
+
 function allowedMethods(pathname: string) {
   if (routes[pathname]) return routes[pathname]
   if (keyLookupPath.test(pathname)) return ["GET"]
@@ -348,6 +352,10 @@ async function activate(request: Request, url: URL, env: Env) {
   const hwid = body.hwid.trim()
 
   if (!key || key.length > 64 || !hwid || hwid.length > 128) return json({ error: "bad_request" }, 400)
+
+  // A made-up id would take a seat and then fail the app's own check, because the app verifies the
+  // lease against the id it holds. Refusing it here spends no seat and says which fault it is.
+  if (!deviceIDShape.test(hwid)) return json({ error: "device" }, 400)
 
   // `?dry=1` signs a one-minute lease for a test device and touches no row: a deploy can be checked
   // without spending a seat or a real key. It is a signing oracle, so it stays closed unless the

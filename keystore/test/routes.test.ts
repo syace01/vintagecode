@@ -240,7 +240,7 @@ describe("dry-run activation", () => {
   test("signs a one-minute lease for a test device and writes nothing", async () => {
     const response = await post(
       "/v1/activate?dry=1",
-      { key: "VC-AAAAA-BBBBB-CCCCC-DDDDD", hwid: "vc-0123456789abcdef" },
+      { key: "VC-AAAAA-BBBBB-CCCCC-DDDDD", hwid: "vc-0123456789abcdef0123456789abcdef" },
       { keys: [key] },
       { DRY_TOKEN: "test-dry" },
       { "x-dry-token": "test-dry" },
@@ -251,7 +251,7 @@ describe("dry-run activation", () => {
     const body = await response.json()
     expect(body.dry).toBe(true)
 
-    const checked = await verifyLease(body.lease, PUBLIC_KEY, { hwid: "dry-vc-0123456789abcdef" })
+    const checked = await verifyLease(body.lease, PUBLIC_KEY, { hwid: "dry-vc-0123456789abcdef0123456789abcdef" })
     expect(checked.ok).toBe(true)
     if (checked.ok) expect(checked.claims.plan).toBe("dry-60s")
   })
@@ -259,7 +259,7 @@ describe("dry-run activation", () => {
   test("a token in the query string is ignored, because a URL ends up in logs", async () => {
     const response = await post(
       "/v1/activate?dry=1&token=test-dry",
-      { key: "VC-AAAAA-BBBBB-CCCCC-DDDDD", hwid: "vc-0123456789abcdef" },
+      { key: "VC-AAAAA-BBBBB-CCCCC-DDDDD", hwid: "vc-0123456789abcdef0123456789abcdef" },
       { keys: [key] },
       { DRY_TOKEN: "test-dry" },
     )
@@ -272,7 +272,7 @@ describe("dry-run activation", () => {
     for (const headers of [{}, { "x-dry-token": "wrong" }]) {
       const response = await post(
         "/v1/activate?dry=1",
-        { key: "VC-AAAAA-BBBBB-CCCCC-DDDDD", hwid: "vc-0123456789abcdef" },
+        { key: "VC-AAAAA-BBBBB-CCCCC-DDDDD", hwid: "vc-0123456789abcdef0123456789abcdef" },
         { keys: [key] },
         { DRY_TOKEN: "test-dry" },
         headers,
@@ -285,7 +285,7 @@ describe("dry-run activation", () => {
     // A deploy without the secret configured keeps the oracle closed, not open.
     const unset = await post(
       "/v1/activate?dry=1",
-      { key: "VC-AAAAA-BBBBB-CCCCC-DDDDD", hwid: "vc-0123456789abcdef" },
+      { key: "VC-AAAAA-BBBBB-CCCCC-DDDDD", hwid: "vc-0123456789abcdef0123456789abcdef" },
       { keys: [key] },
     )
 
@@ -340,7 +340,7 @@ describe("small answers", () => {
 })
 
 describe("activation and seats", () => {
-  const hwid = "vc-0123456789abcdef"
+  const hwid = "vc-0123456789abcdef0123456789abcdef"
 
   test("a key that expired yesterday is refused", async () => {
     const old = { ...key, expires_at: now - 86_400_000 }
@@ -367,13 +367,33 @@ describe("activation and seats", () => {
     expect(devices.length).toBe(1)
   })
 
+  test("a device id that is not 35 characters is refused with E-DEVICE and spends no seat", async () => {
+    const devices: Row[] = []
+    const bodies = [
+      { key: key.key, hwid: "vc-0123456789abcdef" },
+      { key: key.key, hwid: "vc-0123456789abcdef0123456789abcde" },
+      { key: key.key, hwid: "vc-0123456789abcdef0123456789abcdefg" },
+      { key: key.key, hwid: "0123456789abcdef0123456789abcdef" },
+    ]
+
+    for (const body of bodies) {
+      const response = await post("/v1/activate", body, { keys: [key], devices })
+
+      expect({ hwid: body.hwid, status: response.status }).toEqual({ hwid: body.hwid, status: 400 })
+      expect(await response.json()).toMatchObject({ error: "device", code: "E-DEVICE" })
+    }
+
+    // A refused id leaves no row behind, so it cannot hold a seat against the real device.
+    expect(devices).toHaveLength(0)
+  })
+
   test("a fourth device is refused with no_seats", async () => {
     const devices: Row[] = [
-      { key: key.key, hwid: "vc-1", first_seen: now },
-      { key: key.key, hwid: "vc-2", first_seen: now },
-      { key: key.key, hwid: "vc-3", first_seen: now },
+      { key: key.key, hwid: `vc-${"1".repeat(32)}`, first_seen: now },
+      { key: key.key, hwid: `vc-${"2".repeat(32)}`, first_seen: now },
+      { key: key.key, hwid: `vc-${"3".repeat(32)}`, first_seen: now },
     ]
-    const response = await post("/v1/activate", { key: key.key, hwid: "vc-4" }, { keys: [key], devices })
+    const response = await post("/v1/activate", { key: key.key, hwid: `vc-${"4".repeat(32)}` }, { keys: [key], devices })
 
     expect(response.status).toBe(403)
     expect(await response.json()).toMatchObject({ error: "no_seats", code: "E-NO_SEATS" })
@@ -387,7 +407,7 @@ describe("activation and seats", () => {
     expect(before.status).toBe(200)
     expect(await before.json()).toMatchObject({ ready: true, key: key.key })
 
-    await post("/v1/activate", { key: key.key, hwid: "vc-0123456789abcdef" }, { keys: [key], pending })
+    await post("/v1/activate", { key: key.key, hwid: "vc-0123456789abcdef0123456789abcdef" }, { keys: [key], pending })
 
     const after = await call("/v1/claim?uid=vc-test", { keys: [key], gates: [{ uid: key.uid, checkpoints: 1, updated_at: now }], pending })
 
@@ -501,12 +521,12 @@ describe("key lookup", () => {
 describe("activation throttle", () => {
   const live = () => ({
     keys: [{ ...key, created_at: Date.now() - 60_000, expires_at: Date.now() + 86_400_000 }],
-    devices: [{ key: key.key, hwid: "vc-known", first_seen: Date.now() }],
+    devices: [{ key: key.key, hwid: "vc-0123456789abcdef0123456789abcdef", first_seen: Date.now() }],
     throttle: [],
   })
 
   test("a known device activates normally", async () => {
-    const response = await post("/v1/activate", { key: key.key, hwid: "vc-known" }, live())
+    const response = await post("/v1/activate", { key: key.key, hwid: "vc-0123456789abcdef0123456789abcdef" }, live())
 
     expect(response.status).toBe(200)
     expect((await response.json()).lease).toBeString()
@@ -514,7 +534,7 @@ describe("activation throttle", () => {
 
   test("the twenty-first activation in a window is a 429 with a retry-after", async () => {
     const tables = live()
-    const body = { key: "VC-WRONG-WRONG-WRONG-WRONG", hwid: "vc-known" }
+    const body = { key: "VC-WRONG-WRONG-WRONG-WRONG", hwid: "vc-0123456789abcdef0123456789abcdef" }
 
     for (let attempt = 1; attempt <= 20; attempt += 1) {
       const response = await post("/v1/activate", body, tables)
@@ -536,7 +556,7 @@ describe("activation throttle", () => {
 
     // A limiter whose own table was never migrated must not refuse anybody.
     const unrunnable = Object.assign([], { find: deny, push: deny })
-    const response = await post("/v1/activate", { key: key.key, hwid: "vc-known" }, { ...tables, throttle: unrunnable })
+    const response = await post("/v1/activate", { key: key.key, hwid: "vc-0123456789abcdef0123456789abcdef" }, { ...tables, throttle: unrunnable })
 
     expect(response.status).toBe(200)
   })
@@ -547,7 +567,7 @@ describe("activation throttle", () => {
     for (let attempt = 1; attempt <= 25; attempt += 1) {
       const response = await post(
         "/v1/activate?dry=1",
-        { key: key.key, hwid: "vc-dry" },
+        { key: key.key, hwid: `vc-${"d".repeat(32)}` },
         tables,
         { DRY_TOKEN: "test-dry" },
         { "x-dry-token": "test-dry" },
@@ -562,7 +582,7 @@ describe("activation throttle", () => {
 
 describe("activation body", () => {
   test("a non-string field is a 400, not a 500", async () => {
-    for (const body of [{ key: 123, hwid: "vc-known" }, { key: "VC-AAAAA-BBBBB-CCCCC-DDDDD", hwid: 42 }, { key: null }]) {
+    for (const body of [{ key: 123, hwid: "vc-0123456789abcdef0123456789abcdef" }, { key: "VC-AAAAA-BBBBB-CCCCC-DDDDD", hwid: 42 }, { key: null }]) {
       const response = await post("/v1/activate", body, { keys: [key] })
 
       expect({ body, status: response.status }).toEqual({ body, status: 400 })
@@ -573,10 +593,10 @@ describe("activation body", () => {
   test("a key pasted in lower case still activates", async () => {
     const tables = {
       keys: [{ ...key, created_at: Date.now() - 60_000, expires_at: Date.now() + 86_400_000 }],
-      devices: [{ key: key.key, hwid: "vc-known", first_seen: Date.now() }],
+      devices: [{ key: key.key, hwid: "vc-0123456789abcdef0123456789abcdef", first_seen: Date.now() }],
     }
 
-    const response = await post("/v1/activate", { key: key.key.toLowerCase(), hwid: "vc-known" }, tables)
+    const response = await post("/v1/activate", { key: key.key.toLowerCase(), hwid: "vc-0123456789abcdef0123456789abcdef" }, tables)
 
     expect(response.status).toBe(200)
   })

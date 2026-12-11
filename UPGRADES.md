@@ -429,11 +429,23 @@ Any payment test with real money belongs here too, when one exists.
     checks the trace carries `wwtok-…` and that no line holds the whole token. 72 keystore tests
     pass. Not deployed. The app's own log view redacts keys and tokens at display time in
     `runtime/redact.ts`, which is a separate change and masks the value whole.
-58. [ ] Add a D1 index on `leases.device_id`.
-59. [ ] Add a D1 index on `gate_tokens.created_at` for cleanup.
-60. [ ] Add a daily cleanup of gate tokens older than 10 minutes.
-61. [ ] Add a nightly cleanup of expired leases older than 30 days.
-62. [ ] Store a `tier` column next to each lease instead of reading it from the token.
+58. [ ] **Blocked — there is no `leases` table.** `keystore/schema.sql` holds `gates`, `pending`, `keys`,
+    `devices` and `throttle`. A lease is signed and kept on the device; the worker stores no lease row,
+    so there is no `device_id` column to index. Adding the table would be a schema change plus a
+    deploy, and no code would read it.
+59. [ ] **Blocked — there is no `gate_tokens` table.** A Work.ink token is verified once against
+    Work.ink and never stored, so there is no `created_at` column to index. This needs a table that
+    nothing wants: the token is single use at Work.ink's side.
+60. [ ] **Blocked — the same missing table as item 59.** A cleanup job would delete from
+    `gate_tokens`, which does not exist, so it would run nightly and remove nothing while looking
+    like a working job. The fix, if a table is ever added, is a Cron Trigger plus a `scheduled()`
+    export, and a deploy.
+61. [ ] **Blocked — no lease rows are stored.** Expired keys do sit in `keys`, but that is not a
+    lease: a lease lives on the device and the worker never sees it again. A cleanup for a table that
+    does not exist would do nothing.
+62. [ ] **Blocked — no lease rows, and no tier is read from a token.** The tier comes from
+    `gates.checkpoints` and the newest key through `ladderState`, not from a token or a row per
+    lease. A `tier` column would duplicate `keys.hours`.
 63. [ ] Write the ladder reset time on the row, not in code only.
 64. [x] Add a `/v1/status` answer that names the next tier hours.
    Proof: live `/v1/status?uid=...` answers `{checkpoints:1,hours:24,nextHours:36,steps:[24,36,42]}`;
@@ -441,7 +453,15 @@ Any payment test with real money belongs here too, when one exists.
 65. [x] Make `TIERS` come from an environment variable with `24,36,42` as the default.
    Proof: `wrangler.jsonc` sets `TIERS`; `parseTiers()` ignores bad values. `routes.test.ts` sets `TIERS=10,20`
    and gets `{hours:10,nextHours:20,tierMax:2}`; live answer still shows 24/36/42.
-66. [ ] Reject a lease request whose device id is not 35 characters, with `E-DEVICE` in the body.
+66. [x] Reject a lease request whose device id is not 35 characters, with `E-DEVICE` in the body.
+    Proof: the app writes `vc-` plus 32 hex characters, 35 in all, and that shape arrived with 2.2.7
+    and has not changed since, so every device in the field matches it. `/v1/activate` now checks the
+    id against that shape before the dry-run branch and before the throttle, and answers
+    `{ error: "device" }` with `code: "E-DEVICE"`, so a made-up id spends no seat and cannot become a
+    lease the app fails to check. A case posts four bad ids (19 characters, 34, 36 with a non-hex
+    character, and 32 with no prefix), expects 400 and `E-DEVICE` for each, and checks that no seat
+    row was left behind. Other activate cases now carry a 35-character id. 73 keystore tests pass.
+    Not deployed, so the live route still accepts a short id until the next deploy.
 67. [x] Return a machine-readable `code` next to each error string.
    Proof: live `/v1/nope` answers `{"error":"not_found","code":"E-NOT_FOUND"}`; an unknown key answers
    `{"error":"invalid_key","code":"E-INVALID_KEY"}`. `routes.test.ts` pins the 404 shape.
