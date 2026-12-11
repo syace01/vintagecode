@@ -1,9 +1,23 @@
 import { describe, expect, test } from "bun:test"
-import { CLAIM_POLL_MS, CLAIM_TIMEOUT_MS, CLAIM_URL, GATE_START, LICENSE_KID, LICENSE_URL, STATUS_URL } from "./config"
+import {
+  CLAIM_POLL_MS,
+  CLAIM_TIMEOUT_MS,
+  CLAIM_URL,
+  GATE_START,
+  LICENSE_KID,
+  LICENSE_URL,
+  SITE_URL,
+  STATUS_URL,
+} from "./config"
 
 describe("license config", () => {
   test("the base url never ends with a slash", () => {
     expect(LICENSE_URL.endsWith("/")).toBe(false)
+  })
+
+  test("the site url is https and never ends with a slash", () => {
+    expect(SITE_URL.startsWith("https://")).toBe(true)
+    expect(SITE_URL.endsWith("/")).toBe(false)
   })
 
   test("the gate url percent-encodes the uid", () => {

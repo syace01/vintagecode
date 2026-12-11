@@ -98,7 +98,13 @@ Any payment test with real money belongs here too, when one exists.
     `gate.tsx` calls `report()`, which fires that RPC and ignores a failure. Desktop typecheck:
     `No type errors in 3,399 files`. Not viewed in a running app, so no line was read back from a
     real log file.
-11. [ ] Add a "Why do I need this?" link that opens the key section of the site.
+11. [x] Add a "Why do I need this?" link that opens the key section of the site.
+    Proof: `config.ts` holds `SITE_URL` (no trailing slash) and a new test pins it: `the site url is
+    https and never ends with a slash`, 7 tests pass in `config.test.ts`. The gate foot has a link
+    button that calls `api.openExternal` with `${SITE_URL}/#key`; `site/index.html` line 71 has
+    `id="key"`. Desktop typecheck: `No type errors in 3,399 files`. Not clicked in the running app.
+    The same commit renames the copy button's class to `fc-gate-copyid`: it collided with the
+    card's copy paragraph, which was taking the button's border and padding.
 12. [ ] Remember the last gate token for one attempt, so a crash does not waste it.
 13. [ ] Clear that saved token as soon as the server answers.
 14. [ ] Show a spinner with the step name: "checking key", "checking device".

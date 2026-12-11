@@ -29,6 +29,10 @@ export const LICENSE_KID = "vc-w7p0mgby"
 // `wrangler secret put` commands. Change the two values above in the same commit, then ship a build.
 // Leases signed with the old key stop verifying at that point, so never rotate ahead of a build.
 
+// The public site. The gate links to its `#key` section, which explains why one gate buys a key.
+// No trailing slash, so `${SITE_URL}/#key` is one slash ahead of the anchor.
+export const SITE_URL = "https://vintagecode.pages.dev"
+
 export const GATE_PROVIDER = "workink"
 
 export const STORAGE = {

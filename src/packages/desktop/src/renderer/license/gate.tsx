@@ -23,6 +23,7 @@ import {
   GATE_START,
   LICENSE_PUBLIC_KEY,
   LICENSE_URL,
+  SITE_URL,
   STATUS_URL,
   STORAGE,
 } from "./config"
@@ -457,13 +458,16 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
               <div class="fc-gate-device-row">
                 <span>{language.t("license.claimCode")}</span>
                 <span class="fc-gate-device">{device()}</span>
-                <button class="fc-gate-copy" onClick={() => void copyDevice()}>
+                <button class="fc-gate-copyid" onClick={() => void copyDevice()}>
                   {copied() ? language.t("license.copied") : language.t("license.copyId")}
                 </button>
               </div>
 
               <div class="fc-gate-foot">
                 <span>{language.t("license.foot")}</span>
+                <button class="fc-gate-link" onClick={() => props.api.openExternal(`${SITE_URL}/#key`)}>
+                  {language.t("license.why")}
+                </button>
               </div>
             </div>
           </div>
@@ -556,6 +560,20 @@ const CSS = `
   font-size: 14px;
   line-height: 1.55;
 }
+
+.fc-gate-link {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: var(--text-weak, #9aa3ad);
+  font-size: 11px;
+  text-decoration: underline;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.fc-gate-link:hover { color: var(--text-base, #e8eaed); }
 
 .fc-gate-ladder {
   display: flex;
@@ -699,7 +717,7 @@ const CSS = `
   flex: 1;
 }
 
-.fc-gate-copy {
+.fc-gate-copyid {
   appearance: none;
   border: 1px solid var(--border-weak-base, #252b33);
   border-radius: 999px;
@@ -711,7 +729,7 @@ const CSS = `
   flex: none;
 }
 
-.fc-gate-copy:hover { background: var(--surface-hover-base, #14181d); }
+.fc-gate-copyid:hover { background: var(--surface-hover-base, #14181d); }
 
 .fc-gate-chip {
   position: fixed;
