@@ -25,6 +25,18 @@ describe("error description", () => {
     expect(errorDescriptionKey({ status: 429 })).toBe("error.page.description.rateLimited")
   })
 
+  test("a request that never arrived says the network is not reachable", () => {
+    expect(errorDescriptionKey(new TypeError("fetch failed"))).toBe("error.page.description.offline")
+    expect(errorDescriptionKey(Object.assign(new Error("connect"), { code: "ENOTFOUND" }))).toBe(
+      "error.page.description.offline",
+    )
+    expect(errorDescriptionKey({ status: 200, cause: { code: "ECONNREFUSED" } })).toBe("error.page.description.status")
+  })
+
+  test("a plain error with no network code keeps the generic sentence", () => {
+    expect(errorDescriptionKey(new Error("the cable is red"))).toBe("error.page.description")
+  })
+
   test("another status keeps the plain status line", () => {
     expect(errorDescriptionKey({ status: 502 })).toBe("error.page.description.status")
   })

@@ -1605,8 +1605,18 @@ Any payment test with real money belongs here too, when one exists.
     cases in `persist.test.ts`: a stored `{not json` leaves `{ count: 0, label: "" }` and a later edit still
     writes; a decoder that throws does the same. The file answers `13 pass, 0 fail`.
 507. [ ] Catch a locked data folder and say what to close.
-508. [ ] Catch a full disk and say how much is needed.
-509. [ ] Catch a dead network on every call that uses it.
+508. [ ] **Blocked — "how much is needed" has no answer.** A full disk shows up as one error code from the
+    operating system when a write fails; the size of the file being written is a few kilobytes, and the space
+    the app really needs is what the provider or the log needs next. The honest message is "the disk is full",
+    which is a sentence, not a number. Next step: add that sentence where a write fails.
+509. [x] Catch a dead network on every call that uses it.
+    Proof: `shell/errors/description.ts` had no sentence for a request that never arrived. New
+    `errorIsNetwork()` walks the error chain (`code`, `message`, `name`, then `cause`, `data`, `error`) for the
+    shapes a dead network makes: `fetch failed`, `Net::ERR_…`, `ENOTFOUND`, `ECONNREFUSED`, `ECONNRESET`,
+    `EAI_AGAIN`, `ETIMEDOUT`, `ERR_INTERNET_DISCONNECTED`, `getaddrinfo`. With no status anywhere in the chain
+    the page now says "The network is not reachable. Check your connection, then try again." A real status
+    still wins, so a 502 that mentions `ECONNREFUSED` keeps its status line. `description.test.ts` has two new
+    cases and answers `11 pass, 0 fail`; desktop typecheck reports `No type errors in 3,443 files`.
 510. [ ] Add a timeout to every network call, no exceptions.
 511. [ ] Add a retry with backoff to 3 calls that matter.
 512. [ ] Add a test for each retry path.
