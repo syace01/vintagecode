@@ -420,7 +420,9 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
               </Show>
 
               <Show when={phase() === "checking"}>
-                <p class="fc-gate-note">{language.t("license.checking")}</p>
+                <p class="fc-gate-note">
+                  <span class="fc-gate-spinner" /> {language.t("license.checking")}
+                </p>
               </Show>
 
               <Show when={phase() !== "checking"}>
@@ -474,7 +476,12 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
                 </Show>
 
                 <Show when={notice()}>
-                  <p class="fc-gate-note">{notice()}</p>
+                  <p class="fc-gate-note">
+                    <Show when={phase() === "activating"}>
+                      <span class="fc-gate-spinner" />
+                    </Show>
+                    {notice()}
+                  </p>
                 </Show>
 
                 <Show when={error()}>
@@ -701,6 +708,22 @@ const CSS = `
 
 .fc-gate-input:focus { border-color: #24e07a; }
 .fc-gate-inline { width: auto; padding-inline: 18px; }
+
+.fc-gate-spinner {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  border: 2px solid rgba(154, 163, 173, 0.35);
+  border-top-color: #24e07a;
+  border-radius: 999px;
+  vertical-align: -1px;
+  animation: fc-gate-spin 0.8s linear infinite;
+}
+
+@keyframes fc-gate-spin {
+  to { transform: rotate(360deg); }
+}
 
 .fc-gate-note {
   margin: 18px 0 0;

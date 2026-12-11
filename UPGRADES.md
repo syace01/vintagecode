@@ -118,7 +118,10 @@ Any payment test with real money belongs here too, when one exists.
     `stopPoll()` the moment the server answers with `ready` and a key, before `activate()` runs, and
     `stopPoll()` removes `STORAGE.pending`. Cancel and the deadline go through the same call. Not
     viewed in a running app.
-14. [ ] Show a spinner with the step name: "checking key", "checking device".
+14. [x] Show a spinner with the step name: "checking key", "checking device".
+    Proof: `gate.tsx` has `fc-gate-spinner`, a 0.8 s turning ring, beside `Checking this device…`
+    in the checking phase and beside the activating notice (`Checking the key…`). Desktop typecheck:
+    `No type errors in 3,399 files`. Not viewed in the running app, so the animation is unverified.
 15. [ ] Block the Continue button while a check runs, and say why it is blocked.
 16. [ ] Show the key expiry date in local time.
 17. [ ] Warn one day before the key expires.
