@@ -6,6 +6,8 @@ import { useLanguage } from "@/runtime/i18n/language"
 import {
   acknowledgeLocalStorageNotice,
   localStorageNoticePending,
+  MIGRATION_BACKUP_NOTICE,
+  migrationBackupPending,
 } from "@/runtime/persistence/storage"
 import {
   acknowledgeUsageAutoContinue,
@@ -30,6 +32,21 @@ export function ToastRegion() {
       variant: "error",
       title: language.t("toast.storage.writeFailed.title"),
       description: language.t("toast.storage.writeFailed.description"),
+    })
+  })
+
+  // A start that moved old settings to the new format kept a copy; the person is told once, because a
+  // silent migration is a change they did not ask for.
+  createEffect(() => {
+    if (!migrationBackupPending()) return
+    try {
+      localStorage.removeItem(MIGRATION_BACKUP_NOTICE)
+    } catch {
+      // A blocked storage leaves the flag; the notice shows again next start, which is harmless.
+    }
+    showAppToast({
+      title: language.t("toast.migration.backup.title"),
+      description: language.t("toast.migration.backup.description"),
     })
   })
 

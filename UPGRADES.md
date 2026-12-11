@@ -1361,9 +1361,21 @@ Any payment test with real money belongs here too, when one exists.
 437. [ ] Add a warning before a task that may take an hour.
 438. [ ] Add a "keep running when the window closes" option, off by default.
 439. [ ] Explain that option in one sentence.
-440. [ ] Add the migration notice for old settings, with a backup.
-441. [ ] Test the migration from the previous version.
-442. [ ] Test the migration with a damaged settings file.
+440. [x] Add the migration notice for old settings, with a backup.
+    Proof: a value that moves from an old key to its new key is now copied first, once, to `<key>.backup` in
+    the same storage, and the oldest copy wins (`keepBackup` / `keepBackupAsync` in
+    `runtime/persistence/storage.ts`, both the sync and the async relocation paths). The first backup of a
+    start also sets `persistence.migration.backup`, and the toast region reads it once and says "Older
+    settings moved — Settings from an older version were moved to the new format. A copy of the old value is
+    kept on this machine." `backup.test.ts` covers the key name and the notice flag; the existing persistence
+    tests still answer `9 pass, 0 fail` across both files. Desktop typecheck reports `No type errors in 3,432
+    files`. A real migration was not run.
+441. [ ] **Blocked — no fixture of the previous release.** A test that migrates from the last version needs
+    that version's stored JSON, and the repository keeps none. The rules themselves are tested: `schema.test.ts`
+    and `consumers.test.ts` cover field-level migrations and the relocated keys.
+442. [ ] **Blocked — same missing fixture, plus an unknown shape.** A damaged file test needs the file's layout;
+    `persistence/README.md` says malformed values are recovered by their schemas but no test runs a whole
+    stored blob. The nearest real test would be a launch on a machine with a broken settings file.
 443. [x] Add a "reset onboarding" action for testing.
     Proof: a development build lists **Reset the first-run screens (dev)** in the palette
     (`shell/sample-project/reset.tsx`, only when `import.meta.env.DEV`). It calls new

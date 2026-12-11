@@ -710,6 +710,9 @@ export const dict = {
   "home.projects": "Projects",
   "home.projects.all": "All projects",
   "home.project.add": "Add project",
+  "toast.migration.backup.title": "Older settings moved",
+  "toast.migration.backup.description":
+    "Settings from an older version were moved to the new format. A copy of the old value is kept on this machine.",
   "hints.palette.title": "Find any command",
   "hints.palette.description":
     "Press {{keys}} to search every command, setting and file from one box. You can change the keys in Settings > Shortcuts.",

@@ -254,6 +254,49 @@ function pickRaw(raw: string | null, pick: PickPart | undefined) {
   return picked === undefined ? null : JSON.stringify(picked)
 }
 
+/** Where a relocated value is kept, once, so a person can put it back by hand after a bad migration. */
+export function backupKey(key: string) {
+  return `${key}.backup`
+}
+
+/** Set beside the first backup of a start, so the app can say once that the old settings were kept. */
+export const MIGRATION_BACKUP_NOTICE = "persistence.migration.backup"
+
+/** True when a backup was written since the app last said so. */
+export function migrationBackupPending(): boolean {
+  try {
+    return typeof localStorage !== "undefined" && localStorage.getItem(MIGRATION_BACKUP_NOTICE) === "1"
+  } catch {
+    return false
+  }
+}
+
+function keepBackup(storage: SyncStorage, key: string, raw: string) {
+  const name = backupKey(key)
+
+  try {
+    if (storage.getItem(name) !== null) return
+
+    storage.setItem(name, raw)
+    storage.setItem(MIGRATION_BACKUP_NOTICE, "1")
+  } catch {
+    // A full or blocked storage keeps the app running; the copy is a safety net, not a requirement.
+  }
+}
+
+async function keepBackupAsync(storage: AsyncStorage, key: string, raw: string) {
+  const name = backupKey(key)
+
+  try {
+    if ((await storage.getItem(name)) !== null) return
+
+    await storage.setItem(name, raw)
+    await storage.setItem(MIGRATION_BACKUP_NOTICE, "1")
+  } catch {
+    // See `keepBackup`.
+  }
+}
+
 function relocateStoredValue(input: {
   current: LocalStorageView
   sources: RelocationSource<SyncStorage>[]
@@ -272,6 +315,10 @@ function relocateStoredValue(input: {
       if (!source.pick) source.storage.removeItem(key)
       continue
     }
+
+    // The value is about to leave its old key, so one copy stays behind under `<key>.backup`. The oldest
+    // copy wins: a second migration of the same key must not write over the state a person may need.
+    if (!source.pick) keepBackup(source.storage, key, raw)
 
     // When the value cannot be stored here, the source keeps it for the next load.
     if (input.current.setItem(input.key, next) && !source.pick) source.storage.removeItem(key)
@@ -338,6 +385,8 @@ async function relocateStoredValueAsync(input: {
       if (!source.pick) await removeAsync(source.storage, key)
       continue
     }
+
+    if (!source.pick) await keepBackupAsync(source.storage, key, raw)
 
     if (input.canCommit()) await input.current.setItem(input.key, next)
 
