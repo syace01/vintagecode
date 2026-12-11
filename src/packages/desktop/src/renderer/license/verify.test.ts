@@ -149,6 +149,33 @@ describe("lease verifier", () => {
     expect(await verifyLease("only-one-part", PUBLIC_KEY, { now: NOW })).toEqual({ ok: false, reason: "malformed" })
   })
 
+  // A computer whose clock is wrong is not a lease that is wrong. It is handled here, because the person can
+  // set the clock, and the app must say which one is at fault.
+  describe("a wrong clock", () => {
+    const TWO_DAYS = 2 * 24 * 3600
+
+    test("two days ahead makes the lease look expired, so the gate asks for a key again", async () => {
+      const { claims, token } = lease()
+      const result = await verifyLease(token, PUBLIC_KEY, { hwid: claims.hwid, now: NOW + TWO_DAYS })
+
+      expect(result).toEqual({ ok: false, reason: "expired" })
+    })
+
+    test("two days behind is named as a clock, not as a bad lease", async () => {
+      const { claims, token } = lease()
+      const result = await verifyLease(token, PUBLIC_KEY, { hwid: claims.hwid, now: NOW - TWO_DAYS })
+
+      expect(result).toEqual({ ok: false, reason: "clock" })
+    })
+
+    test("a few minutes behind is inside the allowance", async () => {
+      const { claims, token } = lease()
+      const result = await verifyLease(token, PUBLIC_KEY, { hwid: claims.hwid, now: NOW - 240 })
+
+      expect(result.ok).toBe(true)
+    })
+  })
+
   // A stored lease can be cut short by a full disk, a killed process or a hand edit of the store. Each cut
   // is checked here so the gate opens again instead of the app failing to start.
   describe("a truncated stored lease", () => {

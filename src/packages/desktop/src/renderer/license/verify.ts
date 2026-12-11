@@ -19,7 +19,7 @@ export type Claims = {
 
 export type VerifyResult =
   | { ok: true; claims: Claims; expiresAt: Date }
-  | { ok: false; reason: "malformed" | "signature" | "expired" | "device" | "unsupported" | "lifetime" }
+  | { ok: false; reason: "malformed" | "signature" | "expired" | "device" | "unsupported" | "lifetime" | "clock" }
 
 // A real lease is one gate's worth of hours (24, 36 or 42) capped by the key's own expiry, so this
 // ceiling never trips a lease the shop issued. It exists for the case a signing key leaves the shop:
@@ -359,8 +359,10 @@ export async function verifyLease(
 
   if (claims.exp - now > MAX_LEASE_SECONDS) return { ok: false, reason: "lifetime" }
 
+  // The lease was stamped after this computer thinks it is: the clock here is behind, and the person can fix
+  // that. It is not the lease's fault, so it gets its own reason and its own sentence.
   if (typeof claims.iat === "number" && claims.iat - now > MAX_CLOCK_SKEW_SECONDS) {
-    return { ok: false, reason: "lifetime" }
+    return { ok: false, reason: "clock" }
   }
 
   if (options.hwid !== undefined && options.hwid !== claims.hwid) {

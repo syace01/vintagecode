@@ -435,7 +435,12 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
         // machine instead of one flat "verify" code for every way a lease can fail.
         reportTiming(`verify_${verified.reason}`)
         setCode(errorCode(verified.reason))
-        setError(`${language.t("license.error.verify")} (${verified.reason})`)
+        // A wrong clock has a fix the person can do, so it gets its own sentence instead of the name of the fault.
+        setError(
+          verified.reason === "clock"
+            ? language.t("license.error.clock")
+            : `${language.t("license.error.verify")} (${verified.reason})`,
+        )
         report()
         return
       }

@@ -1652,9 +1652,20 @@ Any payment test with real money belongs here too, when one exists.
     `malformed`, cut at the end of the payload answers `signature`, the last character dropped is refused, and
     a payload cut to half its bytes answers `malformed`. The file answers `18 pass, 0 fail`; desktop
     typecheck reports `No type errors in 3,445 files`.
-518. [ ] Catch a wrong clock and say the time is wrong.
-519. [ ] Add a test with a clock 2 days ahead.
-520. [ ] Add a test with a clock 2 days behind.
+518. [x] Catch a wrong clock and say the time is wrong.
+    Proof: a lease stamped after this computer thinks it is now has its own reason, `clock`
+    (`renderer/license/verify.ts`), instead of the confusing `lifetime` it used to share with the 30-day cap. The
+    gate turns that reason into a plain sentence: "The clock on this computer is wrong. Set the correct date and
+    time, then try again." (`license.error.clock` in `runtime/i18n/en.ts`, used in `gate.tsx` where the reason was
+    only printed as a Latin word before).
+519. [x] Add a test with a clock 2 days ahead.
+    Proof: `verify.test.ts`, "two days ahead makes the lease look expired, so the gate asks for a key again": a
+    24-hour lease checked two days late answers `expired`. This is the honest outcome — an ahead clock cannot be
+    told apart from an old lease, and the gate asks for a key either way.
+520. [x] Add a test with a clock 2 days behind.
+    Proof: `verify.test.ts`, "two days behind is named as a clock, not as a bad lease": the same lease answers
+    `clock`, and a case four minutes behind stays inside the five-minute allowance and opens. The three license
+    test files answer `69 pass, 0 fail`; desktop typecheck reports `No type errors in 3,445 files`.
 521. [ ] Catch a failed app update and keep the old build.
 522. [ ] Add a "safe mode" start that loads no plugins.
 523. [ ] Document safe mode in one line.
