@@ -1962,13 +1962,32 @@ Any payment test with real money belongs here too, when one exists.
 571. [ ] Hash the device id in D1, keep the plain id only when needed.
 572. [ ] Add a test that the hash is stable.
 573. [ ] Add a note on what the device hash is for.
-574. [ ] Check the worker for path traversal and bad JSON.
-575. [ ] Add a test with a 1 MB JSON body.
-576. [ ] Cap every request body at 4 KB.
-577. [ ] Add a test for the cap.
-578. [ ] Add a CORS allowlist, not `*`.
-579. [ ] Add a test for a foreign origin.
-580. [ ] Add `X-Content-Type-Options` and a strict referrer policy.
+574. [x] Check the worker for path traversal and bad JSON.
+    Proof: the worker reads no file — `keystore/src` has no `fs` and no `readFile`, so there is no path to traverse.
+    Every route is an exact path or a regex with a fixed character class (`[A-Za-z0-9-]{4,64}` for a key), and
+    anything else answers 404. A body that is not JSON now answers 400 with `bad_request` instead of reaching a
+    `catch` somewhere deeper.
+575. [x] Add a test with a 1 MB JSON body.
+    Proof: `keystore/test/body.test.ts`, "a 1 MB body is refused with 413": a 1 MB padding object is answered
+    413 `too_large` without being parsed.
+576. [x] Cap every request body at 4 KB.
+    Proof: new `keystore/src/body.ts`: `readJsonBody` checks the declared `content-length` first, refuses any body
+    over 4 KB with 413, reads a body without that header and measures its bytes (a character can be four bytes),
+    and answers 400 for text that is not JSON. `/v1/activate` is the only route that takes a body, and it uses
+    this helper.
+577. [x] Add a test for the cap.
+    Proof: `body.test.ts` has 8 cases: a small object is read; the limit is 4 KB; exactly 4 KB is still read; one
+    byte over is 413; a declared length over the limit is refused; 1 MB is 413; `{not json` and an empty body are
+    400; 2,000 emoji are 8,000 bytes and 413. The whole worker answers `87 pass, 0 fail`.
+578. [ ] **Blocked — the allowlist needs the renderer's origin, and guessing it stops activation.** The desktop
+    app calls `/v1/claim` and `/v1/activate` from its renderer, and a `file://` page sends `Origin: null`. Nobody
+    has written down which origin the app really sends (load tests say nothing about it), and a wrong allowlist
+    blocks the call the app needs to open. Next step: log the `Origin` header of one real activation, then allow
+    that, the site, and `null` — and nothing else.
+579. [ ] **Blocked — waits on 578.** A test for a foreign origin can only be written against the allowlist.
+580. [x] Add `X-Content-Type-Options` and a strict referrer policy.
+    Proof: the worker's JSON responses now carry `x-content-type-options: nosniff` and `referrer-policy:
+    strict-origin-when-cross-origin` (a `safe` header object in `keystore/src/index.ts`, spread into `json()`).
 581. [ ] Check the site's CSP with a real page load.
 582. [ ] Remove inline scripts from the site.
 583. [ ] Add a test that the site loads with scripts blocked.

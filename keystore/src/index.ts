@@ -8,6 +8,7 @@
 // The desktop app calls /v1/claim and /v1/activate from its renderer, so every JSON response carries
 // CORS headers; the gate pages are ordinary browser redirects.
 
+import { readJsonBody } from "./body"
 import { ladder, nextStep, parseTiers, TIERS } from "./ladder"
 import { signLease } from "./lease"
 import { redactToken } from "./log"
@@ -51,6 +52,9 @@ const cors = {
 }
 
 const html = { "content-type": "text/html; charset=utf-8" }
+
+// The browser must not guess a type from the bytes, and a link to this worker must not carry its path onward.
+const safe = { "x-content-type-options": "nosniff", "referrer-policy": "strict-origin-when-cross-origin" }
 
 // The paths this worker answers, and the methods each one takes. A wrong method gets a 405 with an
 // `allow` header instead of a 404, so a client typo is named for what it is.
@@ -378,7 +382,11 @@ async function claim(url: URL, env: Env) {
 }
 
 async function activate(request: Request, url: URL, env: Env) {
-  const body = (await request.json().catch(() => undefined)) as { key?: unknown; hwid?: unknown } | undefined
+  // 4 KB of JSON is the only body this route takes; a larger one is refused before it is parsed.
+  const parsed = await readJsonBody(request)
+
+  if (!parsed.ok) return json({ error: parsed.error }, parsed.status)
+  const body = parsed.value as { key?: unknown; hwid?: unknown } | undefined
 
   // Types, not just presence. `123.trim()` throws, and a throw here becomes a 500 on a route anybody
   // can call with any body; a malformed request has to answer 400. The upper-case fold matches what
@@ -590,7 +598,7 @@ function json(body: unknown, status = 200, extra: Record<string, string> = {}) {
 
   return new Response(JSON.stringify(data), {
     status,
-    headers: { ...cors, "content-type": "application/json", ...extra },
+    headers: { ...cors, ...safe, "content-type": "application/json", ...extra },
   })
 }
 
