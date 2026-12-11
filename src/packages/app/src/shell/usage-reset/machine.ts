@@ -1,4 +1,4 @@
-export type UsageResetFailure = "managed" | "command" | "verify" | "busy"
+export type UsageResetFailure = "managed" | "command" | "verify" | "busy" | "folder"
 
 /** What the console left on disk for the boot after a reset. */
 export type UsageResetOutcome = {

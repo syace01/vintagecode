@@ -285,5 +285,7 @@ function failureKey(reason: UsageResetFailure) {
 
   if (reason === "command") return "usageReset.failed.command" as const
 
+  if (reason === "folder") return "usageReset.failed.folder" as const
+
   return "usageReset.failed.verify" as const
 }

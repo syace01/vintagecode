@@ -12,6 +12,7 @@ import { UsageResetStarted } from "../../shared/ipc-rpc/events"
 import { emitIpcEvent } from "../ipc-events"
 import { getMainWindows } from "../windows"
 import { consoleScript, supervisorScript, type RestartCommand } from "./console-script"
+import { writable } from "./folder"
 import { UsageState } from "./state"
 
 const locate = promisify(execFile)
@@ -48,6 +49,10 @@ export async function resetUsage(options: { automatic?: boolean } = {}): Promise
   // A reset that is still running already owns the network work. Starting a second one would
   // replace its window and race two registrations against Cloudflare's rate limit.
   if (UsageState.lockActive()) return { status: "failed", reason: "busy" }
+
+  // A locked or read-only data folder would close the app and leave no report on the way back. Say so
+  // now, before anything closes.
+  if (!writable(app.getPath("userData"))) return { status: "failed", reason: "folder" }
 
   // One run, one log. The copy action in the dialog hands back this run's story, not a history.
   UsageState.clearLog()

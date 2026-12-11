@@ -42,7 +42,7 @@ export type UsageResetResult =
   | { status: "missing" }
   | { status: "started" }
   | { status: "done"; ip: string; previous?: string; durationMs?: number }
-  | { status: "failed"; reason: "managed" | "command" | "verify" | "busy"; detail?: string }
+  | { status: "failed"; reason: "managed" | "command" | "verify" | "busy" | "folder"; detail?: string }
 
 /** The route a reset saved. The confirmation names it, so the person knows what a reset replaces. */
 export type UsageResetRoute = {

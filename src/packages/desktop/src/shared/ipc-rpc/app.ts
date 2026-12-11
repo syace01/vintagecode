@@ -82,7 +82,7 @@ export const AppResetUsage = Rpc.make("AppResetUsage", {
     }),
     Schema.Struct({
       status: Schema.Literal("failed"),
-      reason: Schema.Literals(["managed", "command", "verify", "busy"]),
+      reason: Schema.Literals(["managed", "command", "verify", "busy", "folder"]),
       detail: Schema.optionalKey(Schema.String),
     }),
   ]),

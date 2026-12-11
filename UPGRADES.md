@@ -765,14 +765,37 @@ Any payment test with real money belongs here too, when one exists.
     route is dropped, a live one is kept, a route the console set is never dropped, and no route is
     nothing to drop — and `bun test ./src/main/usage-reset/route.test.ts` answers `4 pass, 0 fail`.
     Desktop typecheck reports `No type errors in 3,402 files`. The relaunch itself was not run.
-323. [ ] Keep a backup of the settings file before a full reset.
-324. [ ] Add a Restore button for that backup.
-325. [ ] Add a test that a backup restore brings back the provider settings.
-326. [ ] Check the reset flow on a fresh Windows user account.
-327. [ ] Check the reset flow with a read-only data folder.
-328. [ ] Show a clear error when the data folder is locked.
-329. [ ] Add a test for the locked case.
-330. [ ] Remove any reset step that needs admin rights.
+323. [ ] **Blocked — waits on 319.** There is no "reset everything" yet, and no single settings file to
+    back up: the settings are spread across several stores. A backup of one file would suggest a restore
+    that cannot bring back the rest.
+324. [ ] **Blocked — waits on 319 and 323.** A Restore button needs something to restore, and the
+    blocker is the backup in 323, which needs the settings inventory first.
+325. [ ] **Blocked — waits on 323 and 324.** There is no backup and no restore to test.
+326. [ ] **Blocked — needs a person at a Windows machine.** A fresh Windows user account, a real WARP
+    install and one gate click are outside what this host can do. The code path is covered by checks
+    41–80 and 306–322, but "a fresh account" is a claim only that machine can prove.
+327. [ ] **Blocked — needs a real install.** Item 328 refuses a data folder that cannot be written, and
+    `folder.test.ts` pins the probe. A folder with a real read-only ACL still needs a person, because
+    Windows ignores the read-only attribute on a folder for new files.
+328. [x] Show a clear error when the data folder is locked.
+    Proof: `resetUsage` now checks the app's data folder before it writes anything or closes the app
+    (`writable()` in `main/usage-reset/folder.ts`). A folder the app cannot write answers
+    `{ status: "failed", reason: "folder" }`, which is in the RPC schema, the app's result type and the
+    machine's failure list, and the dialog shows its own sentence: `VintageCode cannot write to its data
+    folder. Check the folder's permissions, then try again.` Desktop typecheck reports `No type errors
+    in 3,403 files`; the printer of the failure dialog is shared with the other reasons. Not viewed in
+    a running app.
+329. [x] Add a test for the locked case.
+    Proof: `folder.test.ts` has 3 cases against a real file system: a temp folder and a nested one are
+    writable, a folder that is not there is not, and a file is not a folder. `bun test` over the three
+    reset test files answers `11 pass, 0 fail`. Limit: a folder with a real read-only ACL is not
+    simulated, because Windows ignores that attribute for new files; the probe is the same call either
+    way.
+330. [ ] **Blocked — one optional step needs elevation on purpose.** When the WARP client is missing,
+    the console installs it with `msiexec … -Verb RunAs` (`console-script.ts`), which asks for the
+    Windows prompt. Every other step runs as the user. Removing the install would turn "WARP is not
+    installed" into a dead end, so the choice is a product one: keep the optional elevated install, or
+    drop it and send the person to the vendor page.
 331. [ ] Add the reset steps to the docs, with pictures.
 332. [ ] Add a `--reset` start flag for support.
 333. [ ] Log the app version with each reset.

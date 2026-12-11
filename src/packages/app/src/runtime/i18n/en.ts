@@ -152,6 +152,8 @@ export const dict = {
     "Cloudflare WARP returned an error. Check that the WARP client is running, then try again.",
   "usageReset.failed.verify":
     "WARP registered again, but VintageCode couldn’t confirm a new IP address. Check your connection, then try again.",
+  "usageReset.failed.folder":
+    "VintageCode cannot write to its data folder. Check the folder's permissions, then try again.",
   "usageReset.failed.busy":
     "Another reset is still running. Wait for it to finish, then try again.",
   "usageReset.confirm.title": "Reset usage now?",
