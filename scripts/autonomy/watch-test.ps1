@@ -220,23 +220,24 @@ if (-not (Test-IsBash $bash)) {
         if (-not $root) { continue }
         foreach ($rel in @('bin\bash.exe', 'usr\bin\bash.exe')) {
             $candidate = Join-Path $root $rel
-            if (Test-Is-Bash $candidate) { $bash = $candidate; break }
+            if (Test-IsBash $candidate) { $bash = $candidate; break }
         }
-        if (Test-Is-Bash $bash) { break }
+        if (Test-IsBash $bash) { break }
     }
 }
 
-if (-not (Test-Is-Bash $bash)) {
+if (-not (Test-IsBash $bash)) {
     Skip 'watch-test.sh' 'no bash on this machine; A and B above are the whole run'
 } elseif (-not (Test-Path -LiteralPath $bashTest)) {
     No 'watch-test.sh' "missing: $bashTest"
 } else {
     Push-Location $Repo
-    $out = & $bash 'scripts/autonomy/watch-test.sh' 2>&1
+    # Not $out: variable names are case-insensitive, and $out would overwrite the -Out param.
+    $bashOut = & $bash 'scripts/autonomy/watch-test.sh' 2>&1
     $code = $LASTEXITCODE
     Pop-Location
-    $text = ($out | Out-String)
-    $out | ForEach-Object { Write-Host "     $_" }
+    $text = ($bashOut | Out-String)
+    $bashOut | ForEach-Object { Write-Host "     $_" }
 
     if (($code -eq 0) -and ($text -match '3 passed, 0 failed')) {
         Ok 'watch-test.sh' "exit $code, 3 passed / 0 failed"

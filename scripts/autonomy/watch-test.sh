@@ -133,7 +133,9 @@ run_case() {
 
 run_case "three bad rounds stop the watcher" bad 40 stop
 run_case "a good round resets the count" reset-once 60 stop
-run_case "a failure every other round never stops it" every-third 6 alive
+# 20 s, not 6: a round takes about a second on Git Bash for Windows, and the case needs
+# six rounds before it can tell a live loop from a stopped one.
+run_case "a failure every other round never stops it" every-third 20 alive
 
 printf '\n%d passed, %d failed\n' "$PASSED" "$FAILED"
 [ "$FAILED" -eq 0 ]

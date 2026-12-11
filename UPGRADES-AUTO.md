@@ -157,7 +157,9 @@ The big list stays in `UPGRADES.md`. This file is the one that moves every day.
     Proof: the same two bytes read `MZ`, the Windows executable header.
 68. [x] The license `/health` answers `db: "up"`.
     Proof: live `/health` shows `"db":"up"` and `"ok":true`.
-69. [ ] The About text names the public key id.
+69. [x] The About text names the public key id.
+    Proof: new `#about` block on the live site. `curl -s https://vintagecode.pages.dev`
+    contains `vc-w7p0mgby`, and the page answers 200 after the deploy.
 70. [x] The site names the platform that is ready and the ones that are not.
     Proof: page text `Windows 10/11 installer, ready now` and three `soon` labels.
 71. [x] The site has no broken internal link.
@@ -195,7 +197,7 @@ The big list stays in `UPGRADES.md`. This file is the one that moves every day.
     The public key, kid and base URL do appear by design.
 85. [x] No `.env` or `.dev.vars` file is tracked.
     Proof: `git ls-files | grep -c "dev.vars|\.env$"` answers 0.
-86. [ ] The watcher fails after three bad rounds in a row.
+86. [x] The watcher fails after three bad rounds in a row.
     Built: `scripts/autonomy/watch-test.sh` stubs `bun` and `curl` on `PATH`, so a round
     fails or passes on the round number alone — no build, no network, nothing written into
     the repo. Three cases: three bad rounds stop it with exit 1, a good round resets the
@@ -209,9 +211,16 @@ The big list stays in `UPGRADES.md`. This file is the one that moves every day.
     That port is graded by `scripts/autonomy/watch-test.test.ps1`: it runs the harness on
     the real `watch.sh` (must pass) and on four broken copies — reset deleted, threshold
     raised to five, `exit 1` removed, counter never incremented — and requires each to fail
-    with the matching assertion named. Twelve assertions, no bash, no network.
-    Not proven: run either one. Tick on exit 0 with `0 failed`; item 86 specifically wants
-    `bash scripts/autonomy/watch-test.sh` answering `3 passed, 0 failed`.
+    with the matching assertion named.
+    Proof: `bash scripts/autonomy/watch-test.sh` answers `3 passed, 0 failed` (exit 0). Case 3
+    now gets 20 s instead of 6 s, because a round costs about a second on Git Bash for
+    Windows and the case needs six rounds to be trustworthy. `watch-test.ps1` answers
+    `10 passed, 0 failed, 0 skipped`, and `watch-test.test.ps1` answers `12 passed, 0 failed`:
+    the control passes and all four broken copies still fail.
+    Two bugs fixed on the way: the call was spelled `Test-Is-Bash` for a function named
+    `Test-IsBash`, and the control check used case-insensitive `-match 'FAIL'`, which
+    matched the words "0 failed" in every green summary.
+
 87. [x] The watcher log rotates and keeps the last 20 files.
     Proof: 22 dummy logs through the exact rotation line leave 20 (`before: 22` / `after: 20`).
 88. [x] `TASKS.md` names the current work and nothing stale.
@@ -251,7 +260,7 @@ The big list stays in `UPGRADES.md`. This file is the one that moves every day.
     `WORKINK_LINK_ID`, the real-app gate, the second and third gate, and the clean-machine reset — the same
     five, in the same words.
 99. [x] The daily list has 100 lines or fewer open.
-    Proof: 1 open of 100 at this commit (line 86, the watcher stop after three bad rounds).
+    Proof: 0 open of 100 at this commit (69 and 86 closed last).
 100. [x] The watcher log shows a full pass after the last commit.
     Proof: `watch-20261210-232614.log` is green on every line, started after commit `5b036e3`:
     typecheck, app-tests, keystore-tests, reset-script, license-health, site, updates-manifest,

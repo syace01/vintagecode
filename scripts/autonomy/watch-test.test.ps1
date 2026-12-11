@@ -80,12 +80,16 @@ try {
     $r = Invoke-Harness $control
     if ($r.Code -eq 0) { Ok 'control: exit 0' }
     else { No 'control: exit 0' "exit $($r.Code)" }
-    if ($r.Text -match '(\d+) passed, 0 failed') {
-        Ok 'control: nothing failed' "reported $($Matches[1]) passed, 0 failed"
+    # The skipped count is only in the harness's own summary; the bash harness below it
+    # prints "3 passed, 0 failed" without one, so this matches the outer line.
+    if ($r.Text -match '(\d+) passed, 0 failed, (\d+) skipped') {
+        Ok 'control: nothing failed' "reported $($Matches[1]) passed, 0 failed, $($Matches[2]) skipped"
     } else {
         No 'control: nothing failed' 'the harness reported a failure on the unmodified file'
     }
-    if ($r.Text -match 'FAIL') {
+    # -cmatch, not -match: PowerShell matches case-insensitively, so 'FAIL' would also
+    # hit the words "0 failed" in every green summary.
+    if ($r.Text -cmatch 'FAIL') {
         No 'control: no FAIL lines' 'the unmodified file produced a FAIL line'
     } else {
         Ok 'control: no FAIL lines'
