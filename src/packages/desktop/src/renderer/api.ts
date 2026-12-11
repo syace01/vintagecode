@@ -87,6 +87,7 @@ export const api: ElectronAPI = {
   getUsageResetProgress: () => invoke("AppGetUsageResetProgress"),
   getUsageResetLog: () => invoke("AppGetUsageResetLog"),
   clearUsageResetLog: () => invoke("AppClearUsageResetLog"),
+  logGateError: (code, message) => invoke("AppLogGateError", { code, message, at: Date.now() }),
   getUsageAutoReset: () => invoke("AppGetUsageAutoReset"),
   setUsageAutoReset: (enabled) => invoke("AppSetUsageAutoReset", { enabled }),
   getUsageAutoContinue: () => invoke("AppGetUsageAutoContinue"),

@@ -107,6 +107,12 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
     return id
   }
 
+  // Every failure also goes to the run's license.log with its code, so support can match a report
+  // to a line. A missing log line must never hold up the gate, so the promise is not awaited.
+  function report() {
+    void props.api.logGateError(code(), error() ?? "").catch(() => undefined)
+  }
+
   function stopPoll() {
     if (poll !== undefined) {
       clearInterval(poll)
@@ -173,6 +179,7 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
     if (!value) {
       setCode(errorCode("empty_key"))
       setError(language.t("license.error.empty"))
+      report()
       return
     }
 
@@ -199,6 +206,7 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
         setNotice("")
         setCode(errorCode(data.error ?? `http_${response.status}`))
         setError(key ? language.t(key) : language.t("license.error.generic", { status: response.status }))
+        report()
         return
       }
 
@@ -207,6 +215,7 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
         setNotice("")
         setCode(errorCode("no_lease"))
         setError(language.t("license.error.noLease"))
+        report()
         return
       }
 
@@ -217,6 +226,7 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
         setNotice("")
         setCode(errorCode("verify"))
         setError(`${language.t("license.error.verify")} (${verified.reason})`)
+        report()
         return
       }
 
@@ -231,6 +241,7 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
       setCanRetry(true)
       setCode(errorCode("network"))
       setError(language.t("license.error.unreachable"))
+      report()
     }
   }
 
@@ -246,6 +257,7 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
       setPhase("locked")
       setCode(errorCode("browser"))
       setError(language.t("license.error.browser"))
+      report()
       return
     }
 
@@ -258,6 +270,7 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
         setPhase("locked")
         setCode(errorCode("timeout"))
         setError(language.t("license.error.timeout") ?? "")
+        report()
         return
       }
 
@@ -285,6 +298,7 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
           setPhase("locked")
           setCode(errorCode(`claim_${response.status}`))
           setError(language.t("license.error.claimStatus", { status: response.status }) ?? "")
+          report()
           return
         }
 

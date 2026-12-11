@@ -65,6 +65,7 @@ export type ElectronAPI = {
   getUsageResetProgress(): Promise<UsageResetProgress | null>
   getUsageResetLog(): Promise<string>
   clearUsageResetLog(): Promise<void>
+  logGateError(code: string, message: string): Promise<void>
   getUsageAutoReset(): Promise<boolean>
   setUsageAutoReset(enabled: boolean): Promise<void>
   getUsageAutoContinue(): Promise<number>

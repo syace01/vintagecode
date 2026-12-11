@@ -126,6 +126,12 @@ export const AppGetUsageResetLog = Rpc.make("AppGetUsageResetLog", { success: Sc
 
 export const AppClearUsageResetLog = Rpc.make("AppClearUsageResetLog")
 
+// A gate failure goes to the run's license.log with the code support asks for, so a report can be
+// matched to a line instead of a screenshot.
+export const AppLogGateError = Rpc.make("AppLogGateError", {
+  payload: { code: Schema.String, message: Schema.String, at: Schema.Number },
+})
+
 // The auto-reset toggle lives in the main process: it keeps watching the server log while the window is closed.
 export const AppGetUsageAutoReset = Rpc.make("AppGetUsageAutoReset", { success: Schema.Boolean })
 
@@ -165,4 +171,5 @@ export const AppRpcs = RpcGroup.make(
   AppSetUsageAutoReset,
   AppGetUsageAutoContinue,
   AppClearUsageAutoContinue,
+  AppLogGateError,
 )

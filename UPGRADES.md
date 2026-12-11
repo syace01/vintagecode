@@ -91,7 +91,13 @@ Any payment test with real money belongs here too, when one exists.
    `claim_<n>`, `empty_key`, `no_lease`, `verify`, `network`, `timeout`, `browser`), and the card
    prints it after the sentence. 18 tests pass in `display.test.ts`, including 3 new `errorCode`
    cases; desktop typecheck: `No type errors in 3,399 files`. Not viewed in the running app.
-10. [ ] Write each gate error to a local log file with time and code.
+10. [x] Write each gate error to a local log file with time and code.
+    Proof: new RPC `AppLogGateError` takes `{code, message, at}`; the main process writes it with the
+    existing structured logger under scope `license`, so electron-log puts it in the run's
+    `license.log` with its own timestamp, next to the other per-scope files. Every error path in
+    `gate.tsx` calls `report()`, which fires that RPC and ignores a failure. Desktop typecheck:
+    `No type errors in 3,399 files`. Not viewed in a running app, so no line was read back from a
+    real log file.
 11. [ ] Add a "Why do I need this?" link that opens the key section of the site.
 12. [ ] Remember the last gate token for one attempt, so a crash does not waste it.
 13. [ ] Clear that saved token as soon as the server answers.
