@@ -35,6 +35,24 @@ export function errorCode(word: string): string {
   return `E-${flat || "GATE"}`
 }
 
+// The chip counts down, but a countdown cannot say whether the key ends before or after the
+// next gate, or when the user will be back at the machine. The expiry date is read in the
+// local zone and with the local clock, so it matches the clock in the taskbar.
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+
+export type Expiry = { month: string; day: string; time: string }
+
+export function expiryParts(exp: number): Expiry {
+  const at = new Date(exp * 1000)
+  if (!Number.isFinite(at.getTime())) return { month: "—", day: "—", time: "—" }
+
+  return {
+    month: MONTHS[at.getMonth()] ?? "—",
+    day: String(at.getDate()),
+    time: `${String(at.getHours()).padStart(2, "0")}:${String(at.getMinutes()).padStart(2, "0")}`,
+  }
+}
+
 // The gate runs one network step at a time: the device check when it opens, the key check when a
 // key is activated. A second step while one runs would spend the key twice or open a second gate,
 // so the card blocks the buttons and says which step holds them.

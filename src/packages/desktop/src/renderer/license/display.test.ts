@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { checkRunning, errorCode, LOW_MS, normalizeKey, remaining } from "./display"
+import { checkRunning, errorCode, expiryParts, LOW_MS, normalizeKey, remaining } from "./display"
 
 const NOW = 1_700_000_000_000
 
@@ -57,6 +57,17 @@ describe("checkRunning", () => {
     expect(checkRunning("locked")).toBeUndefined()
     expect(checkRunning("waiting")).toBeUndefined()
     expect(checkRunning("ready")).toBeUndefined()
+  })
+})
+
+describe("expiryParts", () => {
+  test("reads the local date, month name and padded time", () => {
+    const at = new Date(2026, 11, 12, 8, 4)
+    expect(expiryParts(at.getTime() / 1000)).toEqual({ month: "Dec", day: "12", time: "08:04" })
+  })
+
+  test("gives a dash instead of NaN for a broken exp", () => {
+    expect(expiryParts(Number.NaN)).toEqual({ month: "—", day: "—", time: "—" })
   })
 })
 

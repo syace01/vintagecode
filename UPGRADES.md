@@ -136,7 +136,14 @@ Any payment test with real money belongs here too, when one exists.
    cases in `display.test.ts`, 41 tests pass in the license tests, desktop typecheck reports `No
    type errors in 3,399 files`, and `language.test.ts` passes 3. Not viewed in the running app, so the
    disabled look and the new line were not seen.
-16. [ ] Show the key expiry date in local time.
+16. [x] Show the key expiry date in local time.
+    Proof: `expiryParts(exp)` in `display.ts` reads the lease's `exp` with `new Date` and the local
+    getters, so the text matches the taskbar clock; it gives month name, day and a padded `HH:MM`.
+    The ready-state chip now shows `until Dec 12, 08:04` beside the countdown (key
+    `license.chip.until` in `en.ts`), hidden once the lease has expired. Two new cases in
+    `display.test.ts` pin a fixed local date and a broken exp. 43 license tests pass, desktop
+    typecheck reports `No type errors in 3,399 files`, `language.test.ts` passes 3. Not viewed in a
+    running app, so the chip layout was not seen.
 17. [ ] Warn one day before the key expires.
 18. [ ] Show a "past due" screen when the lease is expired, with the gate link.
 19. [ ] Keep the app usable in read-only mode for 10 minutes after expiry.
