@@ -148,10 +148,19 @@ AddLog ('start automatic=' + $automatic)
 
 $scriptStarted = Get-Date
 $scriptStage = 0
+$script:phaseStarted = $null
 $originalIp = $null
 $finalIp = $null
 
+# Each phase prints how long the one before it took, so a slow step is visible while the window is
+# still open instead of only in the total at the end.
 function Phase($text) {
+  if ($script:phaseStarted) {
+    $took = [int](((Get-Date) - $script:phaseStarted).TotalSeconds)
+    Write-Host ("      that step took " + $took + "s") -ForegroundColor DarkGray
+  }
+
+  $script:phaseStarted = Get-Date
   $script:scriptStage = $script:scriptStage + 1
   Write-Host ''
   Write-Host ("  [" + $script:scriptStage + "] " + $text) -ForegroundColor Cyan
@@ -209,24 +218,42 @@ function RemoveBadExit($ip) {
 
 function WaitDot { Write-Host '.' -NoNewline -ForegroundColor DarkGray }
 
+# One dot per poll, and the elapsed seconds every fifth poll: a wait with no visible clock reads as a
+# hang, even when the loop is working.
+function WaitTick($startedAt, $ticks) {
+  if ($ticks % 5 -eq 0) {
+    Write-Host (" " + [int](((Get-Date) - $startedAt).TotalSeconds) + "s") -NoNewline -ForegroundColor DarkGray
+  } else {
+    WaitDot
+  }
+}
+
+# A short leash on purpose: while WARP reconnects the proxy can hang, and a long timeout here turns
+# one poll of the wait loop into the whole deadline. A healthy trace answers in about 200 ms.
 function TraceIp {
-  $request = @{
+  $fast = @{
     UseBasicParsing = $true
     Uri = 'https://www.cloudflare.com/cdn-cgi/trace'
-    TimeoutSec = 8
+    TimeoutSec = 3
+  }
+
+  $direct = @{
+    UseBasicParsing = $true
+    Uri = 'https://www.cloudflare.com/cdn-cgi/trace'
+    TimeoutSec = 4
   }
 
   $content = $null
 
   if ($proxy) {
     try {
-      $content = (Invoke-WebRequest @request -Proxy $proxy).Content
+      $content = (Invoke-WebRequest @fast -Proxy $proxy).Content
       $script:proxied = $true
     } catch {}
   }
 
   if (-not $content) {
-    $content = (Invoke-WebRequest @request).Content
+    $content = (Invoke-WebRequest @direct).Content
   }
 
   $content -split '\\r?\\n' |
@@ -564,26 +591,11 @@ try {
     $env:VINTAGECODE_PROXY = $proxy
   }
 
-  # An automatic reset fired because a limit line appeared in the log; probing the address it already
-  # rejected only burns a minute before the rotation. Manual keeps the check, one attempt deep.
-  if ($probeCli -and -not $automatic) {
-    Step 'checking whether free usage still works on the current address...'
-
-    $current = ConfirmUsage 1
-
-    if ($current -eq $true) {
-      $success = $true
-      $verified = $true
-      $warpDone = $true
-      $finalIp = $before
-      RemoveBadExit $before
-      Ok 'free usage works here, so the address stays.'
-    } elseif ($current -eq $false) {
-      AddBadExit $before
-      Step 'this address is rate-limited; looking for a fresh one...'
-    } else {
-      Step 'could not check free usage; changing the address as before...'
-    }
+  # No check of the old address. An automatic reset already saw a limit line, and a manual one is the
+  # person asking for a new exit; probing the address costs up to 30 seconds and almost always answers
+  # "limited". The new address is the one worth a probe, and it gets one below.
+  if ($probeCli) {
+    Step 'rotating straight away; the new address is the one that gets checked.'
   }
 
   if (-not $verified) {
@@ -633,7 +645,10 @@ try {
       Step 'waiting for the new address...'
       $after = $null
       $startedAt = Get-Date
-      $deadline = $startedAt.AddSeconds(15)
+      # A WARP reconnect hands back a new exit in about two seconds when it works at all. Twelve
+      # seconds is enough to see that, and it reaches the registration step sooner when it fails.
+      $deadline = $startedAt.AddSeconds(12)
+      $ticks = 0
 
       while ((Get-Date) -lt $deadline) {
         try {
@@ -644,14 +659,9 @@ try {
           }
         } catch {}
 
-        WaitDot
-
-        # Tight while a healthy handshake is still plausible, then back off.
-        if (((Get-Date) - $startedAt).TotalSeconds -lt 4) {
-          Start-Sleep -Milliseconds 250
-        } else {
-          Start-Sleep -Milliseconds 750
-        }
+        $ticks = $ticks + 1
+        WaitTick $startedAt $ticks
+        Start-Sleep -Milliseconds 200
       }
 
       Write-Host ''
@@ -688,7 +698,9 @@ try {
 
         if ($LASTEXITCODE -ne 0) { throw 'WARP refused to connect.' }
 
-        $deadline = (Get-Date).AddSeconds(15)
+        $startedAt = Get-Date
+        $deadline = $startedAt.AddSeconds(12)
+        $ticks = 0
 
         while ((Get-Date) -lt $deadline) {
           try {
@@ -699,8 +711,9 @@ try {
             }
           } catch {}
 
-          WaitDot
-          Start-Sleep -Milliseconds 500
+          $ticks = $ticks + 1
+          WaitTick $startedAt $ticks
+          Start-Sleep -Milliseconds 250
         }
       }
 
@@ -1020,10 +1033,10 @@ Rule
 # park itself in the taskbar and block later ones.
 try { Stop-Transcript | Out-Null } catch {}
 
-$settleSeconds = 4
+$settleSeconds = 2
 
 if ($automatic) {
-  $settleSeconds = 2
+  $settleSeconds = 1
 }
 
 Start-Sleep -Seconds $settleSeconds
