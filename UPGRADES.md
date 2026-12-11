@@ -1954,7 +1954,12 @@ Any payment test with real money belongs here too, when one exists.
     joins `LICENSE_KEYS`. A lease that names the old kid opens; the next build clears the two values and the same lease
     stops opening. Both directions are tested (`verify.test.ts`, "during a rotation…" and "after the rotation…"). This
     has not been tried with a real rotation: that needs two real keys and a shipped build.
-561. [ ] Write the rotation runbook.
+561. [x] Write the rotation runbook.
+    Proof: `docs/rotation.md` now holds the order that keeps every lease working: make the new pair, ship build A with
+    both keys (new as current, today's as previous), switch the worker's four secrets, then ship build B without the
+    previous pair at least 48 hours later — every lease from the old key has ended by then. It also says how to back out
+    at the switch (put the old secrets back; build A accepts both) and gives the three Work.ink steps. This is a written
+    procedure, not a rehearsal: it has not been run with two real keys.
 562. [x] Add a test that a lease signed by an old key is refused after the switch.
     Proof: two cases in `verify.test.ts`: a lease whose kid this build does not know is refused with reason `key`, and a
     lease signed by a key this build does not know is refused with reason `signature`. Both pass; 29 pass in the file.
