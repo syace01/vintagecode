@@ -1538,12 +1538,16 @@ Any payment test with real money belongs here too, when one exists.
     Proof: the same test file checks `sk-proj-…` and `sk-ant-…`, a 40-character hex string and a bare long
     hex, and checks that a short commit hash and a route line stay unchanged, so the rule does not eat real
     text.
-489. [ ] **Blocked for this turn — the text file is in use.** The warning needs one new line of text in
-    `runtime/i18n/en.ts`, which another person is editing right now (their changes are uncommitted), so a
-    commit from here would carry their work too. The detection half exists: `holdsSecret()` in
-    `runtime/redact.ts` answers on any text, and is tested for the case where it is called twice in a row.
-490. [ ] **Blocked — waits on 489.** Moving a key from the chat box to the provider settings needs the warning
-    first, and a decision on what a half-typed task should do when its key is taken out.
+489. [x] Add a warning when a user pastes a key into the chat box.
+    Proof: the composer's paste path (`composer/editor/interaction.ts`) now runs the pasted text through
+    `holdsSecret()` before it inserts it. A key raises a toast: "That looks like an API key" / "Add the key
+    under Settings, then Providers. A key in a message is sent to the model." (`composer/model.ts`,
+    `onSecretPaste`). The key still goes into the box, so the person can edit or delete it — the warning says
+    what happened, it does not decide for them. Desktop typecheck reports `No type errors in 3,442 files`.
+490. [ ] **Blocked — needs a decision.** Taking a key out of a half-written message and putting it in the
+    provider settings needs an answer to three things: which provider gets the key, what the message says
+    instead, and what happens when the provider already has a different key. A wrong guess here sends a key
+    to the wrong place, which is worse than the warning in 489.
 491. [x] Add a test for that detection.
     Proof: `holdsSecret()` is tested in `redact.test.ts`: it answers `true` for a line with a key and `false`
     for plain text, and answers `true` again on the second call — a shared pattern that keeps its `lastIndex`

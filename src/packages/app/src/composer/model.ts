@@ -493,6 +493,12 @@ export function createComposerModel(adapter: ComposerAdapter, options?: { queue?
       onDragCancel: platform.onDragCancel,
       store: platform.draftStore?.putBlob,
     },
+    // A key pasted into a message goes to the model and stays in the session. Say so at the paste, not after.
+    onSecretPaste: () =>
+      showToast({
+        title: language.t("prompt.toast.keyPaste.title"),
+        description: language.t("prompt.toast.keyPaste.description"),
+      }),
     view: {
       placeholder,
       get agent() {

@@ -3,6 +3,7 @@ import { createEffect, createMemo, createSignal, on, onCleanup, untrack, type Ac
 import { unwrap } from "solid-js/store"
 import { useFilteredList } from "@opencode/ui/hooks"
 import { abort } from "@opencode/util/abort"
+import { holdsSecret } from "@/runtime/redact"
 import { createComposerAttachments, type ComposerAttachmentConfig } from "../attachments/attachments"
 import type { Upload } from "../attachments/uploads"
 import { resolveBlobUrl } from "@/runtime/persistence/drafts"
@@ -108,6 +109,8 @@ export function createComposerEditor(input: {
   onQuoteComment?: (item: Extract<ComposerComment, { type: "quote" }>, comment: string) => void
   quoteComment?: QuoteCommentController
   onEditor?: (element: HTMLElement) => void
+  /** Called when the pasted text looks like a key, so the app can warn before it is sent to a model. */
+  onSecretPaste?: (text: string) => void
   onSuggestionSelect?: (item: ComposerSuggestion) => (() => void) | void
   view: ComposerEditorView
   attachments?: ComposerAttachmentConfig
@@ -772,6 +775,7 @@ export function createComposerEditor(input: {
       }
 
       if (!text) return
+      if (holdsSecret(text)) input.onSecretPaste?.(text)
       event.preventDefault()
       // insertText emits input events per line, repeatedly parsing and saving the draft.
       // Escaped HTML inserts multiline text once and preserves native selection and undo.

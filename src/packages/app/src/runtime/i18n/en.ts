@@ -389,6 +389,8 @@ export const dict = {
     "Enter your {{provider}} API key to connect your account and use {{provider}} models in VintageCode.",
   "provider.connect.apiKey.label": "{{provider}} API key",
   "provider.connect.apiKey.placeholder": "API key",
+  "prompt.toast.keyPaste.title": "That looks like an API key",
+  "prompt.toast.keyPaste.description": "Add the key under Settings, then Providers. A key in a message is sent to the model.",
   "provider.connect.apiKey.getKey": "Get a key",
   "provider.connect.apiKey.show": "Show",
   "provider.connect.apiKey.hide": "Hide",
