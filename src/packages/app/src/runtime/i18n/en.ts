@@ -18,6 +18,8 @@ export const dict = {
   "license.activating": "Checking the key…",
   "license.blocked": "A key check is running. This unlocks when it ends.",
   "license.chip.until": "until {{month}} {{day}}, {{time}}",
+  "license.chip.warn": "This key ends in under a day.",
+  "license.chip.getKey": "Get a new key",
   "license.error.empty": "Paste the key first.",
   "license.error.noSeats": "That key is already active on another device. Deactivate it there, or get a new key.",
   "license.error.expired": "That key has expired. Get a fresh one from Work.ink.",

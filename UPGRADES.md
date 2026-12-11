@@ -144,7 +144,13 @@ Any payment test with real money belongs here too, when one exists.
     `display.test.ts` pin a fixed local date and a broken exp. 43 license tests pass, desktop
     typecheck reports `No type errors in 3,399 files`, `language.test.ts` passes 3. Not viewed in a
     running app, so the chip layout was not seen.
-17. [ ] Warn one day before the key expires.
+17. [x] Warn one day before the key expires.
+    Proof: `expiringSoon(exp)` in `display.ts` is true while the lease has under 24 hours left and
+    false at the exact day, once expired, and for a broken exp. When it is true the ready chip shows
+    an amber `Get a new key` button whose title says `This key ends in under a day.` and which opens
+    `SITE_URL#key` in the browser. Two cases in `display.test.ts` pin the day boundary and the
+    expired side. 45 license tests pass, desktop typecheck reports `No type errors in 3,399 files`,
+    `language.test.ts` passes 3. The amber button was not seen in a running app.
 18. [ ] Show a "past due" screen when the lease is expired, with the gate link.
 19. [ ] Keep the app usable in read-only mode for 10 minutes after expiry.
 20. [ ] Add a "device changed" screen that explains the 3-seat limit.

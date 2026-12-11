@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { checkRunning, errorCode, expiryParts, LOW_MS, normalizeKey, remaining } from "./display"
+import { checkRunning, errorCode, expiringSoon, expiryParts, LOW_MS, normalizeKey, remaining } from "./display"
 
 const NOW = 1_700_000_000_000
 
@@ -57,6 +57,21 @@ describe("checkRunning", () => {
     expect(checkRunning("locked")).toBeUndefined()
     expect(checkRunning("waiting")).toBeUndefined()
     expect(checkRunning("ready")).toBeUndefined()
+  })
+})
+
+describe("expiringSoon", () => {
+  const DAY = 24 * 3_600_000
+
+  test("starts one millisecond under a day", () => {
+    expect(expiringSoon((NOW + DAY - 1) / 1000, NOW)).toBe(true)
+    expect(expiringSoon((NOW + DAY) / 1000, NOW)).toBe(false)
+  })
+
+  test("still warns under two hours, and stops once expired", () => {
+    expect(expiringSoon((NOW + LOW_MS - 1) / 1000, NOW)).toBe(true)
+    expect(expiringSoon(NOW / 1000, NOW)).toBe(false)
+    expect(expiringSoon((NOW - 1000) / 1000, NOW)).toBe(false)
   })
 })
 

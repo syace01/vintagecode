@@ -27,7 +27,15 @@ import {
   STATUS_URL,
   STORAGE,
 } from "./config"
-import { checkRunning, errorCode, expiryParts, normalizeKey, remaining, type GatePhase } from "./display"
+import {
+  checkRunning,
+  errorCode,
+  expiringSoon,
+  expiryParts,
+  normalizeKey,
+  remaining,
+  type GatePhase,
+} from "./display"
 import { verifyLease, type Claims } from "./verify"
 
 type Phase = GatePhase
@@ -580,6 +588,15 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
                 <Show when={!left().expired}>
                   <span class="fc-gate-chip-until">{language.t("license.chip.until", expiryParts(value().exp))}</span>
                 </Show>
+                <Show when={expiringSoon(value().exp)}>
+                  <button
+                    class="fc-gate-chip-warn"
+                    title={language.t("license.chip.warn")}
+                    onClick={() => props.api.openExternal(`${SITE_URL}/#key`)}
+                  >
+                    {language.t("license.chip.getKey")}
+                  </button>
+                </Show>
                 <button onClick={signOut}>{language.t("license.signOut")}</button>
               </div>
             )
@@ -853,6 +870,8 @@ const CSS = `
   color: var(--text-weak, #9aa3ad);
   font-size: 11px;
 }
+
+.fc-gate-chip-warn { color: #f2c06d !important; }
 
 .fc-gate-chip-until {
   color: var(--text-weaker, #6d7681);

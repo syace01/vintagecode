@@ -53,6 +53,15 @@ export function expiryParts(exp: number): Expiry {
   }
 }
 
+// A day's notice is enough to finish one more gate before the key ends, and a countdown of a few
+// hours is not: under a day the chip offers a fresh key as well as showing the time left.
+export const WARN_MS = 24 * 3_600_000
+
+export function expiringSoon(exp: number, now = Date.now()): boolean {
+  const end = exp * 1000
+  return end > now && end - now < WARN_MS
+}
+
 // The gate runs one network step at a time: the device check when it opens, the key check when a
 // key is activated. A second step while one runs would spend the key twice or open a second gate,
 // so the card blocks the buttons and says which step holds them.
