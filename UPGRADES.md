@@ -2048,12 +2048,31 @@ Any payment test with real money belongs here too, when one exists.
 581. [ ] Check the site's CSP with a real page load.
 582. [ ] Remove inline scripts from the site.
 583. [ ] Add a test that the site loads with scripts blocked.
-584. [ ] Check that the app's remote content runs with `sandbox` set.
-585. [ ] Add a test for the sandbox settings.
-586. [ ] Block navigation away from the app origin.
-587. [ ] Add a test for a blocked navigation.
-588. [ ] Disable the dev tools menu in production.
-589. [ ] Add a test that dev tools are closed in prod.
+584. [x] Check that the app's remote content runs with `sandbox` set.
+    Proof: both window creators set it. `windows/appearance.ts` and `windows/early.ts` now take their three settings
+    from one new `secureWebPreferences()`: `sandbox: true`, `contextIsolation: true`, `nodeIntegration: false`. No
+    other `BrowserWindow` is created in `src/main` (the two creators are the only `webPreferences` sites).
+585. [x] Add a test for the sandbox settings.
+    Proof: new `windows/web-preferences.test.ts`, 6 cases: the page is sandboxed; it cannot `require` Node; the preload
+    stays apart; the preload path passes through; nothing can turn one of the three off (the function takes only a
+    path); and both window files call it and hold no `nodeIntegration: true`, `sandbox: false` or
+    `contextIsolation: false`. `14 pass, 0 fail` over the three new window tests.
+586. [x] Block navigation away from the app origin.
+    Proof: `windows/security.ts` already had `wireNavigationPolicy`: a link to the web opens in the system browser and
+    the window's own navigation is refused; a link to `oc://renderer/...` is left alone. Both window paths call it
+    (`windows/index.ts:168` and `windows/early.ts:122`).
+587. [x] Add a test for a blocked navigation.
+    Proof: new `windows/navigation.test.ts`, 3 cases with a fake window: a web link opens outside and the window does
+    not follow (`{action: "deny"}`); an away-navigation is stopped and opened outside; the app's own page is left
+    alone and opens nothing. `3 pass, 0 fail`.
+588. [x] Disable the dev tools menu in production.
+    Proof: new `main/native/devtools.ts`: `devToolsAllowed(packaged)` is false in a packaged build. The one place that
+    opens the inspector (`view.toggleDevTools` in `native/menu-actions.ts`, the path both the macOS menu and the
+    renderer command take) now asks it first. `VINTAGECODE_DEVTOOLS=1` is the way back for one support call, and it
+    must be set before the app starts.
+589. [x] Add a test that dev tools are closed in prod.
+    Proof: new `native/devtools.test.ts`, 5 cases: a released build keeps them shut; a development build opens them;
+    an empty override changes nothing; `1` and `true` open them; any other value is not the override. `5 pass`.
 590. [ ] Add a check that the installer is not modified after upload.
 591. [ ] Publish the sha256 of every release.
 592. [ ] Add a test that the published checksum matches the asset.

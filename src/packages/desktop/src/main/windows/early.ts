@@ -18,6 +18,7 @@ import { registerRendererProtocol } from "./protocol"
 import { persistedWindowIDs } from "./registry"
 import { loadWindow } from "./scheme"
 import { allowRendererPermissions, wireNavigationPolicy, wireRendererHeaders } from "./security"
+import { secureWebPreferences } from "./web-preferences"
 import {
   manageWindowState,
   readWindowState,
@@ -97,10 +98,7 @@ export function createEarlyWindow() {
     backgroundColor: storedBackgroundColor(),
     ...platformFrame(tone(), zoom),
     webPreferences: {
-      preload: path.join(root, "../preload/index.cjs"),
-      contextIsolation: true,
-      nodeIntegration: false,
-      sandbox: true,
+      ...secureWebPreferences(path.join(root, "../preload/index.cjs")),
       // The renderer boots in this window, so it starts at the saved zoom instead of jumping to it later.
       zoomFactor: zoom,
       additionalArguments: windowArguments(id),

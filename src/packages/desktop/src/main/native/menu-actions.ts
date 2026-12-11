@@ -1,6 +1,7 @@
-import { BrowserWindow } from "electron"
+import { app, BrowserWindow } from "electron"
 import { nextDesktopZoomLevel, type DesktopMenuAction } from "@opencode/app/desktop-menu"
 import { setZoomLevel } from "../windows"
+import { devToolsAllowed } from "./devtools"
 
 export type DesktopMenuActionHandlers = Partial<{
   installCli: () => void
@@ -49,7 +50,8 @@ export function runDesktopMenuAction(
 
       return
     case "view.toggleDevTools":
-      win?.webContents.toggleDevTools()
+      // A released build keeps the inspector shut: it is a place to run any code in the app's own page.
+      if (devToolsAllowed(app.isPackaged)) win?.webContents.toggleDevTools()
 
       return
     case "view.resetZoom":
