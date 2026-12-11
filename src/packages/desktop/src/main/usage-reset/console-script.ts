@@ -387,6 +387,7 @@ function ConfirmUsage([int]$Attempts = 3) {
 # Finds a tor.exe: PATH first, then the expert bundle and Tor Browser installs.
 function FindTor {
   $candidates = @(
+    (Join-Path $env:TEMP 'vintagecode-tor-bundle/tor/tor.exe'),
     (Join-Path $env:ProgramFiles 'Tor\\Tor\\tor.exe'),
     (Join-Path $env:ProgramFiles 'Tor Browser\\Browser\\TorBrowser\\Tor\\tor.exe'),
     (Join-Path $env:LOCALAPPDATA 'Tor Browser\\Browser\\TorBrowser\\Tor\\tor.exe'),
@@ -540,6 +541,45 @@ $failure = $null
 # kills it before the summary.
 $torExe = FindTor
 $torWarm = $null
+$torFetched = $null
+
+# Most Windows machines have no tor. Without it, a WARP refusal is a dead end (that is exactly how
+# a reset ended with "no tor.exe found" and no new exit). So fetch the official expert bundle into
+# the temp folder in the background: 10 MB, no admin, no service, and it is usually unpacked before
+# WARP gives up.
+if (-not $torExe) {
+  $torFetched = Join-Path $env:TEMP 'vintagecode-tor-bundle/tor/tor.exe'
+
+  $fetchScript = Join-Path $env:TEMP 'vintagecode-tor-fetch.ps1'
+
+  # A here-string on purpose: this child process has its own scope, so it rebuilds every path itself
+  # from %TEMP% instead of reading one of this script's variables.
+  $fetchText = @'
+$ErrorActionPreference = 'Stop'
+$fetchTarget = Join-Path $env:TEMP 'vintagecode-tor-bundle'
+$index = (Invoke-WebRequest 'https://dist.torproject.org/torbrowser/' -UseBasicParsing -TimeoutSec 20).Content
+$version = ([regex]::Matches($index, 'href="([0-9]+[.][0-9]+[.][0-9]+)/"') | ForEach-Object { $_.Groups[1].Value } |
+  Sort-Object { [version]$_ } -Descending | Select-Object -First 1)
+if (-not $version) { exit 1 }
+$url = 'https://dist.torproject.org/torbrowser/' + $version + '/tor-expert-bundle-windows-x86_64-' + $version + '.tar.gz'
+$zip = Join-Path $env:TEMP 'vintagecode-tor-bundle.tar.gz'
+Invoke-WebRequest $url -OutFile $zip -UseBasicParsing -TimeoutSec 180
+New-Item -ItemType Directory -Force -Path $fetchTarget | Out-Null
+# The full path: a PATH entry from another tool (Git for Windows ships its own tar) would fail on
+# a C: path, and this must not depend on the order of PATH.
+& (Join-Path $env:SystemRoot 'System32/tar.exe') -xf $zip -C $fetchTarget
+Remove-Item $zip -Force
+if (-not (Test-Path (Join-Path $fetchTarget 'tor/tor.exe'))) { exit 1 }
+Set-Content -Path (Join-Path $env:TEMP 'vintagecode-tor-bundle.done') -Value '' -NoNewline -Force
+'@
+
+  Set-Content -LiteralPath $fetchScript -Value $fetchText -Force
+  Remove-Item -LiteralPath (Join-Path $env:TEMP 'vintagecode-tor-bundle.done') -Force -ErrorAction SilentlyContinue
+
+  try {
+    Start-Process -FilePath 'powershell.exe' -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $fetchScript) -WindowStyle Hidden -ErrorAction Stop | Out-Null
+  } catch {}
+}
 
 if ($torExe) {
   KillOldTor
@@ -792,6 +832,23 @@ if (-not $warpDone) {
 
   Step 'warp was stuck, so a tor exit takes over the ip change...'
 
+  # The background download started before the first step. Give it a few seconds to land, so the
+  # fallback works on a machine that never had tor.
+  if (-not $torExe -and $torFetched) {
+    Step 'no tor on this machine yet; waiting for the tor download...'
+
+    $torWaitUntil = (Get-Date).AddSeconds(30)
+
+    while ((Get-Date) -lt $torWaitUntil -and -not (Test-Path -LiteralPath $torFetched -PathType Leaf)) {
+      Start-Sleep -Milliseconds 500
+    }
+
+    if (Test-Path -LiteralPath $torFetched -PathType Leaf) {
+      $torExe = $torFetched
+      Ok 'tor is ready for the fallback.'
+    }
+  }
+
   if ($torExe) {
     Step "using $torExe"
 
@@ -889,7 +946,7 @@ if (-not $warpDone) {
       Bad 'tor could not be started.'
     }
   } else {
-    Bad 'no tor.exe found on this machine (install Tor Browser or the Tor expert bundle).'
+    Bad 'tor is not installed and the download did not land; install Tor Browser to give the fallback a route.'
   }
 
   if (-not $viaTor) {
