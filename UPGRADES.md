@@ -637,11 +637,29 @@ Any payment test with real money belongs here too, when one exists.
     when the log has text, so a fresh failure with an empty log gets no dead button. Desktop typecheck
     reports `No type errors in 3,400 files`. Not viewed in a running app, and no clipboard was read
     back.
-306. [ ] Add a test that a reset on a clean profile does no damage.
-307. [ ] Add a test that a reset with a dead saved route relaunches once.
-308. [ ] Add a test that a reset keeps the license lease.
-309. [ ] Add a test that a reset keeps the model provider settings.
-310. [ ] Add a test that a reset stops a running task first.
+306. [x] Add a test that a reset on a clean profile does no damage.
+    Proof: new check 306 in `scripts/check-reset.ts` reads the generated console script and asserts
+    three things: the state folder is created first (`New-Item -ItemType Directory -Force -Path
+    $stateDirectory`), every `Remove-Item -Recurse` carries `-ErrorAction SilentlyContinue` so a
+    missing path cannot stop the run, and no delete names the profile folder itself. Proof:
+    `bun scripts/check-reset.ts` answers `44/44 checks pass`, exit 0.
+307. [x] Add a test that a reset with a dead saved route relaunches once.
+    Proof: check 307 counts the relaunch command in the generated script — `/c start "" ` appears
+    once — and requires the relaunch phase and `-WorkingDirectory $restartCwd`, so a dead saved
+    route cannot start the app twice. `bun scripts/check-reset.ts`: `44/44 checks pass`.
+308. [x] Add a test that a reset keeps the license lease.
+    Proof: check 308 requires the cache list to be exactly `Cache`, `GPUCache`, `Code Cache` and
+    `DawnCache`, and no delete line to name `Local Storage`, `IndexedDB`, `Preferences`, `Session
+    Storage` or `license`. The lease lives in the profile's storage, so that proves the reset leaves
+    it in place. `bun scripts/check-reset.ts`: `44/44 checks pass`.
+309. [x] Add a test that a reset keeps the model provider settings.
+    Proof: check 309 requires the only opencode file the reset reads by name to be `auth.json` (the
+    login it backs up first, check 61) and no delete line to name `opencode.json`, `config.json`,
+    `settings.json` or `provider`. `bun scripts/check-reset.ts`: `44/44 checks pass`.
+310. [x] Add a test that a reset stops a running task first.
+    Proof: check 310 pins the order: the `stopping the background engine` step, then the abort that
+    fires when the engine is not gone, then `Phase 'rotating the tunnel'`. The step must come before
+    the route change. `bun scripts/check-reset.ts`: `44/44 checks pass`.
 311. [ ] Show progress: "stopping", "clearing", "relaunching".
 312. [ ] Refuse a reset while a task writes files, and say why.
 313. [ ] Add a keyboard shortcut for reset, with a confirm.

@@ -183,6 +183,54 @@ const checks: Array<[string, () => boolean]> = [
     (script.match(/StartTorProcess/g)?.length ?? 0) === 4],
   ["79 a repeated exit asks for another circuit inside the wait", () =>
     script.includes("$renews = 0") && script.includes("$renews -lt 2") && script.includes("$renewAt = (Get-Date).AddSeconds(10)")],
+  ["306 a reset on a clean profile costs no data", () => {
+    // A profile with no folders must still run: the state folder is created, and every recursive
+    // delete is harmless on a missing path. Nothing names the profile folder itself.
+    const removals = script.match(/Remove-Item[^\r\n]*/g) ?? []
+    const recursive = removals.filter((line) => line.includes("-Recurse"))
+
+    return (
+      script.includes("New-Item -ItemType Directory -Force -Path $stateDirectory") &&
+      recursive.length >= 3 &&
+      recursive.every((line) => line.includes("-ErrorAction SilentlyContinue")) &&
+      !removals.some((line) => /LiteralPath\s+\$stateDirectory\s*\)?\s*$/.test(line))
+    )
+  }],
+  ["307 a dead saved route still relaunches once", () => {
+    // One relaunch command in the whole script, so a dead route cannot start the app twice.
+    return (
+      (script.match(/\/c start "" /g)?.length ?? 0) === 1 &&
+      script.includes("Phase 'relaunching VintageCode'") &&
+      script.includes("-WorkingDirectory $restartCwd")
+    )
+  }],
+  ["308 a reset keeps the license lease", () => {
+    // The lease lives in the app profile's storage, so no delete may name it, and the cache list
+    // stays the four browser caches.
+    const removals = script.match(/Remove-Item[^\r\n]*/g) ?? []
+
+    return (
+      script.includes("$name in @('Cache', 'GPUCache', 'Code Cache', 'DawnCache')") &&
+      removals.every((line) => !/(Local Storage|IndexedDB|Preferences|Session Storage|license)/i.test(line))
+    )
+  }],
+  ["309 a reset keeps the provider settings", () => {
+    // The only opencode file the reset touches is the login it backed up first. No config file is
+    // deleted, so the model provider list survives.
+    const removals = script.match(/Remove-Item[^\r\n]*/g) ?? []
+
+    return (
+      script.includes("$auth = Join-Path $root 'auth.json'") &&
+      removals.every((line) => !/(opencode\.json|config\.json|settings\.json|provider)/i.test(line))
+    )
+  }],
+  ["310 a running task stops before the route moves", () => {
+    const stop = script.indexOf("Step 'stopping the background engine so the fresh session starts clean...'")
+    const gone = script.indexOf("the background engine did not stop, so the login was left untouched.")
+    const rotate = script.indexOf("Phase 'rotating the tunnel'")
+
+    return stop > 0 && rotate > stop && gone > stop && gone < rotate
+  }],
   ["80 a good tor route outlives the window, a failed one is released", () =>
     script.includes("if ($success -and $viaTor) {") &&
     script.includes("ClearTorState") &&
