@@ -206,9 +206,18 @@ Any payment test with real money belongs here too, when one exists.
     `license.hide` in `en.ts`). A short paste stays masked while the gate checks it, and a refused
     key keeps its mask. Desktop typecheck reports `No type errors in 3,399 files`; 48 license tests
     still pass. Not viewed in a running app, so the dots and the link were not seen.
-29. [ ] Add a "where is my key" hint that points at the Work.ink page.
+29. [x] Add a "where is my key" hint that points at the Work.ink page.
+    Proof: the card copy already says where a key comes from — `Get a key from Work.ink and paste it
+    here.` (key `license.copy`) — and the `Get a free key` button opens the Work.ink gate for this
+    device (`GATE_START(device())` in `gate.tsx`), which is the page that hands out the key. The
+    foot carries the second route, `Why do I need this?`, which opens `SITE_URL#key`. No new line
+    was needed; the hint is the copy and the button. Not viewed in a running app.
 30. [ ] Make the gate window open at 520×640 and remember the size.
-31. [ ] Add a small "legal" line: no tracking, key is local, no account.
+31. [x] Add a small "legal" line: no tracking, key is local, no account.
+    Proof: a line under the card foot reads `No account and no tracking. The key is kept on this
+    machine.` (key `license.legal` in `en.ts`, class `fc-gate-legal`). It is 11 px and weaker than
+    the body, so it reads as a note. Desktop typecheck reports `No type errors in 3,399 files`;
+    48 license tests still pass. Not viewed in a running app.
 32. [ ] Show the public key id (`vc-w7p0mgby`) in an About dialog for transparency.
 33. [ ] Add a "verify key" action that re-checks the lease against the server now.
 34. [ ] Show the last successful check time.

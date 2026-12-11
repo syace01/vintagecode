@@ -667,6 +667,8 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
                   {language.t("license.why")}
                 </button>
               </div>
+
+              <p class="fc-gate-legal">{language.t("license.legal")}</p>
             </div>
           </div>
         }
@@ -951,6 +953,13 @@ const CSS = `
   gap: 12px;
   color: var(--text-weaker, #6d7681);
   font-size: 11px;
+}
+
+.fc-gate-legal {
+  margin: 8px 0 0;
+  color: var(--text-weaker, #6d7681);
+  font-size: 11px;
+  line-height: 1.5;
 }
 
 .fc-gate-foot {
