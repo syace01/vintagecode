@@ -416,6 +416,54 @@ describe("activation and seats", () => {
   })
 })
 
+describe("seat list", () => {
+  const older = { key: key.key, hwid: `vc-${"1".repeat(32)}`, first_seen: now - 5_000 }
+  const newer = { key: key.key, hwid: `vc-${"2".repeat(32)}`, first_seen: now - 1_000 }
+  const other = { key: "VC-ZZZZZ-ZZZZZ-ZZZZZ-ZZZZZ", hwid: `vc-${"3".repeat(32)}`, first_seen: now }
+
+  test("names the seats oldest first, with the limit in force", async () => {
+    // Given out of order on purpose: the answer must not depend on the row order.
+    const response = await call(`/v1/key/${key.key}/devices`, { keys: [key], devices: [newer, older, other] })
+
+    expect(response.status).toBe(200)
+
+    const body = await response.json()
+    expect(body).toMatchObject({ key: key.key, limit: 3 })
+    expect(body.devices.map((row: { hwid: string }) => row.hwid)).toEqual([older.hwid, newer.hwid])
+  })
+
+  test("a lower-case key finds its seats", async () => {
+    const response = await call(`/v1/key/${key.key.toLowerCase()}/devices`, { keys: [key], devices: [older] })
+
+    expect(response.status).toBe(200)
+    expect((await response.json()).devices).toHaveLength(1)
+  })
+
+  test("a key nobody minted is a 404", async () => {
+    const response = await call("/v1/key/VC-ZZZZZ-ZZZZZ-ZZZZZ-ZZZZZ/devices", { keys: [key], devices: [older] })
+
+    expect(response.status).toBe(404)
+    expect(await response.json()).toMatchObject({ error: "invalid_key", code: "E-INVALID_KEY" })
+  })
+
+  test("a key with no seats answers an empty list, not a 404", async () => {
+    const response = await call(`/v1/key/${key.key}/devices`, { keys: [key], devices: [] })
+
+    expect(response.status).toBe(200)
+    expect(await response.json()).toMatchObject({ devices: [] })
+  })
+
+  test("a write method is a 405 with the allowed one named", async () => {
+    const response = await worker.fetch(
+      new Request(`https://license.test/v1/key/${key.key}/devices`, { method: "POST" }),
+      env({ keys: [key] }),
+    )
+
+    expect(response.status).toBe(405)
+    expect(response.headers.get("allow")).toBe("GET")
+  })
+})
+
 describe("callback refusals", () => {
   test("a callback with no token answers 400 and mints nothing", async () => {
     const keys: Row[] = []

@@ -66,6 +66,9 @@ const routes: Record<string, string[]> = {
 }
 
 const keyLookupPath = /^\/v1\/key\/([A-Za-z0-9-]{4,64})$/
+// The seat list sits under the key lookup: `/v1/key/<key>/devices`. The key is the credential, the
+// same one `/v1/key/<key>` takes, so the list needs nothing else.
+const seatPath = /^\/v1\/key\/([A-Za-z0-9-]{4,64})\/devices$/
 
 // The app writes `vc-` and 32 hex characters for a device id, 35 in all, and that is the only shape
 // it has ever written. A lease bound to anything else is one the app cannot check.
@@ -73,7 +76,7 @@ const deviceIDShape = /^vc-[a-f0-9]{32}$/
 
 function allowedMethods(pathname: string) {
   if (routes[pathname]) return routes[pathname]
-  if (keyLookupPath.test(pathname)) return ["GET"]
+  if (keyLookupPath.test(pathname) || seatPath.test(pathname)) return ["GET"]
   return undefined
 }
 
@@ -111,6 +114,7 @@ export default {
 // itself cannot end up in a log line.
 function routeName(pathname: string, method: string) {
   if (method === "OPTIONS") return "preflight"
+  if (seatPath.test(pathname)) return "/v1/key/devices"
   if (keyLookupPath.test(pathname)) return "/v1/key"
   if (routes[pathname]) return pathname
 
@@ -139,6 +143,9 @@ async function dispatch(request: Request, url: URL, env: Env): Promise<Response>
     }
 
     if (url.pathname === "/v1/status") return await status(url, env)
+
+    const seatKey = url.pathname.match(seatPath)
+    if (seatKey) return await seats(seatKey[1]!, request, env)
 
     const keyPath = url.pathname.match(keyLookupPath)
     if (keyPath) return await lookup(keyPath[1]!, request, env)
@@ -219,6 +226,28 @@ async function lookup(raw: string, request: Request, env: Env) {
     ends: new Date(row.expires_at).toISOString(),
     ladder: ladder(effective, tiers),
   })
+}
+
+// The seats a key holds, oldest first, with the limit in force. A person needs this before they can
+// ask which device to drop; it answers only for a key the database knows.
+async function seats(raw: string, request: Request, env: Env) {
+  if (await overLimit(env, `lookup:${clientIP(request)}`)) return tooMany()
+
+  const key = raw.trim().toUpperCase()
+  const row = await env.DB.prepare("SELECT key FROM keys WHERE key = ?").bind(key).first<{ key: string }>()
+
+  if (!row) return json({ error: "invalid_key" }, 404)
+
+  const configured = Number(env.KEY_DEVICE_LIMIT || 3)
+  const limit = Number.isFinite(configured) && configured > 0 ? configured : 3
+  const rows = await env.DB.prepare("SELECT hwid, first_seen FROM devices WHERE key = ?")
+    .bind(key)
+    .all<{ hwid: string; first_seen: number }>()
+
+  // Sorted here as well as in SQL, so the answer does not depend on the database's order.
+  const devices = [...(rows.results ?? [])].sort((a, b) => a.first_seen - b.first_seen)
+
+  return json({ key, limit, devices })
 }
 
 async function start(request: Request, url: URL, env: Env) {

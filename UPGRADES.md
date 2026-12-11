@@ -465,7 +465,17 @@ Any payment test with real money belongs here too, when one exists.
 67. [x] Return a machine-readable `code` next to each error string.
    Proof: live `/v1/nope` answers `{"error":"not_found","code":"E-NOT_FOUND"}`; an unknown key answers
    `{"error":"invalid_key","code":"E-INVALID_KEY"}`. `routes.test.ts` pins the 404 shape.
-68. [ ] Add a `/v1/keys/:key/devices` route for the seat list.
+68. [x] Add a `/v1/keys/:key/devices` route for the seat list.
+    Proof: the route is `/v1/key/<key>/devices`, under the key lookup that already exists rather than
+    a new `/v1/keys` family, because the key is the credential both take. It answers
+    `{ key, limit, devices }` with `devices` as `{ hwid, first_seen }` oldest first, sorted in code as
+    well as in SQL so the answer does not depend on the database's order, and `limit` from
+    `KEY_DEVICE_LIMIT` with the same 3 default and the same guard against a bad value. A key the
+    database does not know answers 404 `invalid_key` with `E-INVALID_KEY`; a known key with no seats
+    answers an empty list, not a 404; a lower-case key is folded like the lookup does; a write method
+    is a 405 with `allow: GET`. It shares the `lookup:` rate-limit bucket. Five cases in
+    `routes.test.ts` cover those, and 78 keystore tests pass. Not deployed, so the live worker does
+    not serve the route yet.
 69. [ ] Add a delete route for one seat, guarded by the key.
 70. [ ] Cap seats per key at `KEY_DEVICE_LIMIT` with a clear `no_seats` answer.
 71. [ ] Sign leases with a 24-hour window and refuse a skew over 5 minutes.
