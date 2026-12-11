@@ -63,6 +63,42 @@ describe("health", () => {
   })
 })
 
+describe("errors and methods", () => {
+  test("an unknown path is a coded 404", async () => {
+    const response = await call("/v1/nope", {})
+
+    expect(response.status).toBe(404)
+    expect(await response.json()).toEqual({ error: "not_found", code: "E-NOT_FOUND" })
+  })
+
+  test("a wrong method is a 405 that names the allowed one", async () => {
+    const response = await worker.fetch(new Request("https://license.test/health", { method: "POST" }), env({}))
+
+    expect(response.status).toBe(405)
+    expect(response.headers.get("allow")).toBe("GET")
+    expect(await response.json()).toEqual({ error: "method_not_allowed", code: "E-METHOD_NOT_ALLOWED" })
+  })
+
+  test("every route answers a CORS preflight", async () => {
+    const paths = [
+      "/health",
+      "/v1/gate/workink/start",
+      "/v1/gate/workink/callback",
+      "/v1/gate/workink/status",
+      "/v1/claim",
+      "/v1/activate",
+      "/v1/key/VC-AAAAA-BBBBB-CCCCC-DDDDD",
+    ]
+
+    for (const path of paths) {
+      const response = await worker.fetch(new Request(`https://license.test${path}`, { method: "OPTIONS" }), env({}))
+
+      expect({ path, status: response.status }).toEqual({ path, status: 204 })
+      expect(response.headers.get("access-control-allow-origin")).toBe("*")
+    }
+  })
+})
+
 describe("key lookup", () => {
   test("a live key reports its end time and ladder step", async () => {
     const body = await (

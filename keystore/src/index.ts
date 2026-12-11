@@ -49,6 +49,25 @@ const cors = {
 
 const html = { "content-type": "text/html; charset=utf-8" }
 
+// The paths this worker answers, and the methods each one takes. A wrong method gets a 405 with an
+// `allow` header instead of a 404, so a client typo is named for what it is.
+const routes: Record<string, string[]> = {
+  "/health": ["GET"],
+  "/v1/gate/workink/start": ["GET"],
+  "/v1/gate/workink/callback": ["GET"],
+  "/v1/gate/workink/status": ["GET"],
+  "/v1/claim": ["GET"],
+  "/v1/activate": ["POST"],
+}
+
+const keyLookupPath = /^\/v1\/key\/([A-Za-z0-9-]{4,64})$/
+
+function allowedMethods(pathname: string) {
+  if (routes[pathname]) return routes[pathname]
+  if (keyLookupPath.test(pathname)) return ["GET"]
+  return undefined
+}
+
 // First request time, so `/health` can say how long this instance has answered. It is set on the
 // first request, not at module load: Workers freeze the clock while the module is evaluated, so a
 // module-level `Date.now()` reads 0.
@@ -63,9 +82,18 @@ export default {
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors })
 
     try {
+      const allowed = allowedMethods(url.pathname)
+
+      if (allowed && !allowed.includes(request.method)) {
+        return new Response(JSON.stringify({ error: "method_not_allowed", code: errorCode("method_not_allowed") }), {
+          status: 405,
+          headers: { ...cors, "content-type": "application/json", allow: allowed.join(", ") },
+        })
+      }
+
       if (url.pathname === "/health") return await health(env)
 
-      const keyPath = url.pathname.match(/^\/v1\/key\/([A-Za-z0-9-]{4,64})$/)
+      const keyPath = url.pathname.match(keyLookupPath)
       if (keyPath) return await lookup(keyPath[1]!, env)
 
       if (url.pathname === "/v1/gate/workink/start") return await start(url, env)
@@ -302,8 +330,19 @@ function trimSlash(value: string) {
   return value.replace(/\/+$/, "")
 }
 
+// Every error carries a short code next to its text, so support can ask for one string and a log
+// search finds it: `{"error":"expired","code":"E-EXPIRED"}`.
+function errorCode(error: string) {
+  return "E-" + error.toUpperCase()
+}
+
 function json(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), {
+  const data =
+    body && typeof body === "object" && "error" in body && typeof (body as { error: unknown }).error === "string"
+      ? { ...(body as Record<string, unknown>), code: errorCode((body as { error: string }).error) }
+      : body
+
+  return new Response(JSON.stringify(data), {
     status,
     headers: { ...cors, "content-type": "application/json" },
   })

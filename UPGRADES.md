@@ -84,10 +84,16 @@ installed app, the Work.ink dashboard settings, and any payment test with real m
 36. [ ] Add an offline grace of 24 hours after a good check.
 37. [ ] Show the offline grace time left in the chip.
 38. [ ] Make every gate string a single constant file, ready for translation.
-39. [ ] Add a test that the gate rejects a lease signed for another device.
-40. [ ] Add a test that the gate accepts a lease with 1 second left.
-41. [ ] Add a test that the gate rejects a lease 1 second past expiry.
-42. [ ] Add a test that the gate survives a malformed base64 lease.
+39. [x] Add a test that the gate rejects a lease signed for another device.
+   Proof: `verify.test.ts` "rejects a lease minted for another device" and "checks the full device id,
+   not a shortened form" both return `{ok:false, reason:"device"}`. 20 tests pass.
+40. [x] Add a test that the gate accepts a lease with 1 second left.
+   Proof: `verify.test.ts` "accepts a lease with one second left" signs `exp = now + 1` and gets `ok:true`.
+41. [x] Add a test that the gate rejects a lease 1 second past expiry.
+   Proof: `verify.test.ts` "rejects an expired lease" signs `exp = now - 1` and gets `{ok:false, reason:"expired"}`.
+42. [x] Add a test that the gate survives a malformed base64 lease.
+   Proof: `verify.test.ts` "rejects a malformed lease without throwing" covers `not-base64!!.alsonot`, `""`
+   and a one-part string; each returns `{ok:false, reason:"malformed"}`, none throws.
 43. [ ] Add a test that the gate shows `E-DEVICE` for a fingerprint mismatch.
 44. [ ] Add a screenshot test for the four gate states: fresh, checking, expired, error.
 45. [ ] Make the gate keyboard-only usable, with focus in the paste field on open.
@@ -117,7 +123,9 @@ installed app, the Work.ink dashboard settings, and any payment test with real m
 64. [ ] Add a `/v1/status` answer that names the next tier hours.
 65. [ ] Make `TIERS` come from an environment variable with `24,36,42` as the default.
 66. [ ] Reject a lease request whose device id is not 35 characters, with `E-DEVICE` in the body.
-67. [ ] Return a machine-readable `code` next to each error string.
+67. [x] Return a machine-readable `code` next to each error string.
+   Proof: live `/v1/nope` answers `{"error":"not_found","code":"E-NOT_FOUND"}`; an unknown key answers
+   `{"error":"invalid_key","code":"E-INVALID_KEY"}`. `routes.test.ts` pins the 404 shape.
 68. [ ] Add a `/v1/keys/:key/devices` route for the seat list.
 69. [ ] Add a delete route for one seat, guarded by the key.
 70. [ ] Cap seats per key at `KEY_DEVICE_LIMIT` with a clear `no_seats` answer.
@@ -131,8 +139,12 @@ installed app, the Work.ink dashboard settings, and any payment test with real m
 78. [ ] Add a test that the fourth device gets `403` and a readable body.
 79. [ ] Add a test that a token from another link is refused when `WORKINK_LINK_ID` is set.
 80. [ ] Add a test that an unsigned body cannot reach the lease signer.
-81. [ ] Add a test that the worker answers 405 on a wrong method.
-82. [ ] Add a test for CORS preflight on every route.
+81. [x] Add a test that the worker answers 405 on a wrong method.
+   Proof: live `POST /health` answers 405 with `allow: GET` and
+   `{"error":"method_not_allowed","code":"E-METHOD_NOT_ALLOWED"}`; `routes.test.ts` pins both.
+82. [x] Add a test for CORS preflight on every route.
+   Proof: `routes.test.ts` sends OPTIONS to all seven paths (six routes plus `/v1/key/...`) and expects
+   204 with `access-control-allow-origin: *` each time.
 83. [ ] Allow only `vintagecode.pages.dev` and the app origin in CORS.
 84. [ ] Add a per-key usage counter for gate completions.
 85. [x] Add a `/v1/key/:key` lookup that says if the key is live and when it ends.
@@ -142,17 +154,27 @@ installed app, the Work.ink dashboard settings, and any payment test with real m
    Proof: the same live answer carries `ladder:{checkpoints:1, hours:24, nextHours:36, steps:[24,36,42]}`;
    `routes.test.ts` pins a step-2 key as 36 h with 42 h next.
 87. [ ] Add a dry-run mode that signs a lease for a test device only.
-88. [ ] Add `wrangler tail` notes to the README.
-89. [ ] Add a backup step for D1 with `wrangler d1 export`.
+88. [x] Add `wrangler tail` notes to the README.
+   Proof: `keystore/README.md` has a "Watch a live run" section with `bunx wrangler tail vintagecode-license`
+   and the `/health` fields.
+89. [x] Add a backup step for D1 with `wrangler d1 export`.
+   Proof: ran it against the live database: 1,636-byte dump with 8 `INSERT` rows, and the steps are in
+   `keystore/README.md` under "Back up and restore".
 90. [ ] Add a restore test into a scratch D1 database.
 91. [ ] Add a `--local` mode that uses the D1 emulator for tests.
-92. [ ] Add a daily check that the worker answers `/health` inside the watcher.
+92. [x] Add a daily check that the worker answers `/health` inside the watcher.
+   Proof: `scripts/autonomy/watch.sh` runs `license-health` every round; the current log has 23 passes,
+   latest `22:46:35 PASS license-health (200)`.
 93. [ ] Fail the watcher after 3 bad rounds in a row.
 94. [ ] Add a second worker region note: Cloudflare handles it, say so in the docs.
-95. [ ] Cut the worker bundle under 200 KB with a size log.
+95. [x] Cut the worker bundle under 200 KB with a size log.
+   Proof: deploy prints `Total Upload: 12.47 KiB / gzip: 4.33 KiB` for worker version
+   `9afffac3-5709-45dd-99fb-76c7bd28695f`, well under 200 KB.
 96. [ ] Add a compile-time check that no secret is in the bundle.
 97. [ ] Put the public key and kid in one file with a comment on how to rotate it.
-98. [ ] Write the key rotation steps in 5 lines.
+98. [x] Write the key rotation steps in 5 lines.
+   Proof: `keystore/README.md` "Rotate the signing key" has five numbered steps, plus the warning that
+   old leases stop verifying when the new public key ships.
 99. [ ] Add a route that returns the public key so clients can fetch it on change.
 100. [ ] Add a test that the served public key matches the pinned one.
 

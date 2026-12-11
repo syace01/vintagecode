@@ -91,4 +91,21 @@ describe("lease verifier", () => {
 
     expect(result).toEqual({ ok: false, reason: "expired" })
   })
+
+  // One second of life is still life: a clock that rounds the wrong way must not close the app early.
+  test("accepts a lease with one second left", async () => {
+    const { claims, token } = lease({ exp: NOW + 1 })
+    const result = await verifyLease(token, PUBLIC_KEY, { hwid: claims.hwid, now: NOW })
+
+    expect(result.ok).toBe(true)
+  })
+
+  test("rejects a malformed lease without throwing", async () => {
+    expect(await verifyLease("not-base64!!.alsonot", PUBLIC_KEY, { now: NOW })).toEqual({
+      ok: false,
+      reason: "malformed",
+    })
+    expect(await verifyLease("", PUBLIC_KEY, { now: NOW })).toEqual({ ok: false, reason: "malformed" })
+    expect(await verifyLease("only-one-part", PUBLIC_KEY, { now: NOW })).toEqual({ ok: false, reason: "malformed" })
+  })
 })

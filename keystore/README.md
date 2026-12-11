@@ -38,6 +38,39 @@ bunx wrangler deploy
 
 `bunx wrangler dev` runs it at `http://127.0.0.1:8787`, which is what the app uses by default.
 
+## Watch a live run
+
+The worker has observability on. To see requests as they arrive:
+
+```bash
+cd keystore
+bunx wrangler tail vintagecode-license
+```
+
+`GET /health` answers `{ok, version, uptime, db}`; when `db` is `down` it is a 503, so a monitor sees it.
+
+## Back up and restore
+
+```bash
+cd keystore
+bunx wrangler d1 export vintagecode-license --remote --output backup.sql
+bunx wrangler d1 execute vintagecode-license --remote --file backup.sql   # into an empty database
+```
+
+The export holds the schema plus one INSERT per row (1.6 KB for the current data), so a fresh
+database restores from it as is.
+
+## Rotate the signing key
+
+1. `bun run keys` prints a new pair and key id.
+2. `bunx wrangler secret put LICENSE_PRIVATE_KEY` and paste the new private key.
+3. `bunx wrangler secret put LICENSE_PUBLIC_KEY` and paste the new public key.
+4. `bunx wrangler secret put LICENSE_KID` and paste the new id.
+5. Put the new public key and kid in `src/packages/desktop/src/renderer/license/config.ts`, then ship a build.
+
+Leases signed with the old key stop verifying as soon as step 5 ships, so rotate only when a build is
+ready to go out.
+
 ## Work.ink
 
 1. Create a publisher account at <https://dashboard.work.ink>.
