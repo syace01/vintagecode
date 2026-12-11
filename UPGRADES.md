@@ -360,14 +360,16 @@ Any payment test with real money belongs here too, when one exists.
     pass; desktop typecheck says `No type errors in 3,399 files`. Not viewed in a running app.
 49. [x] Show a "checking the key server" health dot in the About dialog.
     Proof: the platform gained `licenseServerCheck?()`, implemented in the desktop shell against
-    `${LICENSE_URL}/health` with `cache: "no-store"` and a 5 s `AbortSignal.timeout`, answering
-    false on any throw so a dot can never break the panel. About loads it in a `createResource`
-    gated on `props.active`, so a closed Settings window makes no request, and shows a grey dot with
+    `${LICENSE_URL}/health` with `cache: "no-store"` and a 5 s `AbortSignal.timeout`. It answers
+    false on any throw, and reads the body instead of trusting the status, because `/health`
+    answers 200 with `ok: false` when the database is down: only `ok: true` paints a green dot.
+    About loads it in a `createResource` whose source is `props.active`, so a closed Settings window
+    makes no request and each open asks again, and shows a grey dot with
     `Checking the key server…`, a green dot with `Key server is up.`, or a red dot with `Key server
     did not answer.` (keys `settings.about.server.*`), inside an `aria-live="polite"` line. Proof:
-    desktop typecheck reports `No type errors in 3,437 files`; the About and i18n suites pass 53
-    tests. The dot and the three states were not seen in a running app, and the live `/health`
-    request from the panel was not exercised.
+    desktop typecheck reports `No type errors in 3,443 files`; the About and i18n suites pass 53
+    tests, and 441 desktop tests pass. The dot and the three states were not seen in a running app,
+    and the live `/health` request from the panel was not exercised.
 50. [x] Add a hidden `--gate-reset` flag that clears the stored lease for testing.
     Proof: `shared/gate-reset-flag.ts` reads the flag on its own, with no value, so `--reset` and
     `--gate-reset=1` do not match. `windowBootstrap` carries it as `gateResetRequested`, and the gate

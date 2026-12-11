@@ -35,7 +35,13 @@ export function createDesktopPlatform(api: ElectronAPI, windowState: DesktopWind
           signal: AbortSignal.timeout(5_000),
         })
 
-        return response.ok
+        // `/health` answers 200 with `ok: false` when the database is down, so the status alone
+        // would paint a green dot over a server that cannot hand out a key.
+        if (!response.ok) return false
+
+        const body = (await response.json()) as { ok?: unknown }
+
+        return body?.ok === true
       } catch {
         return false
       }

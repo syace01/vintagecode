@@ -51,9 +51,10 @@ export function SettingsAbout(props: { active: boolean }) {
 
   // The dot answers one question: does the key server reply right now? It loads only while the
   // panel is open, so a closed Settings window makes no requests.
+  // The source is the open state, so every open asks again; the panel closing makes it idle again.
   const [server] = createResource(
-    () => (props.active ? (platform.licenseServerCheck?.() ?? undefined) : undefined),
-    { initialValue: undefined },
+    () => (props.active ? true : undefined),
+    async () => (platform.licenseServerCheck ? await platform.licenseServerCheck() : undefined),
   )
 
   const [otherContributors] = createResource(
