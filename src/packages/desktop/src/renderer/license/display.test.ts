@@ -29,6 +29,10 @@ describe("remaining", () => {
     expect(past).toEqual({ expired: true, low: false, hours: 0, minutes: 0 })
   })
 
+  test("an exp of zero is expired", () => {
+    expect(remaining(0, NOW)).toEqual({ expired: true, low: false, hours: 0, minutes: 0 })
+  })
+
   test("the low flag starts just under two hours", () => {
     const base = Math.floor(NOW / 1000)
 

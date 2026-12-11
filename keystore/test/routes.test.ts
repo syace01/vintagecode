@@ -113,6 +113,57 @@ describe("dry-run activation", () => {
   })
 })
 
+describe("small answers", () => {
+  const key = { key: "VC-AAAAA-BBBBB-CCCCC-DDDDD", uid: "vc-test", hours: 24, created_at: now, expires_at: now + 86_400_000 }
+
+  test("a device with no gate starts the ladder at zero", async () => {
+    const body = await (await call("/v1/status?uid=vc-nogate", { gates: [] })).json()
+
+    expect(body).toMatchObject({ checkpoints: 0, hours: 0, nextHours: 24 })
+  })
+
+  test("a short uid and a long uid are both 400", async () => {
+    for (const uid of ["abc", "a".repeat(129)]) {
+      const response = await call(`/v1/status?uid=${uid}`, {})
+
+      expect(response.status).toBe(400)
+      expect(await response.json()).toMatchObject({ error: "bad_request", code: "E-BAD_REQUEST" })
+    }
+  })
+
+  test("claim with nothing pending is a 202 with the ladder", async () => {
+    const response = await call("/v1/claim?uid=vc-test", { gates: [] })
+
+    expect(response.status).toBe(202)
+    expect(await response.json()).toMatchObject({ checkpoints: 0, nextHours: 24 })
+  })
+
+  test("activate with a missing or oversized field is 400", async () => {
+    const bodies = [
+      JSON.stringify({ hwid: "vc-0123456789" }),
+      JSON.stringify({ key: "VC-AAAAA-BBBBB-CCCCC-DDDDD" }),
+      JSON.stringify({ key: "VC-AAAAA-BBBBB-CCCCC-DDDDD", hwid: "a".repeat(129) }),
+    ]
+
+    for (const body of bodies) {
+      const response = await worker.fetch(
+        new Request("https://license.test/v1/activate", { method: "POST", body }),
+        env({ keys: [key] }),
+      )
+
+      expect(response.status).toBe(400)
+      expect(await response.json()).toMatchObject({ code: "E-BAD_REQUEST" })
+    }
+  })
+
+  test("the key lookup accepts lower case", async () => {
+    const response = await call("/v1/key/vc-aaaaa-bbbbb-ccccc-ddddd", { keys: [key] })
+
+    expect(response.status).toBe(200)
+    expect(await response.json()).toMatchObject({ found: true, live: true })
+  })
+})
+
 describe("errors and methods", () => {
   test("an unknown path is a coded 404", async () => {
     const response = await call("/v1/nope", {})
@@ -132,6 +183,8 @@ describe("errors and methods", () => {
   test("every route answers a CORS preflight", async () => {
     const paths = [
       "/health",
+      "/version",
+      "/v1/status",
       "/v1/gate/workink/start",
       "/v1/gate/workink/callback",
       "/v1/gate/workink/status",
