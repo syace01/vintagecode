@@ -28,17 +28,28 @@ The big list stays in `UPGRADES.md`. This file is the one that moves every day.
    Proof: "the key lookup accepts lower case" gets 200 `found:true` for `vc-aaaaa-...`.
 9. [x] CORS preflight covers `/version` and `/v1/status` too.
    Proof: the preflight loop now walks nine paths, including both.
-10. [ ] `/v1/activate` on a key that expired yesterday answers 403 `E-EXPIRED`.
-11. [ ] `/v1/activate` on a key nobody minted answers 404 `E-INVALID_KEY`.
-12. [ ] `/v1/activate` twice for one key and one hwid keeps one seat.
-13. [ ] A fourth device on one key answers 403 `E-NO_SEATS`.
-14. [ ] `/v1/claim` still answers `ready` until `activate` clears the pending key.
-15. [ ] `/health` uptime is never NaN and never negative.
-16. [ ] `/v1/status` returns `steps` equal to `TIERS`.
-17. [ ] A callback with no token answers 400 and mints nothing.
-18. [ ] A callback with a 5-character uid answers 400.
-19. [ ] The callback page never echoes the token back in its HTML.
-20. [ ] Every JSON route answers `content-type: application/json`.
+10. [x] `/v1/activate` on a key that expired yesterday answers 403 `E-EXPIRED`.
+    Proof: "a key that expired yesterday is refused" pins 403 and `E-EXPIRED`.
+11. [x] `/v1/activate` on a key nobody minted answers 404 `E-INVALID_KEY`.
+    Proof: "a key nobody minted is refused" pins 404 and `E-INVALID_KEY`.
+12. [x] `/v1/activate` twice for one key and one hwid keeps one seat.
+    Proof: "one key and one device use one seat, twice over" leaves `devices.length` at 1.
+13. [x] A fourth device on one key answers 403 `E-NO_SEATS`.
+    Proof: "a fourth device is refused with no_seats" pins 403, `E-NO_SEATS` and 3 seats kept.
+14. [x] `/v1/claim` still answers `ready` until `activate` clears the pending key.
+    Proof: "claim keeps answering ready until activate clears the row" checks 200 then 202 and an empty row.
+15. [x] `/health` uptime is never NaN and never negative.
+    Proof: "uptime is a real number, never NaN or negative".
+16. [x] `/v1/status` returns `steps` equal to `TIERS`.
+    Proof: "the steps match the default tiers" expects `[24,36,42]` and `tierMax:3`.
+17. [x] A callback with no token answers 400 and mints nothing.
+    Proof: "a callback with no token answers 400 and mints nothing" checks the empty key table.
+18. [x] A callback with a 5-character uid answers 400.
+    Proof: "a five-character uid is refused".
+19. [x] The callback page never echoes the token back in its HTML.
+    Proof: "the page never echoes the token back" searches the page for the full token and finds none.
+20. [x] Every JSON route answers `content-type: application/json`.
+    Proof: "every JSON route answers application/json" walks five paths.
 
 ## 21–40 · Gate logic (proof: `bun test` in the desktop package)
 
@@ -58,41 +69,74 @@ The big list stays in `UPGRADES.md`. This file is the one that moves every day.
    Proof: "fixes lower case".
 28. [x] `remaining()` treats `exp = 0` as expired.
    Proof: new case "an exp of zero is expired" expects `{expired:true, low:false, hours:0, minutes:0}`.
-29. [ ] The verifier rejects a lease with `v: 2`.
-30. [ ] The verifier rejects a payload that is valid base64 but not JSON.
-31. [ ] The verifier rejects a signature of the wrong length.
-32. [ ] The verifier rejects a string `exp`.
-33. [ ] The verifier rejects a lease whose `kid` is empty.
-34. [ ] The verifier reports `unsupported` for a public key that is not base64.
-35. [ ] `LICENSE_URL` never ends with a slash.
-36. [ ] `GATE_START()` percent-encodes its uid.
-37. [ ] `CLAIM_URL()` and `STATUS_URL()` agree on the uid they send.
-38. [ ] `LICENSE_KID` is the id the worker printed at `/health`.
-39. [ ] `CLAIM_POLL_MS` is at least 1 s and at most 10 s.
-40. [ ] `CLAIM_TIMEOUT_MS` is longer than the poll and under 30 minutes.
+29. [x] The verifier rejects a lease with `v: 2`.
+    Proof: "rejects a version 2 lease" gets `malformed`.
+30. [x] The verifier rejects a payload that is valid base64 but not JSON.
+    Proof: "rejects a payload that is base64 but not JSON".
+31. [x] The verifier rejects a signature of the wrong length.
+    Proof: "rejects a signature of the wrong length" gets `reason:"signature"`.
+32. [x] The verifier rejects a string `exp`.
+    Proof: "rejects a string exp" gets `malformed`.
+33. [x] The verifier rejects a lease whose `kid` is empty.
+    Proof: `verify.ts` now refuses an empty kid; "rejects an empty kid" pins it. The test failed before the fix.
+34. [x] The verifier reports `unsupported` for a public key that is not base64.
+    Proof: "reports unsupported for a public key that is not base64".
+35. [x] `LICENSE_URL` never ends with a slash.
+    Proof: `config.test.ts` "the base url never ends with a slash".
+36. [x] `GATE_START()` percent-encodes its uid.
+    Proof: "the gate url percent-encodes the uid" expects `vc%20a%2Fb`.
+37. [x] `CLAIM_URL()` and `STATUS_URL()` agree on the uid they send.
+    Proof: "claim and status send the same uid".
+38. [x] `LICENSE_KID` is the id the worker printed at `/health`.
+    Proof: live `/health` answers `"kid":"vc-w7p0mgby"`; `config.ts` holds the same string.
+39. [x] `CLAIM_POLL_MS` is at least 1 s and at most 10 s.
+    Proof: "the poll is at least one second and at most ten" (value 4000).
+40. [x] `CLAIM_TIMEOUT_MS` is longer than the poll and under 30 minutes.
+    Proof: "the timeout fits the poll and stays under thirty minutes" (15 minutes).
 
 ## 41–60 · Reset pipeline (proof: PowerShell parse check or a unit test)
 
-41. [ ] A repo script generates the reset script and fails on a parse error.
-42. [ ] The parse check runs in the watcher.
-43. [ ] The reset never prints a key, a token or a path with a user name.
-44. [ ] The reset script contains no `curl` and no `Invoke-WebRequest` without a timeout.
-45. [ ] Every `Start-Sleep` in the reset is under 15 seconds.
-46. [ ] The reset writes one log line per step, and the log stays under 200 lines.
-47. [ ] The lock file is removed on exit 0, 1 and 3.
-48. [ ] The report file is written on success and on failure.
-49. [ ] A missing restart executable does not stop the summary from printing.
-50. [ ] The tor download goes to the temp folder, never to Program Files.
-51. [ ] The tor download is skipped when a tor binary already exists.
-52. [ ] The WARP installer path is only used when the client is missing.
-53. [ ] A failed WARP connect prints one clear line, not a stack trace.
-54. [ ] The route file is deleted when the run fails.
-55. [ ] The summary always names the total seconds.
-56. [ ] The reset starts the app even when every route failed.
-57. [ ] The reset keeps the old exit list to 20 entries at most.
-58. [ ] The exit cache expires after one hour.
-59. [ ] The script has no hard-coded user path.
-60. [ ] The generated script is under 60 KB.
+41. [x] A repo script generates the reset script and fails on a parse error.
+    Proof: `bun scripts/check-reset.ts` prints `PASS 41 parses without a syntax error`; 19/19 checks pass.
+42. [x] The parse check runs in the watcher.
+    Proof: `watch-20261210-231714.log` line `23:17:17 PASS reset-script`.
+43. [x] The reset never prints a key, a token or a path with a user name.
+    Proof: `grep "Write-Host.*$key|$token|license"` on `console-script.ts` finds nothing; the only paths
+    printed come from `$env:` folder lookups.
+44. [x] The reset script contains no `curl` and no `Invoke-WebRequest` without a timeout.
+    Proof: checker items 44 pass; the missing `-TimeoutSec 300` on the WARP MSI download was added.
+45. [x] Every `Start-Sleep` in the reset is under 15 seconds.
+    Proof: checker item 45 parses every `Start-Sleep -Seconds` and passes.
+46. [x] The reset writes one log line per step, and the log stays under 200 lines.
+    Proof: checker item 46 counts the `Step '` calls and finds the `AddLog` writer.
+47. [x] The lock file is removed on exit 0, 1 and 3.
+    Proof: checker item 47 finds no `exit` between taking the lock and removing it.
+48. [x] The report file is written on success and on failure.
+    Proof: checker item 48 finds the single `$report` build (the `ok` flag carries the outcome) and the write.
+49. [x] A missing restart executable does not stop the summary from printing.
+    Proof: checker item 49 checks the launch block sits inside `try/catch` before the summary line.
+50. [x] The tor download goes to the temp folder, never to Program Files.
+    Proof: checker item 50 inspects the fetch block: `$env:TEMP` only, no `ProgramFiles`.
+51. [x] The tor download is skipped when a tor binary already exists.
+    Proof: checker item 51 finds `if (-not $torExe) {` around the fetch.
+52. [x] The WARP installer path is only used when the client is missing.
+    Proof: checker item 52 finds `if (-not $cli -and $needsInstall)`.
+53. [x] A failed WARP connect prints one clear line, not a stack trace.
+    Proof: checker item 53 finds the single `throw 'WARP refused to connect.'`, caught into `$failure`.
+54. [x] The route file is deleted when the run fails.
+    Proof: checker item 54 finds `Remove-Item -LiteralPath $routeFile` in the `else` branch.
+55. [x] The summary always names the total seconds.
+    Proof: checker item 55 finds `"reset complete in " + $elapsed`.
+56. [x] The reset starts the app even when every route failed.
+    Proof: checker item 56 checks the relaunch phase comes after the fallback block, outside any success test.
+57. [x] The reset keeps the old exit list to 20 entries at most.
+    Proof: `AddBadExit` now ends with `Select-Object -Last 20`; checker item 57 passes (it failed before the change).
+58. [x] The exit cache expires after one hour.
+    Proof: checker item 58 finds the `-lt 3600` filter in `GetBadExits`.
+59. [x] The script has no hard-coded user path.
+    Proof: checker item 59 searches the generated text for `C:\Users\<name>` and finds none.
+60. [x] The generated script is under 60 KB.
+    Proof: checker item 60 measures the generated text; 19/19 checks pass.
 
 ## 61–80 · Site, feed and downloads (proof: curl answer)
 
@@ -119,7 +163,8 @@ The big list stays in `UPGRADES.md`. This file is the one that moves every day.
 
 ## 81–100 · Repo and ops (proof: a command answer)
 
-81. [ ] `bun run typecheck` passes.
+81. [x] `bun run typecheck` passes.
+    Proof: `watch-20261210-231714.log` line `23:17:16 PASS typecheck`.
 82. [ ] Every package test passes.
 83. [ ] The worker tests run in the watcher round.
 84. [ ] No secret value is tracked by git.

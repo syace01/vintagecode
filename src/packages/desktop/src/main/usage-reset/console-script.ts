@@ -197,7 +197,7 @@ function AddBadExit($ip) {
   $list = @(GetBadExits) + $ip
 
   Set-Content -LiteralPath $badExitsPath -Force -Value (
-    $list | Select-Object -Unique | ForEach-Object { "$_|$now" }
+    $list | Select-Object -Unique | Select-Object -Last 20 | ForEach-Object { "$_|$now" }
   )
 }
 
@@ -476,7 +476,7 @@ function InstallWarp {
   $msi = Join-Path $env:TEMP 'Cloudflare_WARP_installer.msi'
 
   Step 'downloading the WARP client from Cloudflare...'
-  Invoke-WebRequest 'https://downloads.cloudflareclient.com/v1/download/windows/ga' -OutFile $msi -UseBasicParsing
+  Invoke-WebRequest 'https://downloads.cloudflareclient.com/v1/download/windows/ga' -OutFile $msi -UseBasicParsing -TimeoutSec 300
 
   if (-not (Test-Path -LiteralPath $msi)) {
     throw 'the WARP installer did not finish downloading.'

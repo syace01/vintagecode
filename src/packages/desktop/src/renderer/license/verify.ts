@@ -328,7 +328,8 @@ export async function verifyLease(
     return { ok: false, reason: "malformed" }
   }
 
-  if (claims?.v !== 1 || typeof claims.exp !== "number" || typeof claims.kid !== "string") {
+  // An empty kid still verifies, but it names no key: support cannot tell two builds apart. Refuse it.
+  if (claims?.v !== 1 || typeof claims.exp !== "number" || typeof claims.kid !== "string" || claims.kid.length === 0) {
     return { ok: false, reason: "malformed" }
   }
 

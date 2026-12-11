@@ -68,15 +68,22 @@ http() {
   fi
 }
 
+# Keep the last 20 logs, so a long run cannot fill the disk.
+ls -1t "$OUT"/watch-*.log 2>/dev/null | tail -n +21 | xargs -r rm -f
+
+BAD_ROUNDS=0
+
 say "start: $HOURS hours, one round each $INTERVAL s, log $LOG"
 while [ "$(date +%s)" -lt "$END" ]; do
   ROUNDS=$((ROUNDS + 1))
+  BEFORE=$FAILS
   say "round $ROUNDS"
   run typecheck "$ROOT/src/packages/desktop" bun run typecheck
   run app-tests "$ROOT/src/packages/app" bun test --conditions=solid --isolate \
     --preload ../ui/test/solid-jsx.ts --preload ./happydom.ts \
     ./src/shell/usage-reset/machine.test.ts
   run keystore-tests "$ROOT/keystore" bun test
+  run reset-script "$ROOT" bun scripts/check-reset.ts
   http license-health "https://vintagecode-license.vintagecode.workers.dev/health"
   http site "https://vintagecode.pages.dev"
   http updates-manifest "https://vintagecode-updates.pages.dev/latest.yml"
@@ -85,9 +92,22 @@ while [ "$(date +%s)" -lt "$END" ]; do
   say "github actions: $(curl -s --max-time 20 \
     'https://api.github.com/repos/syace01/vintagecode/actions/runs?per_page=1' \
     | grep -o '"conclusion": *"[a-z_]*"' | head -1)"
+  if [ "$FAILS" -gt "$BEFORE" ]; then
+    BAD_ROUNDS=$((BAD_ROUNDS + 1))
+  else
+    BAD_ROUNDS=0
+  fi
+
   if [ "$ROUNDS" -eq 1 ] && [ "$FAILS" -gt 0 ]; then
     say "first round has failures: see $OUT/failed-*.log"
   fi
+
+  # Three bad rounds in a row is not a network blip: stop and leave the logs for a person.
+  if [ "$BAD_ROUNDS" -ge 3 ]; then
+    say "stopping after three bad rounds: see $OUT/failed-*.log"
+    exit 1
+  fi
+
   sleep "$INTERVAL"
 done
 

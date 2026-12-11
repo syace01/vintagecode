@@ -100,6 +100,46 @@ describe("lease verifier", () => {
     expect(result.ok).toBe(true)
   })
 
+  test("rejects a version 2 lease", async () => {
+    const { token } = lease({ v: 2 as unknown as 1 })
+
+    expect(await verifyLease(token, PUBLIC_KEY, { now: NOW })).toEqual({ ok: false, reason: "malformed" })
+  })
+
+  test("rejects a payload that is base64 but not JSON", async () => {
+    const { token } = lease()
+    const signature = token.split(".")[1]
+    const payload = Buffer.from("not json").toString("base64url")
+
+    expect(await verifyLease(`${payload}.${signature}`, PUBLIC_KEY, { now: NOW })).toEqual({ ok: false, reason: "malformed" })
+  })
+
+  test("rejects a signature of the wrong length", async () => {
+    const { token } = lease()
+    const [payload, signature] = token.split(".")
+    const short = Buffer.from(signature!, "base64url").subarray(0, 16).toString("base64url")
+
+    expect(await verifyLease(`${payload}.${short}`, PUBLIC_KEY, { now: NOW })).toEqual({ ok: false, reason: "signature" })
+  })
+
+  test("rejects a string exp", async () => {
+    const { token } = lease({ exp: String(NOW + 3600) as unknown as number })
+
+    expect(await verifyLease(token, PUBLIC_KEY, { now: NOW })).toEqual({ ok: false, reason: "malformed" })
+  })
+
+  test("rejects an empty kid", async () => {
+    const { token } = lease({ kid: "" })
+
+    expect(await verifyLease(token, PUBLIC_KEY, { now: NOW })).toEqual({ ok: false, reason: "malformed" })
+  })
+
+  test("reports unsupported for a public key that is not base64", async () => {
+    const { token } = lease()
+
+    expect(await verifyLease(token, "not base64!!", { now: NOW })).toEqual({ ok: false, reason: "unsupported" })
+  })
+
   test("rejects a malformed lease without throwing", async () => {
     expect(await verifyLease("not-base64!!.alsonot", PUBLIC_KEY, { now: NOW })).toEqual({
       ok: false,
