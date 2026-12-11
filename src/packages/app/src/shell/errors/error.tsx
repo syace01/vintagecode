@@ -272,6 +272,14 @@ export const ErrorPage: Component<ErrorPageProps> = (props) => {
   const language = useLanguage()
   const formattedError = () => formatError(props.error, language.t)
   const status = () => errorStatus(props.error)
+  // The status line needs the number; the other keys are whole sentences.
+  const description = () => {
+    const key = errorDescriptionKey(props.error)
+
+    if (key === "error.page.description.status") return language.t(key, { status: status() ?? 0 })
+
+    return language.t(key)
+  }
   const [pageState, setPageState] = createSignal(INITIAL_ERROR_PAGE_STATE)
   let capture: typeof captureException | undefined
   // The crash record in flight, which Export Logs waits for instead of recording the crash twice.
@@ -410,11 +418,7 @@ export const ErrorPage: Component<ErrorPageProps> = (props) => {
           <h1 class="text-lg font-medium text-text-strong">
             {language.t(status() ? "error.page.title.status" : "error.page.title")}
           </h1>
-          <p class="text-sm text-text-weak">
-            {status()
-              ? language.t("error.page.description.status", { status: status()! })
-              : language.t(errorDescriptionKey(props.error))}
-          </p>
+          <p class="text-sm text-text-weak">{description()}</p>
         </div>
         <TextField
           value={formattedError()}

@@ -14,6 +14,20 @@ describe("error description", () => {
       expect(errorDescriptionKey(error)).toBe("error.page.description")
     },
   )
+
+  test("a provider 401 has its own sentence", () => {
+    expect(errorDescriptionKey({ name: "APIError", data: { statusCode: 401 } })).toBe(
+      "error.page.description.unauthorized",
+    )
+  })
+
+  test("a provider 429 has its own sentence, not the same one as a 401", () => {
+    expect(errorDescriptionKey({ status: 429 })).toBe("error.page.description.rateLimited")
+  })
+
+  test("another status keeps the plain status line", () => {
+    expect(errorDescriptionKey({ status: 502 })).toBe("error.page.description.status")
+  })
 })
 
 describe("error status", () => {

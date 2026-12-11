@@ -153,6 +153,10 @@ export const dict = {
     "Cloudflare WARP returned an error. Check that the WARP client is running, then try again.",
   "usageReset.failed.verify":
     "WARP registered again, but VintageCode couldn’t confirm a new IP address. Check your connection, then try again.",
+  "error.page.description.unauthorized":
+    "The model provider refused the API key. Check the provider's key in Settings > Providers, then restart VintageCode.",
+  "error.page.description.rateLimited":
+    "The model provider is busy: too many requests arrived at once. Wait a minute, then restart VintageCode.",
   "usageReset.failed.folder":
     "VintageCode cannot write to its data folder. Check the folder's permissions, then try again.",
   "usageReset.failed.busy":

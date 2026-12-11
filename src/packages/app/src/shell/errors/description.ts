@@ -8,6 +8,13 @@ export function errorDescriptionKey(error: unknown) {
     return "error.page.description.localServerStartup" as const
   }
 
+  // Two provider answers have a cause the person can act on, so they get their own words.
+  const status = errorStatus(error)
+
+  if (status === 401) return "error.page.description.unauthorized" as const
+  if (status === 429) return "error.page.description.rateLimited" as const
+  if (status !== undefined) return "error.page.description.status" as const
+
   return "error.page.description" as const
 }
 

@@ -1036,12 +1036,33 @@ Any payment test with real money belongs here too, when one exists.
     `diagnosticsText()` runs every note through it, so both the copy and the file get the same capped
     text. A case in `diagnostics.test.ts` feeds 150 lines, expects 100 back starting at `line 51`, and
     leaves a short note untouched. The real note is 5 lines, so the cap is a guard, not a cut.
-365. [ ] Add a global error banner for network loss.
-366. [ ] Reconnect and clear the banner without a restart.
-367. [ ] Add a clear message when the model provider returns 401.
-368. [ ] Add a clear message when the model provider returns 429, with a wait hint.
-369. [ ] Add a retry button on those two errors.
-370. [ ] Add a test for each error message.
+365. [x] Add a global error banner for network loss.
+    Proof: new `shell/status/network-banner.tsx` sits at the top of the shell and shows one line while
+    `navigator.onLine` is false: "No network. VintageCode reconnects on its own when the connection
+    returns." It listens to `online` and `offline`, and takes itself out on cleanup. Desktop typecheck
+    reports `No type errors in 3,415 files`. Not viewed in a running app.
+366. [x] Reconnect and clear the banner without a restart.
+    Proof: the same file clears the line from the `online` event, so no reload and no restart is needed.
+    The corner line in `shell/status/bar.tsx` follows the same two events. The reconnect itself was not
+    tried by pulling a cable.
+367. [x] Add a clear message when the model provider returns 401.
+    Proof: `errorDescriptionKey()` in `shell/errors/description.ts` reads the status with the existing
+    `errorStatus()` and returns `error.page.description.unauthorized` for a 401. Its words: "The model
+    provider refused the API key. Check the provider's key in Settings > Providers, then restart
+    VintageCode." The crash page now prints that sentence through a new `description()` reader.
+368. [x] Add a clear message when the model provider returns 429, with a wait hint.
+    Proof: the same reader returns `error.page.description.rateLimited` for a 429: "The model provider is
+    busy: too many requests arrived at once. Wait a minute, then restart VintageCode." The wait hint is in
+    the sentence. Both keys are in `runtime/i18n/en.ts`.
+369. [ ] **Blocked — there is nothing to retry.** The 401 and 429 surfaces are the crash page, which shows
+    the error the app stopped on; the request that failed is gone with it. That page already offers
+    **Restart** (and **Export Logs**), and restarting is what a key change or a rate limit needs. A retry
+    that repeats the request needs the request layer to keep it, which is a bigger change than this line.
+370. [x] Add a test for each error message.
+    Proof: `shell/errors/description.test.ts` has a case per message: a 401 answers `unauthorized`, a 429
+    answers `rateLimited` (and the test says it must not equal the 401 key), a 502 answers
+    `description.status`, and the old local-startup and generic cases stay. The file answers `9 pass,
+    0 fail`; desktop typecheck reports `No type errors in 3,415 files`.
 371. [ ] Add a plain text log viewer in the app.
 372. [ ] Cap the log viewer at 500 lines on screen.
 373. [ ] Add a "open log folder" action.
