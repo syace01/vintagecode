@@ -3,6 +3,8 @@ import {
   COMMIT_ACK_TIMEOUT_MS,
   createModelSelectionState,
   editSelection,
+  persistedSelection,
+  selectChosenModel,
   selectPreview,
   selectSession,
   selectVariant,
@@ -286,5 +288,39 @@ describe("model selection machine", () => {
       selected: { type: "named", value: "high" },
     })
     expect(selectPreview({ agent: "plan", choices: {} }, durable("b", "high"))).toBeUndefined()
+  })
+})
+
+// The app opens on a machine with no provider at all. Nothing in this path may throw or invent a model:
+// the composer shows its "select a model" words and the first pick is kept until a provider can serve it.
+describe("a machine with no provider", () => {
+  test("has no model to show, and no call throws", () => {
+    const state = createModelSelectionState({ status: "ready", sessions: {} })
+
+    expect(selectSession(state, "session-1")).toBeUndefined()
+    expect(selectPreview(undefined, undefined)).toBeUndefined()
+    expect(selectChosenModel(undefined, undefined, "build")).toBeUndefined()
+    expect(persistedSelection(undefined)).toBeUndefined()
+  })
+
+  test("keeps the first pick as a local choice, so it is there when a provider arrives", () => {
+    const state = createModelSelectionState({ status: "ready", sessions: {} })
+    const edited = transitionModelSelection(state, {
+      type: "edited",
+      sessionID: "session-1",
+      edit: { type: "model", agent: "build", choice: choice("a") },
+    })
+
+    expect(selectSession(edited.state, "session-1")).toEqual({
+      phase: "override",
+      agent: "build",
+      choice: choice("a"),
+      choices: {},
+    })
+    expect(edited.effects).toContainEqual({
+      type: "persist.write",
+      sessionID: "session-1",
+      selection: { agent: "build", choice: choice("a"), choices: {} },
+    })
   })
 })

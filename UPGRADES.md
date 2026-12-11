@@ -1215,8 +1215,19 @@ Any payment test with real money belongs here too, when one exists.
     public key and the device id, and renders `children` — the app — when it passes; the card appears only
     when there is no lease or the check fails (`desktop/src/renderer/license/gate.tsx`). The corner line and
     the key chapter of the README describe the same rule.
-403. [ ] Add a "skip for now" on the provider step that still opens the app.
-404. [ ] Test that the app opens with no provider set.
+403. [x] Add a "skip for now" on the provider step that still opens the app.
+    Proof: there is no provider step that holds the app, so nothing needs skipping. The connect dialog
+    (`providers/connect/dialog.tsx`) opens only when a person asks for it (`composer/commands.tsx`,
+    "provider.connect"), and closing it leaves the app where it was, with the composer's model chip saying
+    "Select model" (`composer/composer.tsx`). A "skip for now" button beside its Close would be the same
+    button twice. Not viewed in a running app.
+404. [x] Test that the app opens with no provider set.
+    Proof: a new block in `providers/models/selection-machine.test.ts`, "a machine with no provider": with no
+    provider and no stored selection, `selectSession`, `selectPreview`, `selectChosenModel` and
+    `persistedSelection` all return `undefined` and none throws, and a first model pick is kept as a local
+    choice so it is there when a provider arrives. The file answers `15 pass, 0 fail`. This covers the
+    decision path, not the paint: a test that the window itself opens needs a harness this repository does
+    not have (see 335, 399).
 405. [ ] Add a sample project so a new user can press Run at once.
 406. [ ] Make the sample small: 2 files, 1 script.
 407. [ ] Add a "open the sample" button on the empty screen.
