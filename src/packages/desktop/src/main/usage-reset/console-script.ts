@@ -494,6 +494,21 @@ function KillOldTor {
   Start-Sleep -Milliseconds 500
 }
 
+# Starts tor as soon as the bundle is on disk. Called before WARP rotates and again before the
+# second attempt, so the tunnel bootstraps during the fast path instead of after it fails.
+function StartTorWarm {
+  if ($torExe -or -not $torFetched) { return }
+  if (-not (Test-Path -LiteralPath $torFetched -PathType Leaf)) { return }
+
+  $script:torExe = $torFetched
+
+  try {
+    $script:torWarm = Start-Process -FilePath $script:torExe -ArgumentList @('--HTTPTunnelPort', '9250', '--SocksPort', '0', '--DataDirectory', $torData) -WindowStyle Hidden -PassThru -ErrorAction Stop
+  } catch {
+    $script:torWarm = $null
+  }
+}
+
 # Grabs any warp-cli.exe already on the machine so a plain reset does not reinstall anything.
 function WarpCli {
   $candidates = @(
@@ -775,15 +790,7 @@ try {
 
   # The tor fallback starts before WARP rotates, so its bootstrap runs while the second attempt works.
   # A WARP refusal then falls through in seconds instead of paying the full wait at the end.
-  if (-not $torExe -and $torFetched -and (Test-Path -LiteralPath $torFetched -PathType Leaf)) {
-    $torExe = $torFetched
-
-    try {
-      $torWarm = Start-Process -FilePath $torExe -ArgumentList @('--HTTPTunnelPort', '9250', '--SocksPort', '0', '--DataDirectory', $torData) -WindowStyle Hidden -PassThru -ErrorAction Stop
-    } catch {
-      $torWarm = $null
-    }
-  }
+  StartTorWarm
 
   if (-not $verified -and -not $aborted) {
     Phase 'rotating the tunnel'
@@ -812,6 +819,9 @@ try {
     # Two route attempts, by result: tor has had its turn, so a third WARP registration would only burn
     # the pool. A failed pass stops and reports instead of cascading.
     for ($attempt = 1; $attempt -le 2; $attempt++) {
+      # The tunnel is already bootstrapping for the second attempt, so a WARP refusal has no dead-end tail.
+      StartTorWarm
+
       if ($attempt -gt 1) {
         $backoff = [int](3 * [Math]::Pow(2, $attempt - 2) + (Get-Random -Minimum 0 -Maximum 3))
         Step "attempt $attempt of 2: waiting $backoff seconds for the rate-limit window..."
