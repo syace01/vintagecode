@@ -166,6 +166,28 @@ const checks: Array<[string, () => boolean]> = [
     const abort = script.indexOf("the login backup failed")
     return copy > 0 && abort > copy && script.includes("$aborted = $true")
   }],
+  ["76 a warm tunnel takes a new circuit over the control port", () =>
+    script.includes("$torControlPort = 9251") &&
+    script.includes("'--ControlPort', '9251'") &&
+    script.includes("'SIGNAL NEWNYM'") &&
+    script.includes("function TorControl")],
+  ["77 a tunnel from the last reset is reused, but not after two hours", () =>
+    script.includes("'usage-reset-tor.json'") &&
+    script.includes("$torMaxAgeSeconds = 7200") &&
+    script.includes("$warm = GetWarmTor") &&
+    script.includes("reusing the tor tunnel from the last reset")],
+  ["78 every tor start is one path that keeps the control port", () =>
+    (script.match(/--HTTPTunnelPort/g)?.length ?? 0) === 1 &&
+    (script.match(/--ControlPort/g)?.length ?? 0) === 1 &&
+    // Definition plus three call sites: the warm start, the top-level reuse and the fallback.
+    (script.match(/StartTorProcess/g)?.length ?? 0) === 4],
+  ["79 a repeated exit asks for another circuit inside the wait", () =>
+    script.includes("$renews = 0") && script.includes("$renews -lt 2") && script.includes("$renewAt = (Get-Date).AddSeconds(10)")],
+  ["80 a good tor route outlives the window, a failed one is released", () =>
+    script.includes("if ($success -and $viaTor) {") &&
+    script.includes("ClearTorState") &&
+    script.includes("Stopping the tunnel") === false &&
+    script.includes("foreach ($leftover in @($torProcess, $torWarm))")],
 ]
 
 let failed = 0

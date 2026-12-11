@@ -110,6 +110,8 @@ if ($automatic) {
 }
 
 $torProxy = 'http://127.0.0.1:9250'
+# Local only: the control port is how a warm tunnel takes a new exit without a new bootstrap.
+$torControlPort = 9251
 $torData = Join-Path $env:TEMP 'vintagecode-tor-data'
 $viaTor = $false
 $torProcess = $null
@@ -441,11 +443,9 @@ function FindTor {
   return $null
 }
 
-# Ends this app's engines, not every Bun process on the machine. An opencode image is ours by name; a bun
-# process is ours only when its command line points at this build. A blanket bun kill took unrelated
-# projects down with it and bought nothing: the relaunched app starts its own engine anyway.
-# An opencode image is ours by name. A bun process is ours only when its command line points at this
-# build. A name like vintagecode* also matches the installer or a second instance the user opened.
+# Ends this app's engines, not every Bun process on the machine. An opencode image is ours by name; a
+# bun process is ours only when its command line points at this build. A blanket bun kill took unrelated
+# projects down with it, and a name like vintagecode* matches the installer or a second instance.
 function GetEngineProcesses {
   $found = @()
 
@@ -511,19 +511,100 @@ function KillOldTor {
   Start-Sleep -Milliseconds 500
 }
 
+# A cold start pays the whole bootstrap. The control port turns a tunnel that is still running from the
+# last reset into a new exit in seconds, so a reset on a warm machine skips most of the wait.
+$torStatePath = Join-Path $stateDirectory 'usage-reset-tor.json'
+$torMaxAgeSeconds = 7200
+
+function TorControl([string]$command) {
+  $client = $null
+
+  try {
+    $client = New-Object System.Net.Sockets.TcpClient
+    $client.Connect('127.0.0.1', $torControlPort)
+    $stream = $client.GetStream()
+    $writer = [System.IO.StreamWriter]::new($stream)
+    $writer.AutoFlush = $true
+    $reader = [System.IO.StreamReader]::new($stream)
+    $writer.WriteLine('AUTHENTICATE ""')
+    $null = $reader.ReadLine()
+    $writer.WriteLine($command)
+    return ($reader.ReadLine() -eq '250 OK')
+  } catch {
+    return $false
+  } finally {
+    if ($client) { try { $client.Close() } catch {} }
+  }
+}
+
+# Remembers the tunnel that is running, so the next reset renews it instead of bootstrapping again.
+function SaveTorState($process) {
+  try {
+    $state = @{
+      pid = [int]$process.Id
+      at = [int64]((Get-Date).ToUniversalTime() - [datetime]'1970-01-01T00:00:00Z').TotalSeconds
+    }
+    [IO.File]::WriteAllText($torStatePath, ($state | ConvertTo-Json -Compress))
+  } catch {}
+}
+
+function ClearTorState {
+  Remove-Item -LiteralPath $torStatePath -Force -ErrorAction SilentlyContinue
+}
+
+function GetWarmTor {
+  try {
+    if (-not (Test-Path -LiteralPath $torStatePath -PathType Leaf)) { return $null }
+
+    $state = Get-Content -LiteralPath $torStatePath -Raw | ConvertFrom-Json
+    $age = [int64]((Get-Date).ToUniversalTime() - [datetime]'1970-01-01T00:00:00Z').TotalSeconds - [int64]$state.at
+
+    # Two hours: old circuits are the ones most likely to be counted against, and a stale pid is useless.
+    if ($age -lt 0 -or $age -gt $torMaxAgeSeconds) { ClearTorState; return $null }
+
+    $process = Get-Process -Id ([int]$state.pid) -ErrorAction SilentlyContinue
+
+    if (-not $process -or $process.HasExited) { ClearTorState; return $null }
+
+    return $process
+  } catch {
+    return $null
+  }
+}
+
+# One start path for every tor launch, so none of them forgets the control port.
+function StartTorProcess {
+  $arguments = @('--HTTPTunnelPort', '9250', '--ControlPort', '9251', '--CookieAuthentication', '0', '--SocksPort', '0', '--DataDirectory', $torData)
+
+  try {
+    $process = Start-Process -FilePath $torExe -ArgumentList $arguments -WindowStyle Hidden -PassThru -ErrorAction Stop
+    SaveTorState $process
+    return $process
+  } catch {
+    return $null
+  }
+}
+
 # Starts tor as soon as the bundle is on disk. Called before WARP rotates and again before the
 # second attempt, so the tunnel bootstraps during the fast path instead of after it fails.
 function StartTorWarm {
-  if ($torExe -or -not $torFetched) { return }
-  if (-not (Test-Path -LiteralPath $torFetched -PathType Leaf)) { return }
+  if ($torWarm) { return }
 
-  $script:torExe = $torFetched
-
-  try {
-    $script:torWarm = Start-Process -FilePath $script:torExe -ArgumentList @('--HTTPTunnelPort', '9250', '--SocksPort', '0', '--DataDirectory', $torData) -WindowStyle Hidden -PassThru -ErrorAction Stop
-  } catch {
-    $script:torWarm = $null
+  if (-not $torExe) {
+    if (-not $torFetched -or -not (Test-Path -LiteralPath $torFetched -PathType Leaf)) { return }
+    $script:torExe = $torFetched
   }
+
+  $warm = GetWarmTor
+
+  if ($warm) {
+    $script:torWarm = $warm
+    Ok 'reusing the tor tunnel from the last reset.'
+    return
+  }
+
+  KillOldTor
+  $script:torWarm = StartTorProcess
 }
 
 # Grabs any warp-cli.exe already on the machine so a plain reset does not reinstall anything.
@@ -734,12 +815,14 @@ Set-Content -Path (Join-Path $env:TEMP 'vintagecode-tor-bundle.done') -Value '' 
 }
 
 if ($torExe) {
-  KillOldTor
+  $warm = GetWarmTor
 
-  try {
-    $torWarm = Start-Process -FilePath $torExe -ArgumentList @('--HTTPTunnelPort', '9250', '--SocksPort', '0', '--DataDirectory', $torData) -WindowStyle Hidden -PassThru -ErrorAction Stop
-  } catch {
-    $torWarm = $null
+  if ($warm) {
+    $torWarm = $warm
+    Ok 'reusing the tor tunnel from the last reset.'
+  } else {
+    KillOldTor
+    $torWarm = StartTorProcess
   }
 }
 
@@ -1063,16 +1146,16 @@ if (-not $warpDone -and -not $aborted) {
     }
 
     if ($warmAlive) {
-      Step 'tor was pre-warmed at the start, so the tunnel is already up.'
+      # A warm tunnel needs a new circuit, not a new bootstrap.
+      if (TorControl 'SIGNAL NEWNYM') {
+        Step 'tor was warm, so a new circuit was requested.'
+      } else {
+        Step 'tor was pre-warmed at the start, so the tunnel is already up.'
+      }
     } else {
       KillOldTor
-
-      try {
-        $torProcess = Start-Process -FilePath $torExe -ArgumentList @('--HTTPTunnelPort', '9250', '--SocksPort', '0', '--DataDirectory', $torData) -WindowStyle Hidden -PassThru -ErrorAction Stop
-        Start-Sleep -Seconds 2
-      } catch {
-        $torProcess = $null
-      }
+      $torProcess = StartTorProcess
+      Start-Sleep -Seconds 2
     }
 
     if ($torProcess) {
@@ -1082,6 +1165,10 @@ if (-not $warpDone -and -not $aborted) {
       $after = $null
       $gone = $false
       $torDeadline = (Get-Date).AddSeconds(60)
+      # A repeated exit is not a reset. Ask for another circuit twice inside the wait instead of just
+      # polling the same one for a minute.
+      $renews = 0
+      $renewAt = (Get-Date).AddSeconds(6)
 
       while ((Get-Date) -lt $torDeadline) {
         $gone = $false
@@ -1093,6 +1180,13 @@ if (-not $warpDone -and -not $aborted) {
           $ip = TraceTor
           if ($ip -and $ip -ne $before) { $after = $ip; break }
         } catch {}
+
+        if ($renews -lt 2 -and (Get-Date) -gt $renewAt) {
+          if (TorControl 'SIGNAL NEWNYM') {
+            $renews = $renews + 1
+            $renewAt = (Get-Date).AddSeconds(10)
+          }
+        }
 
         WaitDot
         Start-Sleep -Milliseconds 1000
@@ -1164,6 +1258,19 @@ if (-not $warpDone -and -not $aborted) {
       }
     }
   }
+}
+
+# A good tor route must outlive this window, because the relaunched app runs on it. Any other result
+# releases the tunnel: an unused tor is just a process the next reset would have to kill anyway.
+if ($success -and $viaTor) {
+  if ($torProcess) { SaveTorState $torProcess }
+  elseif ($torWarm) { SaveTorState $torWarm }
+} else {
+  foreach ($leftover in @($torProcess, $torWarm)) {
+    if ($leftover) { try { Stop-Process -Id $leftover.Id -Force -ErrorAction SilentlyContinue } catch {} }
+  }
+
+  ClearTorState
 }
 
 # A proven address leaves the bad list: keeping it there with an old timestamp would make it expire
