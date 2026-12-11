@@ -670,9 +670,24 @@ Any payment test with real money belongs here too, when one exists.
     Proof: check 310 pins the order: the `stopping the background engine` step, then the abort that
     fires when the engine is not gone, then `Phase 'rotating the tunnel'`. The step must come before
     the route change. `bun scripts/check-reset.ts`: `44/44 checks pass`.
-311. [ ] Show progress: "stopping", "clearing", "relaunching".
-312. [ ] Refuse a reset while a task writes files, and say why.
-313. [ ] Add a keyboard shortcut for reset, with a confirm.
+311. [ ] **Blocked — the window that would show it is closed by the reset.** The console's first work is
+    `Step 'closing VintageCode...'`, which waits for the app to exit before any route work starts
+    (`console-script.ts`, Phase `shutting the old session down`). The progress file it writes is read
+    only on the boot after a run that died (`state.ts` `takeReport`), which the interrupted line already
+    shows. Live stages need the app to stay open during a reset, and that is a different flow, not a
+    readout.
+312. [ ] **Blocked — it fights the automatic reset.** A reset is meant to run while a prompt is open:
+    `resetUsage` waits for the engine to stop and the auto path fires mid-prompt by design (the comment
+    in `button.tsx` on `onUsageResetStarted`; `index.ts` emits it before the app quits). The app also
+    keeps no "a task is writing files" flag, so the refusal would rest on a state nothing tracks.
+313. [x] Add a keyboard shortcut for reset, with a confirm.
+    Proof: `resetShortcut()` in `machine.ts` accepts Ctrl+Alt+R (Command+Alt+R on a Mac) and nothing
+    else — a plain letter, a missing modifier and an extra Shift all decline — and `button.tsx` listens
+    for it on `document` while it is mounted, then calls `request()`, which opens the confirmation and
+    runs nothing. The chord is named in the button's tooltip (`Ctrl+Alt+R`, `⌘⌥R` on macOS). It is a
+    local listener, not a palette command, so Settings > Shortcuts does not list it yet. Proof: 5 new
+    cases in `machine.test.ts`, 14 tests pass in the file, desktop typecheck reports `No type errors in
+    3,400 files`. The key was not pressed in a running app.
 314. [ ] Put the reset behind the help menu, not the main bar.
 315. [ ] Measure the reset time and log it.
 316. [ ] Cap the reset time at 5 seconds, then relaunch anyway.

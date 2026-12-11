@@ -140,6 +140,17 @@ export function lastReset() {
   }
 }
 
+/** Ctrl+Alt+R, or Command+Alt+R on a Mac. The key only opens the confirmation, never a reset. */
+export function resetShortcut(event: {
+  key: string
+  ctrlKey: boolean
+  metaKey: boolean
+  altKey: boolean
+  shiftKey: boolean
+}) {
+  return (event.ctrlKey || event.metaKey) && event.altKey && !event.shiftKey && event.key.toLowerCase() === "r"
+}
+
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 
 /** The local clock time of the last reset, with the day only when it was not today. */

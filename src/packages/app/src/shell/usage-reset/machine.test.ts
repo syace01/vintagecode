@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test"
 import {
   IDLE_USAGE_RESET,
   lastReset,
+  resetShortcut,
   resetTimeText,
   saveLastReset,
   transitionUsageReset,
@@ -127,6 +128,19 @@ describe("usage reset", () => {
 
     const failed = transitionUsageReset(armed, { type: "reset.failed", reason: "busy" })
     expect(failed).toEqual({ status: "failed", reason: "busy" })
+  })
+
+  test("the reset shortcut is the bare chord, nothing more", () => {
+    const key = { key: "r", ctrlKey: true, metaKey: false, altKey: true, shiftKey: false }
+    expect(resetShortcut(key)).toBe(true)
+    expect(resetShortcut({ ...key, key: "R" })).toBe(true)
+    expect(resetShortcut({ ...key, ctrlKey: false, metaKey: true })).toBe(true)
+
+    // A plain key, a missing modifier and an extra shift all decline, so typing a letter never resets.
+    expect(resetShortcut({ ...key, ctrlKey: false, metaKey: false })).toBe(false)
+    expect(resetShortcut({ ...key, altKey: false })).toBe(false)
+    expect(resetShortcut({ ...key, shiftKey: true })).toBe(false)
+    expect(resetShortcut({ ...key, key: "t" })).toBe(false)
   })
 
   test("the last reset time is the clock time today, with the day before that", () => {

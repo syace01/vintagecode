@@ -11,6 +11,7 @@ import {
   isUsageResetConfirmOpen,
   isUsageResetDialogOpen,
   lastReset,
+  resetShortcut,
   resetTimeText,
   saveLastReset,
   transitionUsageReset,
@@ -37,6 +38,21 @@ export function UsageResetButton() {
     saveLastReset(at)
     setLast(at)
   }
+
+  // The shortcut only opens the confirmation, so a stray key press costs one dialog close and never a
+  // reset. It is not in the command palette yet, so Settings > Shortcuts does not list it.
+  onMount(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (!resetShortcut(event)) return
+      if (isUsageResetBusy(machine())) return
+
+      event.preventDefault()
+      request()
+    }
+
+    document.addEventListener("keydown", onKey)
+    onCleanup(() => document.removeEventListener("keydown", onKey))
+  })
 
   // The console runs while the app is closed, so its outcome waits on disk. This mount is the boot
   // that follows: read the report once, before anything else can claim the dialog.
@@ -171,6 +187,8 @@ export function UsageResetButton() {
     )
   })
 
+  const shortcutHint = () => (platform.os === "macos" ? "\u2318\u2325R" : "Ctrl+Alt+R")
+
   const lastText = () => {
     const at = last()
 
@@ -208,7 +226,7 @@ export function UsageResetButton() {
         type="button"
         data-component="usage-reset"
         aria-label={language.t("usageReset.tooltip")}
-        title={[language.t("usageReset.tooltip"), lastText()].filter(Boolean).join(" · ")}
+        title={[language.t("usageReset.tooltip"), shortcutHint(), lastText()].filter(Boolean).join(" · ")}
         disabled={isUsageResetBusy(machine())}
         onClick={request}
         class={`${PILL} hover:bg-v2-background-bg-layer-02 hover:text-v2-text-text-muted focus-visible:bg-v2-background-bg-layer-02 focus-visible:outline-none disabled:pointer-events-none`}
