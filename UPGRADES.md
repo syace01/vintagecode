@@ -283,11 +283,17 @@ Any payment test with real money belongs here too, when one exists.
     beside the gate would be a copy the translator never sees, since `language.t()` reads only the
     dictionary. What was missing was a guard, so `strings.test.ts` now reads `gate.tsx` and `en.ts`
     as text: it fails when a key the gate asks for is not in the dictionary, when a key is not a
-    `license.` key, or when a sentence is passed straight to `setError`/`setNotice`. It finds 58
-    distinct keys in the gate, and the full license suite is 65 tests, 0 fail. Proven to bite:
-    renaming `license.blocked` to `license.blockedX` in `en.ts` makes the case fail with
-    `["license.blocked"]` (exit 1), and the file was restored after. Desktop typecheck reports `No
-    type errors in 3,412 files`. No gate screen was viewed, as before.
+    `license.` key, or when a sentence is passed straight to `setError`/`setNotice`.
+    A review of that guard found two ways it could go quiet: it read only `gate.tsx`, so a second
+    component in the folder would be unchecked, and it matched double-quoted keys only, so a
+    hand-edited single-quoted key was invisible to it. It now reads every non-test file in
+    `license/`, accepts either quote, and fails loudly when the folder read comes back without
+    `gate.tsx` or the dictionary reader finds fewer than 100 keys. Proven to bite four ways, each
+    applied and reverted: renaming `license.blocked` in `en.ts` fails with `["license.blocked"]`;
+    a raw sentence in `setNotice` fails; a single-quoted `license.nonexistent` fails; and a
+    single-quoted copy of a real key stays green, so the reader raises no false alarm. 66 license
+    tests pass, 0 fail, and desktop typecheck reports `No type errors in 3,414 files`. No gate
+    screen was viewed, as before.
 39. [x] Add a test that the gate rejects a lease signed for another device.
    Proof: `verify.test.ts` "rejects a lease minted for another device" and "checks the full device id,
    not a shortened form" both return `{ok:false, reason:"device"}`. 20 tests pass.
