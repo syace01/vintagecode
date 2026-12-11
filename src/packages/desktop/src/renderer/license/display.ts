@@ -26,11 +26,19 @@ export function remaining(exp: number, now = Date.now()): Remaining {
 // A key is read off a screen and typed by hand. Accept lower case, spaces and
 // the dash shapes that a phone or a PDF can produce, and give back the form the
 // key server stores: upper case, single dashes.
+//
+// The four payload groups are also accepted on their own: people copy the part
+// that looks like the secret and skip the prefix, and a key that is one prefix
+// short of correct is the least useful error message there is.
 export function normalizeKey(raw: string): string {
-  return raw
+  const flat = raw
     .trim()
     .toUpperCase()
     .replace(/[\s\u2010-\u2015\u2212]+/g, "-")
     .replace(/-+/g, "-")
     .replace(/^-|-$/g, "")
+
+  if (/^[A-Z2-9]{5}(-[A-Z2-9]{5}){3}$/.test(flat)) return `VC-${flat}`
+
+  return flat
 }

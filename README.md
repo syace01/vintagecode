@@ -11,9 +11,9 @@ the client, not a seat on someone else's rate limit.
 
 ## Download
 
-Grab the latest installer from the site (`/#download`) or from
-[Releases](https://github.com/syace01/vintagecode/releases/latest). Windows 10/11 x64;
-macOS and Linux builds follow the same release.
+Grab the latest installer from
+[Releases](https://github.com/syace01/vintagecode/releases/latest). Windows 10/11 x64; macOS and
+Linux builds are not published yet.
 
 The publisher is not code-signed yet, so SmartScreen may warn on first run. Verify the SHA-256
 shown on the download page before installing.
@@ -35,7 +35,8 @@ is refused), verifies free usage on the new address, and reopens the app there.
 the shortcut keeps it. A route that no longer answers is dropped and the app restarts direct.
 - The next start shows the result once: the new address, or that free usage was not restored.
 - Two resets cannot run at once; the second asks you to wait.
-- Every run appends to `usage-reset.log` in the same folder.
+- Each run truncates and rewrites `usage-reset.log` in the app's userData folder, so it holds the
+  latest reset only.
 
 ## License service
 
@@ -51,6 +52,7 @@ Requires Bun and Node 20+.
 ```powershell
 bun install
 cd src/packages/desktop
+$env:OPENCODE_CHANNEL = "prod"      # without this the app is built with the dev identity
 bun run script/sync-workspace.ts   # refresh hoisted workspace copies
 bunx electron-vite build
 bunx electron-builder --win nsis --x64 --publish never --config electron-builder.config.ts

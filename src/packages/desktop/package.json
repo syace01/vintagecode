@@ -1,7 +1,7 @@
 {
     "name":  "@opencode/desktop",
     "private":  true,
-    "version":  "2.2.7",
+    "version":  "2.3.0",
     "description":  "VintageCode desktop - free, uncensored coding agent",
     "type":  "module",
     "license":  "MIT",

@@ -73,4 +73,16 @@ describe("normalizeKey", () => {
   test("an empty string stays empty", () => {
     expect(normalizeKey("   ")).toBe("")
   })
+
+  test("adds the prefix when only the four payload groups were copied", () => {
+    expect(normalizeKey("e4wey-sppj9-s9tza-t5z5j")).toBe("VC-E4WEY-SPPJ9-S9TZA-T5Z5J")
+    expect(normalizeKey("E4WEY SPPJ9 S9TZA T5Z5J")).toBe("VC-E4WEY-SPPJ9-S9TZA-T5Z5J")
+  })
+
+  test("does not prefix something that is already the wrong shape", () => {
+    // A partial paste must reach the server and come back "not recognised", not become a
+    // valid-looking key the server has never issued.
+    expect(normalizeKey("E4WEY-SPPJ9")).toBe("E4WEY-SPPJ9")
+    expect(normalizeKey("VC-E4WEY-SPPJ9")).toBe("VC-E4WEY-SPPJ9")
+  })
 })

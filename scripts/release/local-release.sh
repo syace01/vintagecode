@@ -69,13 +69,19 @@ fi
 
 # ---------------------------------------------------------------- 1. the token
 step "1. GitHub token"
-TOKEN="$(printf 'protocol=https\nhost=github.com\n\n' | git credential fill 2>/dev/null | sed -n 's/^password=//p')"
-if [ -n "$TOKEN" ]; then
-  say "  token found for $OWNER (not printed)"
-elif [ "$DRY" = 1 ]; then
-  say "  no token found; a real run would stop here"
+TOKEN=""
+if [ "$DRY" = 1 ]; then
+  # Not looked up at all. `git credential fill` reaches for the configured helper, and on Windows
+  # that helper opens a prompt: a dry run from a script hung here forever with no output.
+  say "  skipped in a dry run; a real run reads it from git credential"
 else
-  die "no GitHub token in git credential; run: git credential fill"
+  # GIT_TERMINAL_PROMPT=0 turns a missing credential into an error instead of a blocking prompt.
+  TOKEN="$(GIT_TERMINAL_PROMPT=0 printf 'protocol=https\nhost=github.com\n\n' | GIT_TERMINAL_PROMPT=0 git credential fill 2>/dev/null | sed -n 's/^password=//p')"
+  if [ -n "$TOKEN" ]; then
+    say "  token found for $OWNER (not printed)"
+  else
+    die "no GitHub token in git credential; run: git credential fill"
+  fi
 fi
 
 # ------------------------------------------------------------------ 2. the build
@@ -83,11 +89,14 @@ step "2. Build the Windows installer $VERSION"
 if [ "$SKIP_BUILD" = 1 ]; then
   say "  skipped by --skip-build"
 elif [ "$DRY" = 1 ]; then
-  say "  would run: cd $DESKTOP && OPENCODE_VERSION=$VERSION bun run build"
+  say "  would run: cd $DESKTOP && OPENCODE_CHANNEL=prod OPENCODE_VERSION=$VERSION bun run build"
   say "  would run: OPENCODE_CHANNEL=prod OPENCODE_VERSION=$VERSION bunx electron-builder \\"
   say "             --win --x64 --publish never --config electron-builder.config.ts"
 else
-  ( cd "$DESKTOP" && OPENCODE_VERSION="$VERSION" bun run build ) || die "renderer build failed"
+  # OPENCODE_CHANNEL is what names the app, its icons, its appId and its userData folder. Without
+  # it the build falls back to the dev identity while the installer stays prod, so the packaged
+  # app gets ai.vintagecode.desktop.dev and a userData folder the installer never installs into.
+  ( cd "$DESKTOP" && OPENCODE_CHANNEL=prod OPENCODE_VERSION="$VERSION" bun run build ) || die "renderer build failed"
   (
     cd "$DESKTOP" &&
       OPENCODE_CHANNEL=prod OPENCODE_VERSION="$VERSION" \

@@ -15,7 +15,7 @@ import { consumeToken, overrideDestination } from "./workink"
 type Statement = {
   bind(...values: unknown[]): Statement
   first<Value>(): Promise<Value | null>
-  run(): Promise<unknown>
+  run(): Promise<{ meta?: { changes?: number } } | unknown>
   all<Value>(): Promise<{ results: Value[] }>
 }
 
@@ -36,6 +36,7 @@ type Env = {
   KEY_DEVICE_LIMIT: string
   KEY_DAYS: string
   TIERS?: string
+  DRY_TOKEN?: string
 }
 
 type Gate = { uid: string; checkpoints: number; updated_at: number }
@@ -44,7 +45,7 @@ type KeyRow = { key: string; uid: string; hours: number; created_at: number; exp
 
 const cors = {
   "access-control-allow-origin": "*",
-  "access-control-allow-headers": "content-type",
+  "access-control-allow-headers": "content-type, x-dry-token",
   "access-control-allow-methods": "GET,POST,OPTIONS",
 }
 
@@ -103,7 +104,7 @@ export default {
       if (url.pathname === "/v1/status") return await status(url, env)
 
       const keyPath = url.pathname.match(keyLookupPath)
-      if (keyPath) return await lookup(keyPath[1]!, env)
+      if (keyPath) return await lookup(keyPath[1]!, request, env)
 
       if (url.pathname === "/v1/gate/workink/start") return await start(url, env)
 
@@ -143,14 +144,26 @@ async function health(env: Env) {
       version: env.CF_VERSION_METADATA?.id ?? env.VERSION ?? "dev",
       uptime: startedAt ? Math.max(0, Math.floor((Date.now() - startedAt) / 1000)) : 0,
       db,
+      // Which token check the gate will use. `verify` needs a live API key and can identify the
+      // link; `isValid` is the keyless path. A deploy that lost its key shows up here instead of
+      // being discovered by the first customer who cannot get in.
+      gate: env.WORKINK_API_KEY ? "verify" : "isValid",
+      // The return path Work.ink sends a finished visitor to. It is this worker's own public address,
+      // not a secret, and a wrong one here completes the gate and then lands on nothing - which is
+      // invisible from the outside. Empty means it was never set and the gate cannot complete at all.
+      base: trimSlash(env.PUBLIC_BASE_URL ?? ""),
     },
     db === "up" ? 200 : 503,
   )
 }
 
 // `/v1/key/<key>` is the support lookup: is this key live, when does it end, and where is it on the
-// ladder. It never returns the device ids, so a key holder learns nothing about other machines.
-async function lookup(raw: string, env: Env) {
+// ladder. It never returns the device ids, so a key holder learns nothing about other machines. It
+// shares the limiter with `/v1/activate` because it is the other route that answers a yes or no
+// about something the caller supplied, and a support desk never needs more than twenty a window.
+async function lookup(raw: string, request: Request, env: Env) {
+  if (await overLimit(env, `lookup:${clientIP(request)}`)) return tooMany()
+
   const key = raw.trim().toUpperCase()
   const row = await env.DB.prepare("SELECT key, uid, hours, created_at, expires_at FROM keys WHERE key = ?")
     .bind(key)
@@ -158,9 +171,7 @@ async function lookup(raw: string, env: Env) {
 
   if (!row) return json({ found: false, error: "invalid_key" }, 404)
 
-  const gate = await env.DB.prepare("SELECT uid, checkpoints, updated_at FROM gates WHERE uid = ?")
-    .bind(row.uid)
-    .first<Gate>()
+  const { effective, tiers } = await ladderState(row.uid, env)
 
   return json({
     found: true,
@@ -169,7 +180,7 @@ async function lookup(raw: string, env: Env) {
     created_at: row.created_at,
     ends_at: row.expires_at,
     ends: new Date(row.expires_at).toISOString(),
-    ladder: ladder(gate?.checkpoints ?? 1, parseTiers(env.TIERS)),
+    ladder: ladder(effective, tiers),
   })
 }
 
@@ -179,7 +190,15 @@ async function start(url: URL, env: Env) {
   if (!uid) return json({ error: "bad_request" }, 400)
   if (!env.WORKINK_LINK) return json({ error: "gate_unconfigured" }, 500)
 
-  const destination = `${trimSlash(env.PUBLIC_BASE_URL)}/v1/gate/workink/callback?uid=${encodeURIComponent(uid)}&token={TOKEN}`
+  // `trimSlash` on an unset var throws, and even defaulted to "" the destination becomes
+  // `/v1/gate/workink/callback`, which Work.ink resolves against its own host — the visitor finishes
+  // the gate and is returned to work.ink. A missing return path is a deploy fault, not a visitor
+  // fault, so it answers as one and says which value is missing.
+  const base = trimSlash(env.PUBLIC_BASE_URL ?? "")
+
+  if (!base) return json({ error: "gate_unconfigured", detail: "PUBLIC_BASE_URL" }, 500)
+
+  const destination = `${base}/v1/gate/workink/callback?uid=${encodeURIComponent(uid)}&token={TOKEN}`
   const sr = await overrideDestination(env.WORKINK_API_BASE, destination)
 
   return Response.redirect(`${env.WORKINK_LINK}${env.WORKINK_LINK.includes("?") ? "&" : "?"}sr=${sr}`, 302)
@@ -191,33 +210,38 @@ async function callback(url: URL, env: Env) {
 
   if (!uid || !token) return page("That link is incomplete", "Open the key screen in VintageCode and try again.", 400)
 
-  let info: Awaited<ReturnType<typeof consumeToken>>
+  const gate = await consumeToken(env.WORKINK_API_BASE, token, env.WORKINK_API_KEY)
 
-  try {
-    info = await consumeToken(env.WORKINK_API_BASE, token, env.WORKINK_API_KEY)
-  } catch (error) {
-    console.error("work.ink rejected the server key", { error: String(error) })
-    return page("Gate check failed", "The key service is not configured. Try again later.", 500)
+  if (!gate.ok) {
+    if (gate.reason === "unavailable") {
+      console.error("work.ink did not answer the token check")
+      return page("Gate check failed", "The key service did not answer. Try again in a minute.", 503)
+    }
+
+    return page("That gate did not verify", "The link expired or was already used. Try again.", 400)
   }
 
-  if (!info) return page("That gate did not verify", "The link expired or was already used. Try again.", 400)
+  if (gate.degraded) console.warn("minted a key on the public token check; rotate WORKINK_API_KEY")
 
-  if (env.WORKINK_LINK_ID && String(info.linkId ?? "") !== env.WORKINK_LINK_ID) {
+  const info = gate.info
+
+  // `isValid` answers with a bare boolean and no `info`, so `linkId` is only asserted when Work.ink
+  // actually returned one. The check guards the paid `verify` path; refusing every token because the
+  // public fallback cannot identify the link would turn a stale key into a dead gate.
+  if (env.WORKINK_LINK_ID && info.linkId !== undefined && String(info.linkId) !== env.WORKINK_LINK_ID) {
     return page("That gate belongs to another link", "Use the button in VintageCode.", 400)
   }
 
   const now = Date.now()
-  const current = await env.DB.prepare("SELECT uid, checkpoints, updated_at FROM gates WHERE uid = ?")
-    .bind(uid)
-    .first<Gate>()
-  const last = await env.DB.prepare("SELECT expires_at FROM keys WHERE uid = ? ORDER BY created_at DESC LIMIT 1")
-    .bind(uid)
-    .first<{ expires_at: number }>()
-  const tiers = parseTiers(env.TIERS)
-  const step = nextStep(current?.checkpoints ?? 0, last !== null && last.expires_at <= now, tiers)
+  const { effective, tiers } = await ladderState(uid, env, now)
+  const step = nextStep(effective, false, tiers)
   const hours = tiers[step - 1] ?? TIERS[0]
   const key = newKey()
-  const expires = now + Number(env.KEY_DAYS || 365) * 86_400_000
+
+  // A mistyped KEY_DAYS must not mint a key that never ends. Number("abc") is NaN, NaN lands in D1 as
+  // NULL, and `NULL <= now` is NULL - falsy - so the expiry test would pass forever.
+  const days = Number(env.KEY_DAYS)
+  const expires = now + (Number.isFinite(days) && days > 0 && days <= 3650 ? days : 365) * 86_400_000
 
   await env.DB.prepare(
     "INSERT INTO gates (uid, checkpoints, updated_at) VALUES (?, ?, ?) ON CONFLICT(uid) DO UPDATE SET checkpoints = excluded.checkpoints, updated_at = excluded.updated_at",
@@ -248,11 +272,9 @@ async function status(url: URL, env: Env) {
 
   if (!uid) return json({ error: "bad_request" }, 400)
 
-  const gate = await env.DB.prepare("SELECT uid, checkpoints, updated_at FROM gates WHERE uid = ?")
-    .bind(uid)
-    .first<Gate>()
+  const { effective, tiers } = await ladderState(uid, env)
 
-  return json(ladder(gate?.checkpoints ?? 0, parseTiers(env.TIERS)))
+  return json(ladder(effective, tiers))
 }
 
 async function claim(url: URL, env: Env) {
@@ -260,31 +282,39 @@ async function claim(url: URL, env: Env) {
 
   if (!uid) return json({ error: "bad_request" }, 400)
 
-  const gate = await env.DB.prepare("SELECT uid, checkpoints, updated_at FROM gates WHERE uid = ?")
-    .bind(uid)
-    .first<Gate>()
+  const { effective, tiers } = await ladderState(uid, env)
   const pending = await env.DB.prepare("SELECT uid, key, hours, created_at FROM pending WHERE uid = ?")
     .bind(uid)
     .first<Pending>()
 
-  const tiers = parseTiers(env.TIERS)
+  if (!pending) return json(ladder(effective, tiers), 202)
 
-  if (!pending) return json(ladder(gate?.checkpoints ?? 0, tiers), 202)
-
-  return json({ ready: true, key: pending.key, ...ladder(gate?.checkpoints ?? 1, tiers) })
+  return json({ ready: true, key: pending.key, ...ladder(effective, tiers) })
 }
 
 async function activate(request: Request, url: URL, env: Env) {
-  const body = (await request.json().catch(() => undefined)) as { key?: string; hwid?: string } | undefined
-  const key = body?.key?.trim()
-  const hwid = body?.hwid?.trim()
+  const body = (await request.json().catch(() => undefined)) as { key?: unknown; hwid?: unknown } | undefined
 
-  if (!key || !hwid) return json({ error: "bad_request" }, 400)
-  if (hwid.length > 128) return json({ error: "bad_request" }, 400)
+  // Types, not just presence. `123.trim()` throws, and a throw here becomes a 500 on a route anybody
+  // can call with any body; a malformed request has to answer 400. The upper-case fold matches what
+  // `/v1/key/<key>` already does, so a key pasted in lower case activates instead of 404ing.
+  if (typeof body?.key !== "string" || typeof body?.hwid !== "string") return json({ error: "bad_request" }, 400)
+
+  const key = body.key.trim().toUpperCase()
+  const hwid = body.hwid.trim()
+
+  if (!key || key.length > 64 || !hwid || hwid.length > 128) return json({ error: "bad_request" }, 400)
 
   // `?dry=1` signs a one-minute lease for a test device and touches no row: a deploy can be checked
-  // without spending a seat or a real key.
+  // without spending a seat or a real key. It is a signing oracle, so it stays closed unless the
+  // deploy carries DRY_TOKEN; without that secret the route answers as if it does not exist.
+  // The token is read from the header only. A query token lands in `wrangler tail`, the Workers log
+  // and any proxy access log, which is a copy of a signing secret in a place nobody audits.
   if (url.searchParams.get("dry") === "1") {
+    const token = request.headers.get("x-dry-token") ?? ""
+
+    if (!env.DRY_TOKEN || token !== env.DRY_TOKEN) return json({ error: "not_found" }, 404)
+
     const now = Math.floor(Date.now() / 1000)
     const lease = await signLease(env.LICENSE_PRIVATE_KEY, {
       v: 1,
@@ -299,6 +329,11 @@ async function activate(request: Request, url: URL, env: Env) {
     return json({ lease, dry: true })
   }
 
+  // Every other route reads. This one takes a key and answers whether it exists, which makes it the
+  // only place worth guessing at. The limit is per address and generous enough that a person
+  // reinstalling on a new machine never meets it.
+  if (await overLimit(env, `activate:${clientIP(request)}`)) return tooMany()
+
   const row = await env.DB.prepare("SELECT key, uid, hours, created_at, expires_at FROM keys WHERE key = ?")
     .bind(key)
     .first<KeyRow>()
@@ -312,12 +347,22 @@ async function activate(request: Request, url: URL, env: Env) {
   const devices = await env.DB.prepare("SELECT hwid FROM devices WHERE key = ?").bind(key).all<{ hwid: string }>()
   const known = devices.results.some((device) => device.hwid === hwid)
 
-  if (!known && devices.results.length >= Number(env.KEY_DEVICE_LIMIT || 3)) return json({ error: "no_seats" }, 403)
-
   if (!known) {
-    await env.DB.prepare("INSERT OR IGNORE INTO devices (key, hwid, first_seen) VALUES (?, ?, ?)")
-      .bind(key, hwid, now)
+    // One statement decides the seat: the count and the insert cannot interleave with another
+    // activation for the same key, so the limit holds under a race instead of being read first.
+    const limit = Number(env.KEY_DEVICE_LIMIT || 3)
+    const claimed = await env.DB.prepare(
+      "INSERT OR IGNORE INTO devices (key, hwid, first_seen) SELECT ?, ?, ? WHERE (SELECT COUNT(*) FROM devices WHERE key = ?) < ?",
+    )
+      .bind(key, hwid, now, key, limit)
       .run()
+    const inserted = Number((claimed as { meta?: { changes?: number } }).meta?.changes ?? 0)
+
+    if (inserted === 0) {
+      const after = await env.DB.prepare("SELECT hwid FROM devices WHERE key = ?").bind(key).all<{ hwid: string }>()
+
+      if (!after.results.some((device) => device.hwid === hwid)) return json({ error: "no_seats" }, 403)
+    }
   }
 
   await env.DB.prepare("DELETE FROM pending WHERE uid = ?").bind(row.uid).run()
@@ -336,6 +381,59 @@ async function activate(request: Request, url: URL, env: Env) {
   return json({ lease })
 }
 
+const RATE_WINDOW_SECONDS = 600
+const RATE_WINDOW_MS = RATE_WINDOW_SECONDS * 1000
+const RATE_LIMIT = 20
+
+// Cloudflare always sets `cf-connecting-ip` in front of a Worker; the fallback covers a local
+// `wrangler dev` run, where every caller shares one bucket on purpose.
+function clientIP(request: Request) {
+  const forwarded = request.headers.get("cf-connecting-ip") ?? request.headers.get("x-forwarded-for") ?? ""
+
+  return forwarded.split(",")[0]?.trim() || "local"
+}
+
+// Fixed-window counter: one row per bucket per window, bumped in a single statement so two requests
+// arriving together cannot both read "19". It fails open. A limiter that cannot read its own table
+// must not lock a customer out of activation, and key entropy - 31^20 - already makes guessing
+// hopeless, so the limit is there to stop the route being a free oracle, not to be the only wall.
+//
+// Dead windows are swept on the first hit of a new one: that is once per bucket per window, so the
+// cost is one extra statement per ten minutes per caller instead of a cron nobody would ever wire
+// up, and the table cannot grow without bound.
+async function overLimit(env: Env, bucket: string, now = Date.now()) {
+  const window = Math.floor(now / RATE_WINDOW_MS)
+
+  try {
+    const row = await env.DB.prepare(
+      "INSERT INTO throttle (bucket, window, count) VALUES (?, ?, 1) " +
+        "ON CONFLICT(bucket, window) DO UPDATE SET count = count + 1 RETURNING count",
+    )
+      .bind(bucket, window)
+      .first<{ count: number }>()
+
+    const count = Number(row?.count ?? 0)
+
+    if (count === 1) {
+      // Best effort and deliberately unawaited: a sweep that fails must not fail the request, and
+      // the next first-hit will try again.
+      env.DB.prepare("DELETE FROM throttle WHERE window < ?")
+        .bind(window)
+        .run()
+        .catch(() => {})
+    }
+
+    return count > RATE_LIMIT
+  } catch (error) {
+    console.warn("throttle table unavailable; the route is unlimited", { error: String(error) })
+    return false
+  }
+}
+
+function tooMany() {
+  return json({ error: "too_many" }, 429, { "retry-after": String(RATE_WINDOW_SECONDS) })
+}
+
 function deviceID(url: URL) {
   const uid = (url.searchParams.get("uid") ?? "").trim()
 
@@ -344,13 +442,43 @@ function deviceID(url: URL) {
   return uid
 }
 
+// The ladder a device is actually on right now. `callback()` pays a fresh first tier when the last
+// key has expired, so every route that renders the ladder has to fold in the same expiry - otherwise
+// a device that ran out is shown "42h, max" on the gate screen and is then handed 24h.
+async function ladderState(uid: string, env: Env, now = Date.now()) {
+  const gate = await env.DB.prepare("SELECT uid, checkpoints, updated_at FROM gates WHERE uid = ?")
+    .bind(uid)
+    .first<Gate>()
+  const last = await env.DB.prepare("SELECT expires_at FROM keys WHERE uid = ? ORDER BY created_at DESC LIMIT 1")
+    .bind(uid)
+    .first<{ expires_at: number }>()
+
+  const expired = last !== null && last.expires_at <= now
+
+  return { effective: expired ? 0 : Math.max(gate?.checkpoints ?? 0, 0), expired, tiers: parseTiers(env.TIERS) }
+}
+
 // Excludes 0/O and 1/I/L: the key is read off a screen and typed by hand.
 const alphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
 
+// The key is the only credential this product issues, so it comes from the platform CSPRNG rather
+// than Math.random(). Bytes at or above the largest multiple of the alphabet length are rejected
+// instead of folded with %: modulo over a 31-symbol alphabet over a 256-value byte favours the first
+// eight symbols by about 3%.
 function newKey() {
-  const groups = Array.from({ length: 4 }, () =>
-    Array.from({ length: 5 }, () => alphabet[Math.floor(Math.random() * alphabet.length)]).join(""),
-  )
+  const size = 4 * 5
+  const ceiling = 256 - (256 % alphabet.length)
+  const picked: string[] = []
+
+  while (picked.length < size) {
+    for (const byte of crypto.getRandomValues(new Uint8Array(size))) {
+      if (byte >= ceiling) continue
+      picked.push(alphabet[byte % alphabet.length]!)
+      if (picked.length === size) break
+    }
+  }
+
+  const groups = Array.from({ length: 4 }, (_, index) => picked.slice(index * 5, index * 5 + 5).join(""))
 
   return `VC-${groups.join("-")}`
 }
@@ -365,7 +493,7 @@ function errorCode(error: string) {
   return "E-" + error.toUpperCase()
 }
 
-function json(body: unknown, status = 200) {
+function json(body: unknown, status = 200, extra: Record<string, string> = {}) {
   const data =
     body && typeof body === "object" && "error" in body && typeof (body as { error: unknown }).error === "string"
       ? { ...(body as Record<string, unknown>), code: errorCode((body as { error: string }).error) }
@@ -373,7 +501,7 @@ function json(body: unknown, status = 200) {
 
   return new Response(JSON.stringify(data), {
     status,
-    headers: { ...cors, "content-type": "application/json" },
+    headers: { ...cors, "content-type": "application/json", ...extra },
   })
 }
 

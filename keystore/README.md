@@ -8,15 +8,28 @@ the app checks offline.
 
 | path | what it does |
 | --- | --- |
-| `GET /health` | prints the SPKI public key and key id |
+| `GET /health` | `{ok, publicKey, kid, version, uptime, db, gate, base}`. `db: down` is a 503. `gate` names the token check in use: `verify` when an API key is configured, `isValid` when it is not. `base` is `PUBLIC_BASE_URL`, the gate's return path |
+| `GET /version` | `{name, version}` — the running build id, the same value `/health` reports |
+| `GET /v1/status?uid=` | the ladder for this device as the gate screen polls it |
 | `GET /v1/gate/workink/start?uid=` | builds a per-device return URL and redirects to the Work.ink link |
 | `GET /v1/gate/workink/callback?uid=&token=` | verifies the Work.ink token and mints the key |
-| `GET /v1/gate/workink/status?uid=` | ladder for this device |
+| `GET /v1/gate/workink/status?uid=` | the same ladder the gate screen polls; identical to `/v1/status` |
 | `GET /v1/claim?uid=` | `202` + ladder while waiting, `{ready, key}` when the key exists |
-| `POST /v1/activate` | `{key, hwid}` to `{lease}` |
+| `GET /v1/key/<key>` | support lookup: `found`, `live`, `hours`, `ends`, `ladder`. Never returns a device id. `429` past 20 calls per address per 10 minutes |
+| `POST /v1/activate` | `{key, hwid}` to `{lease}`. `429` + `retry-after` past 20 calls per address per 10 minutes |
+| `POST /v1/activate?dry=1` | signs a one-minute lease and writes nothing. Header `x-dry-token` only, and the route is a 404 unless `DRY_TOKEN` is set |
+
+Every JSON error carries a `code` next to `error`, so a support ticket with one string is enough to
+find the request: `{"error":"invalid_key","code":"E-INVALID_KEY"}`.
 
 The ladder is 24 hours after one gate, 36 after two, 42 after three. A key allows three devices and
 expires after 365 days. A lease lasts the key's ladder hours.
+
+`/v1/activate` and `/v1/key/<key>` are the only routes that take a caller-supplied value and answer
+whether it exists, so they are the only ones rate-limited. The counter is a fixed window in the
+`throttle` table, bumped in one statement. If that table is missing the limiter fails open: a limiter
+outage must not become a customer outage, and 31^20 key entropy already makes guessing hopeless. Rows
+from dead windows are swept on the first hit of a live one, so the table stays small without a cron.
 
 ## Deploy
 
@@ -30,13 +43,18 @@ bun run keys                                        # prints the pair and the co
 bunx wrangler secret put LICENSE_PRIVATE_KEY
 bunx wrangler secret put LICENSE_PUBLIC_KEY
 bunx wrangler secret put LICENSE_KID
-bunx wrangler secret put PUBLIC_BASE_URL             # https://license.example.com
+bunx wrangler secret put PUBLIC_BASE_URL             # this worker's host, no trailing slash — must resolve
 bunx wrangler secret put WORKINK_API_KEY             # Work.ink → For Developers → API Keys
 bunx wrangler secret put WORKINK_LINK_ID             # optional, from the Work.ink dashboard
 bunx wrangler deploy
 ```
 
 `bunx wrangler dev` runs it at `http://127.0.0.1:8787`, which is what the app uses by default.
+
+Schema changes are additive and use `IF NOT EXISTS`, so an existing database is upgraded by running
+the same `d1 execute` line again. The `throttle` table came in with the activation limiter; a deploy
+that skips it still serves, because the limiter fails open, but the route stays unlimited until the
+statement runs.
 
 **Regions:** Cloudflare runs the worker in every region by itself; there is no region to pick and no
 second deployment. D1 is one primary database with replicas that Cloudflare manages.
@@ -50,7 +68,16 @@ cd keystore
 bunx wrangler tail vintagecode-license
 ```
 
-`GET /health` answers `{ok, version, uptime, db}`; when `db` is `down` it is a 503, so a monitor sees it.
+`GET /health` answers `{ok, publicKey, kid, version, uptime, db, gate, base}`; when `db` is `down` it is a
+503, so a monitor sees it. `gate` is the cheap tell for a deploy that lost its Work.ink key: `verify`
+means the strict check is in use, `isValid` means the key is missing and the gate is on the public
+check. A rejected key shows up as `verify` too, and the callback logs
+`work.ink rejected the server API key; falling back to the public token check` at that moment.
+
+`base` is `PUBLIC_BASE_URL` verbatim. It is the address Work.ink sends a finished visitor back to, so
+an empty or wrong value here completes the gate and then strands the person on a dead page — and the
+worker cannot tell from the inside whether the host resolves. `base` being right is a prerequisite for
+one successful end-to-end gate run, not a substitute for it.
 
 ## Back up and restore
 
@@ -94,6 +121,7 @@ Without `WORKINK_API_KEY` the worker falls back to the public endpoint. The key 
 
 ```bash
 cd src/packages/desktop
+OPENCODE_CHANNEL=prod \
 VITE_VINTAGECODE_LICENSE_URL=https://license.example.com \
 VITE_VINTAGECODE_LICENSE_KEY=<public key from `bun run keys`> \
   bunx electron-vite build

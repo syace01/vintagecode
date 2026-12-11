@@ -21,7 +21,12 @@
   //   LICENSE_KID          short key id  (printed by `bun run keys`)
   //   WORKINK_LINK         the https://work.ink/... link for this gate
   //   WORKINK_LINK_ID      optional number from the Work.ink dashboard; rejects foreign tokens
-  //   PUBLIC_BASE_URL      https://license.vintagecode.dev (this worker)
+  //   PUBLIC_BASE_URL      the host this worker answers on, no trailing slash, and it MUST be one
+  //                        that resolves. `license.vintagecode.dev` never was configured; the app's
+  //                        default and the working host is
+  //                        https://vintagecode-license.vintagecode.workers.dev
+  //                        This value is the gate's return path, so a dead host here means the
+  //                        visitor finishes at Work.ink and lands on nothing.
   "vars": {
     "WORKINK_API_BASE": "https://work.ink",
     // The public gate link. It is not a secret, so it lives here: one fewer value to paste before

@@ -3,8 +3,10 @@
 // The public key below must match the key the keystore signs leases with. It is
 // the verification half only; the private key never ships in the app.
 //
-// Replace both values for a production build:
-//   VITE_VINTAGECODE_LICENSE_URL=https://license.vintagecode.dev \
+// Replace both values for a production build. The URL has to be the host the worker actually answers
+// on, no trailing slash: the worker uses it as the gate's return path, so a host that does not
+// resolve there sends a finished visitor to nothing.
+//   VITE_VINTAGECODE_LICENSE_URL=https://vintagecode-license.vintagecode.workers.dev \
 //   bunx electron-vite build
 //
 // The URL can also be set at runtime through VINTAGECODE_LICENSE_URL, which makes

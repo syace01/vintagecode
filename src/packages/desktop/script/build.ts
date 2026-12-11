@@ -12,6 +12,16 @@ const dir = path.resolve(import.meta.dir, "..")
 
 const cli = path.resolve(dir, "../cli/dist")
 
+// A packaged build with no channel silently bakes the dev identity in: appId
+// ai.vintagecode.desktop.dev, a separate userData folder, and a taskbar/toast identity that
+// matches neither the installer nor app-update.yml. Refuse instead of defaulting to dev.
+if (!process.env.OPENCODE_CHANNEL) {
+  throw new Error(
+    "OPENCODE_CHANNEL is not set; a packaged build has to name its channel. " +
+      "Run it as: OPENCODE_CHANNEL=prod bun run build (or use build.bat / scripts/release/local-release.sh)",
+  )
+}
+
 const channel = resolveChannel()
 
 process.chdir(dir)

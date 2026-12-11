@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test"
+import { afterEach, describe, expect, test } from "bun:test"
 import { verifyLease } from "../../src/packages/desktop/src/renderer/license/verify"
 import worker from "../src/index"
 
@@ -6,11 +6,19 @@ type Row = Record<string, any>
 
 // A tiny in-memory stand-in for D1. It answers the queries the routes use and remembers writes, so a
 // test can prove seat counting and the pending-key handshake without a database.
-function makeDB(tables: { keys?: Row[]; gates?: Row[]; pending?: Row[]; devices?: Row[]; down?: boolean }) {
+function makeDB(tables: {
+  keys?: Row[]
+  gates?: Row[]
+  pending?: Row[]
+  devices?: Row[]
+  throttle?: Row[]
+  down?: boolean
+}) {
   const keys = tables.keys ?? []
   const gates = tables.gates ?? []
   const pending = tables.pending ?? []
   const devices = tables.devices ?? []
+  const throttle = tables.throttle ?? []
 
   return {
     prepare(query: string) {
@@ -22,8 +30,25 @@ function makeDB(tables: { keys?: Row[]; gates?: Row[]; pending?: Row[]; devices?
         },
         async first() {
           if (tables.down) throw new Error("d1 down")
+          // The limiter bumps and reads in one statement, so this answers a write, not a read.
+          if (query.includes("INTO throttle")) {
+            const [bucket, window] = values as [string, number]
+            const row = throttle.find((entry) => entry.bucket === bucket && entry.window === window)
+            if (row) {
+              row.count += 1
+              return { count: row.count }
+            }
+            throttle.push({ bucket, window, count: 1 })
+            return { count: 1 }
+          }
           if (query.includes("SELECT 1")) return { ok: 1 }
-          if (query.includes("FROM keys")) return keys.find((row) => row.key === values[0]) ?? null
+          if (query.includes("FROM keys")) {
+            if (query.includes("ORDER BY created_at DESC")) {
+              const owned = keys.filter((row) => row.uid === values[0]).sort((a, b) => b.created_at - a.created_at)
+              return owned[0] ?? null
+            }
+            return keys.find((row) => row.key === values[0]) ?? null
+          }
           if (query.includes("FROM gates")) return gates.find((row) => row.uid === values[0]) ?? null
           if (query.includes("FROM pending")) return pending.find((row) => row.uid === values[0]) ?? null
           return null
@@ -34,11 +59,27 @@ function makeDB(tables: { keys?: Row[]; gates?: Row[]; pending?: Row[]; devices?
         },
         async run() {
           if (query.includes("INSERT OR IGNORE INTO devices")) {
-            const [key, hwid, first] = values
-            if (!devices.some((row) => row.key === key && row.hwid === hwid)) devices.push({ key, hwid, first_seen: first })
-          } else if (query.includes("DELETE FROM pending")) {
+            const [key, hwid, first, limitKey, limit] = values
+            const count = devices.filter((row) => row.key === key).length
+            const room = limit === undefined ? true : count < Number(limit)
+
+            if (room && !devices.some((row) => row.key === key && row.hwid === hwid)) {
+              devices.push({ key, hwid, first_seen: first })
+              return { meta: { changes: 1 } }
+            }
+
+            return { meta: { changes: 0 } }
+          }
+
+          if (query.includes("DELETE FROM pending")) {
             const index = pending.findIndex((row) => row.uid === values[0])
             if (index >= 0) pending.splice(index, 1)
+          } else if (query.includes("DELETE FROM throttle")) {
+            // The sweep runs unawaited; drop every row from an older window.
+            let i = throttle.length
+            while (i--) {
+              if (throttle[i].window < values[0]) throttle.splice(i, 1)
+            }
           } else if (query.includes("INSERT INTO keys")) {
             const [key, uid, hours, created, expires] = values
             keys.push({ key, uid, hours, created_at: created, expires_at: expires })
@@ -84,9 +125,19 @@ const env = (tables: Parameters<typeof makeDB>[0], extra: Record<string, unknown
 const call = (path: string, tables: Parameters<typeof makeDB>[0], extra: Record<string, unknown> = {}) =>
   worker.fetch(new Request(`https://license.test${path}`), env(tables, extra))
 
-const post = (path: string, body: unknown, tables: Parameters<typeof makeDB>[0], extra: Record<string, unknown> = {}) =>
+const post = (
+  path: string,
+  body: unknown,
+  tables: Parameters<typeof makeDB>[0],
+  extra: Record<string, unknown> = {},
+  headers: Record<string, string> = {},
+) =>
   worker.fetch(
-    new Request(`https://license.test${path}`, { method: "POST", body: typeof body === "string" ? body : JSON.stringify(body) }),
+    new Request(`https://license.test${path}`, {
+      method: "POST",
+      body: typeof body === "string" ? body : JSON.stringify(body),
+      headers,
+    }),
     env(tables, extra),
   )
 
@@ -113,6 +164,27 @@ describe("health", () => {
     expect(Number.isFinite(body.uptime)).toBe(true)
     expect(body.uptime).toBeGreaterThanOrEqual(0)
   })
+
+  test("names the token check in use, so a deploy that lost its key is visible", async () => {
+    const keyless = await (await call("/health", {})).json()
+    const keyed = await (await call("/health", {}, { WORKINK_API_KEY: "some-key" })).json()
+
+    expect({ keyless: keyless.gate, keyed: keyed.gate }).toEqual({ keyless: "isValid", keyed: "verify" })
+  })
+
+  test("reports the gate return path, and never a trailing slash", async () => {
+    const body = await (await call("/health", {}, { PUBLIC_BASE_URL: "https://license.test/" })).json()
+
+    expect(body.base).toBe("https://license.test")
+  })
+
+  test("an unset return path is an empty string, not undefined", async () => {
+    const body = await (await call("/health", {})).json()
+
+    // The gate builds `${base}/v1/gate/workink/callback`, so `undefined` there is the string
+    // "undefined" in a URL a customer gets sent to.
+    expect(body.base).toBe("")
+  })
 })
 
 describe("version and status", () => {
@@ -136,6 +208,26 @@ describe("version and status", () => {
     expect(body).toMatchObject({ checkpoints: 1, hours: 10, nextHours: 20, tierMax: 2 })
   })
 
+  // The gate screen renders this, so a device that ran out must not be told it is still at the top
+  // tier: /v1/gate/workink/callback pays a fresh first tier once the last key has expired.
+  test("an expired last key resets the ladder the screen shows", async () => {
+    const ran = { ...key, key: "VC-AAAAA-BBBBB-CCCCC-EEEEE", created_at: now - 90 * 86_400_000, expires_at: now - 1 }
+    const body = await (
+      await call("/v1/status?uid=vc-test", { gates: [{ uid: "vc-test", checkpoints: 3, updated_at: now }], keys: [ran] })
+    ).json()
+
+    expect(body).toMatchObject({ checkpoints: 0, hours: 0, nextHours: 24 })
+  })
+
+  test("a live key keeps the ladder where the gate left it", async () => {
+    const live = { ...key, created_at: now - 3_600_000, expires_at: Date.now() + 3_600_000 }
+    const body = await (
+      await call("/v1/status?uid=vc-test", { gates: [{ uid: "vc-test", checkpoints: 3, updated_at: now }], keys: [live] })
+    ).json()
+
+    expect(body).toMatchObject({ checkpoints: 3, hours: 42, nextHours: 0 })
+  })
+
   test("the steps match the default tiers", async () => {
     const body = await (await call("/v1/status?uid=vc-nogate", {})).json()
 
@@ -146,7 +238,15 @@ describe("version and status", () => {
 
 describe("dry-run activation", () => {
   test("signs a one-minute lease for a test device and writes nothing", async () => {
-    const response = await post("/v1/activate?dry=1", { key: "VC-AAAAA-BBBBB-CCCCC-DDDDD", hwid: "vc-0123456789abcdef" }, { keys: [key] })
+    const response = await post(
+      "/v1/activate?dry=1",
+      { key: "VC-AAAAA-BBBBB-CCCCC-DDDDD", hwid: "vc-0123456789abcdef" },
+      { keys: [key] },
+      { DRY_TOKEN: "test-dry" },
+      { "x-dry-token": "test-dry" },
+    )
+
+    expect(response.status).toBe(200)
 
     const body = await response.json()
     expect(body.dry).toBe(true)
@@ -154,6 +254,42 @@ describe("dry-run activation", () => {
     const checked = await verifyLease(body.lease, PUBLIC_KEY, { hwid: "dry-vc-0123456789abcdef" })
     expect(checked.ok).toBe(true)
     if (checked.ok) expect(checked.claims.plan).toBe("dry-60s")
+  })
+
+  test("a token in the query string is ignored, because a URL ends up in logs", async () => {
+    const response = await post(
+      "/v1/activate?dry=1&token=test-dry",
+      { key: "VC-AAAAA-BBBBB-CCCCC-DDDDD", hwid: "vc-0123456789abcdef" },
+      { keys: [key] },
+      { DRY_TOKEN: "test-dry" },
+    )
+
+    expect(response.status).toBe(404)
+    expect(await response.json()).toMatchObject({ error: "not_found" })
+  })
+
+  test("without the deploy token the route does not exist", async () => {
+    for (const headers of [{}, { "x-dry-token": "wrong" }]) {
+      const response = await post(
+        "/v1/activate?dry=1",
+        { key: "VC-AAAAA-BBBBB-CCCCC-DDDDD", hwid: "vc-0123456789abcdef" },
+        { keys: [key] },
+        { DRY_TOKEN: "test-dry" },
+        headers,
+      )
+
+      expect(response.status).toBe(404)
+      expect(await response.json()).toMatchObject({ error: "not_found" })
+    }
+
+    // A deploy without the secret configured keeps the oracle closed, not open.
+    const unset = await post(
+      "/v1/activate?dry=1",
+      { key: "VC-AAAAA-BBBBB-CCCCC-DDDDD", hwid: "vc-0123456789abcdef" },
+      { keys: [key] },
+    )
+
+    expect(unset.status).toBe(404)
   })
 })
 
@@ -359,5 +495,254 @@ describe("key lookup", () => {
 
     expect(response.status).toBe(404)
     expect(await response.json()).toMatchObject({ found: false, error: "invalid_key" })
+  })
+})
+
+describe("activation throttle", () => {
+  const live = () => ({
+    keys: [{ ...key, created_at: Date.now() - 60_000, expires_at: Date.now() + 86_400_000 }],
+    devices: [{ key: key.key, hwid: "vc-known", first_seen: Date.now() }],
+    throttle: [],
+  })
+
+  test("a known device activates normally", async () => {
+    const response = await post("/v1/activate", { key: key.key, hwid: "vc-known" }, live())
+
+    expect(response.status).toBe(200)
+    expect((await response.json()).lease).toBeString()
+  })
+
+  test("the twenty-first activation in a window is a 429 with a retry-after", async () => {
+    const tables = live()
+    const body = { key: "VC-WRONG-WRONG-WRONG-WRONG", hwid: "vc-known" }
+
+    for (let attempt = 1; attempt <= 20; attempt += 1) {
+      const response = await post("/v1/activate", body, tables)
+      expect({ attempt, status: response.status }).toEqual({ attempt, status: 404 })
+    }
+
+    const blocked = await post("/v1/activate", body, tables)
+
+    expect(blocked.status).toBe(429)
+    expect(await blocked.json()).toMatchObject({ error: "too_many", code: "E-TOO_MANY" })
+    expect(blocked.headers.get("retry-after")).toBe("600")
+  })
+
+  test("a missing throttle table fails open, because a limiter outage is not a customer outage", async () => {
+    const tables = live()
+    const deny = () => {
+      throw new Error("no such table: throttle")
+    }
+
+    // A limiter whose own table was never migrated must not refuse anybody.
+    const unrunnable = Object.assign([], { find: deny, push: deny })
+    const response = await post("/v1/activate", { key: key.key, hwid: "vc-known" }, { ...tables, throttle: unrunnable })
+
+    expect(response.status).toBe(200)
+  })
+
+  test("the dry-run oracle is not counted, so a deploy check cannot lock the real route", async () => {
+    const tables = live()
+
+    for (let attempt = 1; attempt <= 25; attempt += 1) {
+      const response = await post(
+        "/v1/activate?dry=1",
+        { key: key.key, hwid: "vc-dry" },
+        tables,
+        { DRY_TOKEN: "test-dry" },
+        { "x-dry-token": "test-dry" },
+      )
+
+      expect({ attempt, status: response.status }).toEqual({ attempt, status: 200 })
+    }
+
+    expect(tables.throttle).toHaveLength(0)
+  })
+})
+
+describe("activation body", () => {
+  test("a non-string field is a 400, not a 500", async () => {
+    for (const body of [{ key: 123, hwid: "vc-known" }, { key: "VC-AAAAA-BBBBB-CCCCC-DDDDD", hwid: 42 }, { key: null }]) {
+      const response = await post("/v1/activate", body, { keys: [key] })
+
+      expect({ body, status: response.status }).toEqual({ body, status: 400 })
+      expect(await response.json()).toMatchObject({ error: "bad_request", code: "E-BAD_REQUEST" })
+    }
+  })
+
+  test("a key pasted in lower case still activates", async () => {
+    const tables = {
+      keys: [{ ...key, created_at: Date.now() - 60_000, expires_at: Date.now() + 86_400_000 }],
+      devices: [{ key: key.key, hwid: "vc-known", first_seen: Date.now() }],
+    }
+
+    const response = await post("/v1/activate", { key: key.key.toLowerCase(), hwid: "vc-known" }, tables)
+
+    expect(response.status).toBe(200)
+  })
+})
+
+describe("gate callback", () => {
+  const realFetch = globalThis.fetch
+
+  afterEach(() => {
+    globalThis.fetch = realFetch
+  })
+
+  function stubGate(valid = true) {
+    globalThis.fetch = (async () =>
+      new Response(JSON.stringify({ valid }), { status: 200, headers: { "content-type": "application/json" } })) as typeof fetch
+  }
+
+  test("a mistyped KEY_DAYS cannot mint a key that never ends", async () => {
+    stubGate()
+
+    const tables = { keys: [] as Row[], gates: [] as Row[], pending: [] as Row[] }
+    const before = Date.now()
+    const response = await call("/v1/gate/workink/callback?uid=vc-device-1&token=abc", tables, { KEY_DAYS: "abc" })
+
+    expect(response.status).toBe(200)
+
+    const minted = tables.keys[0]!
+    const days = (minted.expires_at - before) / 86_400_000
+
+    // NaN would store as NULL, and `NULL <= now` is falsy, which reads as live forever.
+    expect(Number.isFinite(minted.expires_at)).toBe(true)
+    expect(days).toBeGreaterThan(364)
+    expect(days).toBeLessThan(366)
+  })
+
+  test("a valid gate mints the first tier and stages it for the app", async () => {
+    stubGate()
+
+    const tables = { keys: [] as Row[], gates: [] as Row[], pending: [] as Row[] }
+    const response = await call("/v1/gate/workink/callback?uid=vc-device-1&token=abc", tables)
+
+    expect(response.status).toBe(200)
+    expect(tables.gates[0]).toMatchObject({ uid: "vc-device-1", checkpoints: 1 })
+    expect(tables.keys[0]).toMatchObject({ uid: "vc-device-1", hours: 24 })
+    expect(tables.pending[0]).toMatchObject({ uid: "vc-device-1", hours: 24 })
+  })
+
+  test("a token Work.ink refuses mints nothing", async () => {
+    stubGate(false)
+
+    const tables = { keys: [] as Row[], gates: [] as Row[], pending: [] as Row[] }
+    const response = await call("/v1/gate/workink/callback?uid=vc-device-1&token=abc", tables)
+
+    expect(response.status).toBe(400)
+    expect(tables.keys).toHaveLength(0)
+    expect(tables.pending).toHaveLength(0)
+  })
+})
+
+describe("key lookup is limited too", () => {
+  test("the twenty-first lookup in a window is a 429", async () => {
+    const tables = { keys: [key], throttle: [] as Row[] }
+
+    for (let attempt = 1; attempt <= 20; attempt += 1) {
+      const response = await call("/v1/key/VC-ZZZZZ-ZZZZZ-ZZZZZ-ZZZZZ", tables)
+      expect({ attempt, status: response.status }).toEqual({ attempt, status: 404 })
+    }
+
+    const blocked = await call("/v1/key/VC-ZZZZZ-ZZZZZ-ZZZZZ-ZZZZZ", tables)
+
+    expect(blocked.status).toBe(429)
+    expect(blocked.headers.get("retry-after")).toBe("600")
+  })
+})
+
+describe("gate start", () => {
+  const realFetch = globalThis.fetch
+
+  afterEach(() => {
+    globalThis.fetch = realFetch
+  })
+
+  // The override call is the only outbound hop `start` makes. Stubbing it keeps the test offline and
+  // lets it assert the destination the worker actually hands Work.ink.
+  function stubOverride() {
+    const seen: string[] = []
+
+    globalThis.fetch = (async (input: RequestInfo | URL) => {
+      seen.push(String(input))
+      return new Response(JSON.stringify({ sr: "stub-sr" }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      })
+    }) as typeof fetch
+
+    return seen
+  }
+
+  const configured = { WORKINK_LINK: "https://work.ink/33YT/vintagecode", WORKINK_API_BASE: "https://work.ink" }
+
+  test("builds a per-device return URL and redirects to the link", async () => {
+    const seen = stubOverride()
+
+    const response = await call("/v1/gate/workink/start?uid=vc-device-1", {}, {
+      ...configured,
+      PUBLIC_BASE_URL: "https://license.test",
+    })
+
+    expect(response.status).toBe(302)
+    expect(response.headers.get("location")).toBe("https://work.ink/33YT/vintagecode?sr=stub-sr")
+    expect(seen[0]).toContain(encodeURIComponent("https://license.test/v1/gate/workink/callback?uid=vc-device-1"))
+    expect(seen[0]).toContain(encodeURIComponent("{TOKEN}"))
+  })
+
+  test("an unset return path is a named 500, not a throw and not a work.ink redirect", async () => {
+    const seen = stubOverride()
+
+    const response = await call("/v1/gate/workink/start?uid=vc-device-1", {}, configured)
+
+    expect(response.status).toBe(500)
+    expect(await response.json()).toMatchObject({ error: "gate_unconfigured", detail: "PUBLIC_BASE_URL" })
+    // Nothing was asked of Work.ink, so no gate was started with a bad destination.
+    expect(seen).toHaveLength(0)
+  })
+
+  test("a missing uid is a 400 before anything leaves the worker", async () => {
+    const seen = stubOverride()
+
+    const response = await call("/v1/gate/workink/start", {}, { ...configured, PUBLIC_BASE_URL: "https://license.test" })
+
+    expect(response.status).toBe(400)
+    expect(seen).toHaveLength(0)
+  })
+
+  test("a trailing slash on the return path does not become a double slash", async () => {
+    const seen = stubOverride()
+
+    await call("/v1/gate/workink/start?uid=vc-device-1", {}, {
+      ...configured,
+      PUBLIC_BASE_URL: "https://license.test///",
+    })
+
+    expect(seen[0]).toContain(encodeURIComponent("https://license.test/v1/gate/workink/callback"))
+    expect(seen[0]).not.toContain(encodeURIComponent("license.test//"))
+  })
+})
+
+describe("throttle sweep", () => {
+  test("a dead window is swept on the first hit of a live one", async () => {
+    const current = Math.floor(Date.now() / (600 * 1000))
+    const tables = {
+      keys: [key],
+      throttle: [
+        { bucket: "activate:local", window: current - 40, count: 99 },
+        { bucket: "lookup:local", window: current - 3, count: 7 },
+      ],
+    }
+
+    await call("/v1/key/VC-ZZZZZ-ZZZZZ-ZZZZZ-ZZZZZ", tables)
+
+    // The sweep is fire-and-forget, so give its promise a turn to settle.
+    await new Promise((resolve) => setTimeout(resolve, 0))
+
+    const windows = tables.throttle.map((row) => row.window)
+
+    // Everything from an older window is gone; only the one just written survives.
+    expect(windows).toEqual([current])
   })
 })

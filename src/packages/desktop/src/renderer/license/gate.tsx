@@ -46,7 +46,15 @@ const ERRORS: Record<string, string> = {
   bad_request: "license.error.badRequest",
   bad_lease: "license.error.badLease",
   invalid_key: "license.error.invalidKey",
+  too_many: "license.error.tooMany",
+  server: "license.error.server",
+  gate_unconfigured: "license.error.gateUnconfigured",
 }
+
+// The server answers these when the fault is on its side: a limiter, a missing migration, a
+// dependency having a bad day. A gate the user already completed must not be thrown away because of
+// one of those, so the poll keeps trying until its deadline instead of stopping on the first one.
+const TRANSIENT = new Set([429, 500, 502, 503, 504])
 
 export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) {
   const language = useLanguage()
@@ -234,10 +242,19 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
 
         if (response.status === 202) {
           applyLadder((await response.json()) as Partial<Ladder>)
+          // Clear a transient-failure note once the server is answering again.
+          if (notice() === language.t("license.error.server")) setNotice("")
           return
         }
 
         if (!response.ok) {
+          // A 5xx or a 429 is the server's problem, not a verdict on the gate the user already
+          // finished. Keep polling; the deadline above is what ends the wait.
+          if (TRANSIENT.has(response.status)) {
+            setNotice(language.t("license.error.server"))
+            return
+          }
+
           stopPoll()
           setPhase("locked")
           setError(language.t("license.error.claimStatus", { status: response.status }) ?? "")

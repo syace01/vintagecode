@@ -19,7 +19,15 @@ export type Claims = {
 
 export type VerifyResult =
   | { ok: true; claims: Claims; expiresAt: Date }
-  | { ok: false; reason: "malformed" | "signature" | "expired" | "device" | "unsupported" }
+  | { ok: false; reason: "malformed" | "signature" | "expired" | "device" | "unsupported" | "lifetime" }
+
+// A real lease is one gate's worth of hours (24, 36 or 42) capped by the key's own expiry, so this
+// ceiling never trips a lease the shop issued. It exists for the case a signing key leaves the shop:
+// without it a lease stamped a year out verifies clean and the app stays unlocked.
+const MAX_LEASE_SECONDS = 30 * 24 * 60 * 60
+
+// A clock this far ahead of the signer means a stamped-in-the-future lease, not a slow device.
+const MAX_CLOCK_SKEW_SECONDS = 300
 
 const P = 2n ** 255n - 19n
 const L = 2n ** 252n + 27742317777372353535851937790883648493n
@@ -348,6 +356,12 @@ export async function verifyLease(
 
   const now = options.now ?? Math.floor(Date.now() / 1000)
   if (claims.exp <= now) return { ok: false, reason: "expired" }
+
+  if (claims.exp - now > MAX_LEASE_SECONDS) return { ok: false, reason: "lifetime" }
+
+  if (typeof claims.iat === "number" && claims.iat - now > MAX_CLOCK_SKEW_SECONDS) {
+    return { ok: false, reason: "lifetime" }
+  }
 
   if (options.hwid !== undefined && options.hwid !== claims.hwid) {
     return { ok: false, reason: "device" }

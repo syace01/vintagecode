@@ -23,7 +23,8 @@ CREATE TABLE IF NOT EXISTS keys (
   expires_at INTEGER NOT NULL
 );
 
--- Three devices per key. The hwid the app sends is the first 16 characters of its device id.
+-- Three devices per key. The hwid is the app's full device id (`vc-` plus 32 hex), not a prefix:
+-- gate.tsx sends `device()` on /v1/activate, and the lease is signed over that exact string.
 CREATE TABLE IF NOT EXISTS devices (
   key TEXT NOT NULL,
   hwid TEXT NOT NULL,
@@ -32,3 +33,16 @@ CREATE TABLE IF NOT EXISTS devices (
 );
 
 CREATE INDEX IF NOT EXISTS keys_by_uid ON keys (uid);
+
+-- A fixed-window counter per address. /v1/activate is the only route that takes an attacker-supplied
+-- value and answers yes or no about it, so it is the only one that needs a ceiling. The window is
+-- ten minutes and the limit lives in src/index.ts; a row older than the current window is dead
+-- weight and gets swept.
+CREATE TABLE IF NOT EXISTS throttle (
+  bucket TEXT NOT NULL,
+  window INTEGER NOT NULL,
+  count INTEGER NOT NULL,
+  PRIMARY KEY (bucket, window)
+);
+
+CREATE INDEX IF NOT EXISTS throttle_by_window ON throttle (window);
