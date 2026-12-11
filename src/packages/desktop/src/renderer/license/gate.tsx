@@ -73,6 +73,7 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
 
   let poll: ReturnType<typeof setInterval> | undefined
   let copiedTimer: ReturnType<typeof setTimeout> | undefined
+  let attempted = ""
 
   function applyLadder(data: Partial<Ladder>) {
     if (typeof data.checkpoints !== "number" || typeof data.tierMax !== "number") return
@@ -111,7 +112,11 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
   // Every failure also goes to the run's license.log with its code, so support can match a report
   // to a line. A missing log line must never hold up the gate, so the promise is not awaited.
   function report() {
-    void props.api.logGateError(code(), error() ?? "").catch(() => undefined)
+    try {
+      void props.api.logGateError(code(), error() ?? "").catch(() => undefined)
+    } catch {
+      // A gate must still show its error when the log bridge is missing.
+    }
   }
 
   function stopPoll() {
@@ -120,8 +125,6 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
       poll = undefined
     }
     setElapsed(0)
-    // The wait is over, so the next start must not pick it up again.
-    localStorage.removeItem(STORAGE.pending)
   }
 
   // A gate that was started but whose key never reached this window. The key itself waits on the
@@ -136,6 +139,20 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
     }
 
     return at
+  }
+
+  // A gate finished before a crash leaves its key on the server for this device. Take the wait up
+  // again instead of sending the visitor through a second gate.
+  function resumePending(): boolean {
+    const at = pendingGate()
+
+    if (at <= 0) return false
+
+    setPhase("waiting")
+    setNotice(language.t("license.resumed"))
+    setElapsed(Math.floor((Date.now() - at) / 1000))
+    watchForKey(at)
+    return true
   }
 
   onCleanup(stopPoll)
@@ -169,21 +186,10 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
     const stored = localStorage.getItem(STORAGE.lease)
 
     if (!stored) {
-      // A gate finished before a crash left its key waiting on the server. Take it up again instead
-      // of sending the visitor through a second gate.
-      const at = pendingGate()
-
-      if (at > 0) {
-        setPhase("waiting")
-        setNotice(language.t("license.resumed"))
-        setElapsed(Math.floor((Date.now() - at) / 1000))
-        void refreshLadder()
-        watchForKey(at)
-        return
-      }
+      void refreshLadder()
+      if (resumePending()) return
 
       setPhase("locked")
-      void refreshLadder()
       return
     }
 
@@ -198,13 +204,19 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
     // Expired leases are the normal case; a bad signature is not. Either way
     // the stored token is useless, and the gate asks for a key.
     localStorage.removeItem(STORAGE.lease)
+    void refreshLadder()
+
+    // A key from a finished gate may still wait for this device, and it is worth more than the
+    // sentence about the lease that just expired.
+    if (resumePending()) return
+
     setNotice(result.reason === "expired" ? language.t("license.error.expired") : "")
     setPhase("locked")
-    void refreshLadder()
   })
 
   async function activate(raw: string) {
     const value = normalizeKey(raw)
+    setCanRetry(false)
 
     if (!value) {
       setCode(errorCode("empty_key"))
@@ -213,9 +225,12 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
       return
     }
 
+    // The key the poll received never passes through the input box, so the retry button needs the
+    // last key this card tried, not the text someone typed.
+    attempted = value
+
     setPhase("activating")
     setError("")
-    setCanRetry(false)
     setNotice(language.t("license.activating"))
 
     try {
@@ -232,6 +247,8 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
 
       if (!response.ok) {
         const key = ERRORS[data.error ?? ""]
+        // The server has a verdict, so taking the same key up again cannot help.
+        localStorage.removeItem(STORAGE.pending)
         setPhase("locked")
         setNotice("")
         setCode(errorCode(data.error ?? `http_${response.status}`))
@@ -252,6 +269,8 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
       const verified = await verifyLease(data.lease, LICENSE_PUBLIC_KEY, { hwid: device() })
 
       if (!verified.ok) {
+        // The server already spent this key, so a resume would wait for nothing.
+        localStorage.removeItem(STORAGE.pending)
         setPhase("locked")
         setNotice("")
         setCode(errorCode("verify"))
@@ -261,13 +280,15 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
       }
 
       localStorage.setItem(STORAGE.lease, data.lease)
+      // The key is now a lease on this device, so there is nothing left to resume.
+      localStorage.removeItem(STORAGE.pending)
       setClaims(verified.claims)
       setNotice("")
       setPhase("ready")
     } catch {
       setPhase("locked")
       setNotice("")
-      // The key is still in the input, so the same call can be made again without a paste.
+      // The last key this card tried is kept, so the same call can be made again without a paste.
       setCanRetry(true)
       setCode(errorCode("network"))
       setError(language.t("license.error.unreachable"))
@@ -279,6 +300,7 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
     stopPoll()
     setPhase("waiting")
     setError("")
+    setNotice("")
     void refreshLadder()
 
     const opened = await props.api.openBrowser(GATE_START(device())).catch(() => false)
@@ -305,6 +327,7 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
     poll = setInterval(async () => {
       if (Date.now() > deadline) {
         stopPoll()
+        localStorage.removeItem(STORAGE.pending)
         setPhase("locked")
         setCode(errorCode("timeout"))
         setError(language.t("license.error.timeout") ?? "")
@@ -319,8 +342,8 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
 
         if (response.status === 202) {
           applyLadder((await response.json()) as Partial<Ladder>)
-          // Clear a transient-failure note once the server is answering again.
-          if (notice() === language.t("license.error.server")) setNotice("")
+          // Any answer means the server is reachable again, and a resumed wait has been picked up.
+          setNotice("")
           return
         }
 
@@ -333,6 +356,7 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
           }
 
           stopPoll()
+          localStorage.removeItem(STORAGE.pending)
           setPhase("locked")
           setCode(errorCode(`claim_${response.status}`))
           setError(language.t("license.error.claimStatus", { status: response.status }) ?? "")
@@ -355,6 +379,7 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
 
   function cancel() {
     stopPoll()
+    localStorage.removeItem(STORAGE.pending)
     setPhase("locked")
     setError("")
     setNotice("")
@@ -492,7 +517,7 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
 
                 <Show when={canRetry()}>
                   <div class="fc-gate-actions fc-gate-retry">
-                    <button class="fc-gate-secondary" onClick={() => void activate(input())}>
+                    <button class="fc-gate-secondary" onClick={() => void activate(attempted)}>
                       {language.t("license.retry")}
                     </button>
                   </div>

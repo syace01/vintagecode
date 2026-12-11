@@ -107,17 +107,20 @@ Any payment test with real money belongs here too, when one exists.
     card's copy paragraph, which was taking the button's border and padding.
 12. [x] Remember the last gate token for one attempt, so a crash does not waste it.
     Proof: the app never holds the gate token; the key waits on the server for the device. So the gate
-    stores only the start time in `STORAGE.pending`, set when the browser opens and removed by
-    `stopPoll()` (success, cancel, timeout). On mount with no lease, `pendingGate()` resumes
+    stores only the start time in `STORAGE.pending`, set when the browser opens. It is removed when
+    the lease is stored, on cancel, at the deadline, on a server verdict, and when the lease cannot
+    be verified; it is kept when the window closes, so closing the app during a gate does not lose
+    the key. `onMount` calls `resumePending()` with or without an old lease, and that resumes
     `watchForKey()` when the wait is under `CLAIM_TIMEOUT_MS` and shows `Picking up the gate you
     finished…`; an older note is dropped. No secret is written. 25 tests pass in the two license test
     files and desktop typecheck reports `No type errors in 3,399 files`. The resume path was not run
     in a real app, so a crash mid-gate is unverified.
 13. [x] Clear that saved token as soon as the server answers.
-    Proof: there is no token to clear; the saved note is the start time. The claim poll calls
-    `stopPoll()` the moment the server answers with `ready` and a key, before `activate()` runs, and
-    `stopPoll()` removes `STORAGE.pending`. Cancel and the deadline go through the same call. Not
-    viewed in a running app.
+    Proof: there is no token to clear; the saved note is the start time. It is removed as soon as the
+    answer that ends the wait arrives: the lease is stored (the normal answer), the server refuses the
+    key, the lease cannot be verified, the wait is cancelled, or the deadline passes. A review found
+    the first version cleared it before `activate()` ran, which lost a claimed key when that call
+    failed, so the clear moved to the point where the lease is stored. Not viewed in a running app.
 14. [x] Show a spinner with the step name: "checking key", "checking device".
     Proof: `gate.tsx` has `fc-gate-spinner`, a 0.8 s turning ring, beside `Checking this device…`
     in the checking phase and beside the activating notice (`Checking the key…`). Desktop typecheck:
