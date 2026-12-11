@@ -429,6 +429,10 @@ export const ErrorPage: Component<ErrorPageProps> = (props) => {
           label={language.t("error.page.details.label")}
           hideLabel
         />
+        {/* What the report holds, said before the button that makes it: a person must not have to guess. */}
+        <Show when={platform.platform === "desktop" && platform.exportDebugLogs}>
+          <p class="max-w-80 text-xs text-text-weak">{language.t("error.page.export.note")}</p>
+        </Show>
         <div class="flex flex-row items-center justify-center gap-3 flex-wrap max-w-64">
           <Button size="large" onClick={platform.restart}>
             {language.t(platform.platform === "web" ? "error.page.action.reload" : "error.page.action.restart")}

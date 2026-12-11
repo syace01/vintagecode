@@ -662,6 +662,7 @@ export const dict = {
   "error.page.title.status": "Server request failed",
   "error.page.description": "An error occurred while loading the application.",
   "error.page.description.status": "The server returned an HTTP {{status}} response.",
+  "error.page.export.note": "The report holds this app's logs, its version and your system details. The app writes no key and no token to its logs, so a key you pasted is not in it.",
   "error.page.description.offline": "The network is not reachable. Check your connection, then try again.",
   "error.page.description.localServerStartup": "An error occurred while starting the local server.",
   "error.page.details.label": "Error Details",

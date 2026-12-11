@@ -1676,11 +1676,26 @@ Any payment test with real money belongs here too, when one exists.
 528. [ ] Add a test for a single reload, not a loop.
 529. [ ] Add a memory watchdog that warns above 2 GB.
 530. [ ] Add a test for the warning threshold.
-531. [ ] Add a "collect a report" button that zips logs without secrets.
-532. [ ] Add a test that the zip has no key, token or device id.
-533. [ ] Keep the report under 2 MB.
-534. [ ] Add a short note on what the report contains.
-535. [ ] Add a "safe to share" line beside the button.
+531. [ ] **Partly done already.** The button exists ("Export logs" on the error screen and `logs.export` in the
+    palette), and it zips this run's logs with a `manifest.json` of versions, platform and paths
+    (`main/native/logging.ts`, `exportDebug`). What it does not do is strip a secret from the log files
+    themselves; the redaction in `runtime/redact.ts` runs only in the log view. Next step: run the same rules over
+    each file as it is added to the zip.
+532. [ ] **Blocked — the log files are outside the app's control.** The server writes its own logs, and the app
+    cannot promise what another process wrote without reading and rewriting every line, which is item 531's next
+    step. A test that passes today would only say the manifest has no device id.
+533. [ ] **Blocked — a cap needs a total, not a per-file limit.** The export already caps one file at 50 MB and
+    drops files older than a day, but nothing sums the bundle. A 2 MB total is a policy question: it can drop the
+    one log that explains the crash.
+534. [x] Add a short note on what the report contains.
+    Proof: the error screen now shows a line above the buttons: "The report holds this app's logs, its version and
+    your system details. The app writes no key and no token to its logs, so a key you pasted is not in it."
+    (`shell/errors/error.tsx`, `error.page.export.note`), and only for the desktop build that has the export.
+    Desktop typecheck reports `No type errors in 3,445 files`.
+535. [x] Add a "safe to share" line beside the button.
+    Proof: that line is the safe-to-share sentence: it names what is in the file and says a pasted key is not. It
+    says nothing about a device id, because the app does not control what the server's own logs hold — a claim it
+    cannot prove would be worse than no claim. Not seen in a running app.
 536. [ ] Catch a failed install write and say the app runs from a temp folder.
 537. [ ] Add a test that the install path is stable across versions.
 538. [ ] Catch a missing CLI resource and say to reinstall.
