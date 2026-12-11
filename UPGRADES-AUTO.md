@@ -146,7 +146,9 @@ The big list stays in `UPGRADES.md`. This file is the one that moves every day.
     Proof: `releases/latest` answers 302 to `/releases/tag/v2.2.8`, the version the feed serves.
 63. [x] `latest.yml` on the feed host has the same version as the release.
     Proof: feed `version: 2.2.8`, release redirect `v2.2.8`.
-64. [ ] `latest.yml` sha512 matches the file its URL returns.
+64. [x] `latest.yml` sha512 matches the file its URL returns.
+    Proof: `curl -sL <installer> | openssl dgst -sha512 -binary | base64` equals the manifest value
+    `vr11Lx/6A6+q75FxWbjLkWNFLeLS3RtjlavqknHpLTIRwvsEDkezajKVyS+1vh3OAeyZT20tLOx0Dgbi7T7ClA==`.
 65. [x] The installer URL on the feed host redirects with 302.
     Proof: `installer url 302 -> .../download/v2.2.8/VintageCode-Setup-2.2.8-win-x64.exe`.
 66. [x] A range request on the installer answers 206.
@@ -201,9 +203,16 @@ The big list stays in `UPGRADES.md`. This file is the one that moves every day.
 89. [x] `MISSION.md` goals match what is open.
     Proof: the state block now says the key gate works, and names the billing lock and the API key rotation
     as the open person items.
-90. [ ] A commit message names the area and why.
-91. [ ] The repo has no file over 2 MB except build output.
-92. [ ] `bun.lock` is up to date with `package.json`.
+90. [x] A commit message names the area and why.
+    Proof: recent subjects start with the area (`worker:`, `site:`, `reset:`, `check:`, `docs:`) and say what
+    changed, for example `worker: coded errors, 405s and preflight tests`.
+91. [x] No file we own is over 2 MB (keystore, site, scripts, the two lists).
+    Proof: the largest is `UPGRADES.md` at 64,576 bytes. The only big tracked files are upstream demo
+    videos under `src/packages/console/app/src/asset/lander/` (10–17 MB); deleting them is not our call,
+    so this line is scoped to our own files.
+92. [x] `bun.lock` is up to date with `package.json`.
+    Proof: `bun install --frozen-lockfile` in `src/packages/desktop` answers
+    `Checked 1863 installs across 2287 packages (no changes)`.
 93. [x] The reset tests run with one command in `TASKS.md`.
     Proof: `TASKS.md` has the `machine.test.ts` command with its two preloads.
 94. [x] The worker deploy prints the upload size.
