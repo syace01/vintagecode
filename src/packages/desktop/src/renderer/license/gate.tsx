@@ -92,12 +92,6 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
     }
   }
 
-  // Short form for display only. The lease carries the full device id, because
-  // /v1/activate signs the string it was sent, so checks use device().
-  function fingerprint() {
-    return device().slice(0, 16)
-  }
-
   function device(): string {
     let id = localStorage.getItem(STORAGE.device)
 
@@ -394,9 +388,13 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
                 </Show>
               </Show>
 
+              <div class="fc-gate-device-row">
+                <span>{language.t("license.claimCode")}</span>
+                <span class="fc-gate-device">{device()}</span>
+              </div>
+
               <div class="fc-gate-foot">
                 <span>{language.t("license.foot")}</span>
-                <span class="fc-gate-device">claim code {fingerprint()}</span>
               </div>
             </div>
           </div>
@@ -595,9 +593,19 @@ const CSS = `
   line-height: 1.5;
 }
 
+.fc-gate-device-row {
+  margin-top: 24px;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--text-weaker, #6d7681);
+  font-size: 11px;
+}
+
 .fc-gate-foot {
-  margin-top: 26px;
-  padding-top: 16px;
+  margin-top: 10px;
+  padding-top: 12px;
   border-top: 1px solid var(--border-weak-base, #1b2026);
   display: flex;
   justify-content: space-between;
@@ -608,6 +616,9 @@ const CSS = `
 
 .fc-gate-device {
   font-family: var(--font-family-mono, ui-monospace, monospace);
+  user-select: all;
+  overflow-wrap: anywhere;
+  text-align: right;
 }
 
 .fc-gate-chip {

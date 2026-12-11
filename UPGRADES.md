@@ -58,7 +58,11 @@ Any payment test with real money belongs here too, when one exists.
    23 h 41 m. Not viewed in the running app.
 2. [x] Turn the chip red when the lease has less than 2 hours left.
    Proof: `fc-gate-chip-low` class; `remaining().low` pinned at the 2-hour edge.
-3. [ ] Show the device id in the gate window so support can match a key to a machine.
+3. [x] Show the device id in the gate window so support can match a key to a machine.
+   Proof: `gate.tsx` now prints the full 35-character id in its own row, not the 16-character
+   prefix it showed before. It is the same string `/v1/activate` sends and `devices.hwid` stores
+   (`keystore/schema.sql` says the full id, not a prefix). The old `fingerprint()` helper is gone.
+   Desktop typecheck: `No type errors in 3,399 files`. Not viewed in the running app.
 4. [ ] Add a Copy button next to the device id.
 5. [ ] Say which of the three seats this machine uses, for example "seat 2 of 3".
 6. [ ] Show the current tier on the gate: "checkpoint 1 of 3, 24 h".
