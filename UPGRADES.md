@@ -496,7 +496,17 @@ Any payment test with real money belongs here too, when one exists.
     to 3 on a missing or mistyped value. "a fourth device is refused with no_seats" pins the answer
     and that no row was added; "the reported limit is the one activate enforces" pins the fallback.
     95 keystore tests pass.
-71. [ ] Sign leases with a 24-hour window and refuse a skew over 5 minutes.
+71. [x] Sign leases with a 24-hour window and refuse a skew over 5 minutes.
+    Proof: the skew half was already in `verify.ts` and is now pinned at its edge:
+    `MAX_CLOCK_SKEW_SECONDS` is 300, a lease stamped further ahead than the local clock answers reason
+    `clock`, and the gate shows `license.error.clock` ("The clock on this computer is wrong. Set the
+    correct date and time, then try again.") instead of blaming the lease. The new case moves the
+    verifier's clock to 300 seconds behind the stamp and expects a pass, then to 301 and expects
+    `clock`. On the window: a lease is signed for the tier's hours (24, 36 or 42) capped by the key's
+    own expiry, and the verifier's ceiling is 48 hours, not 24. A 24-hour ceiling would refuse every
+    lease above the first tier, so the ceiling was left at 48 and a new case pins that the top tier's
+    42 hours still opens. 100 license tests pass and desktop typecheck reports no errors in 3,456
+    files. Not checked in a running app.
 72. [ ] Add a key id to the signed payload so a key can be revoked.
 73. [ ] Add a revoked-keys table and check it on activate.
 74. [ ] Add a `/v1/revoke` route that needs an admin token.
@@ -1997,7 +2007,11 @@ Any payment test with real money belongs here too, when one exists.
     The first run caught the ordering: the long-hex rule was eating the id before the device rule saw it.
 571. [ ] Hash the device id in D1, keep the plain id only when needed.
 572. [ ] Add a test that the hash is stable.
-573. [ ] Add a note on what the device hash is for.
+573. [x] Add a note on what the device hash is for.
+    Proof: `keystore/README.md` has a "Device ids in D1" note: what the hash answers, why 16 bytes is enough, why
+    HMAC with `HWID_SALT` keeps the id unreadable in a copied table, that the signed lease still carries the id,
+    and that rows written before the change hold the bare id. `schema.sql` and `src/device.ts` say the same in
+    their own words. `HWID_SALT` is listed with the other `wrangler secret put` lines.
 574. [x] Check the worker for path traversal and bad JSON.
     Proof: the worker reads no file — `keystore/src` has no `fs` and no `readFile`, so there is no path to traverse.
     Every route is an exact path or a regex with a fixed character class (`[A-Za-z0-9-]{4,64}` for a key), and

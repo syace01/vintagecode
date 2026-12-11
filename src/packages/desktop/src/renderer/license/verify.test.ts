@@ -165,6 +165,14 @@ describe("lease verifier", () => {
 
       expect((await verifyLease(token, PUBLIC_KEY, { hwid: claims.hwid, now: NOW })).ok).toBe(true)
     })
+
+    test("the longest tier, 42 hours, is well inside the ceiling", async () => {
+      // The worker signs a lease as long as the key's hours, and the top tier is 42. A 24-hour
+      // ceiling would refuse that lease, so this case pins the room the tiers need.
+      const { claims, token } = lease({ exp: NOW + 42 * 3600 })
+
+      expect((await verifyLease(token, PUBLIC_KEY, { hwid: claims.hwid, now: NOW })).ok).toBe(true)
+    })
   })
 
   test("a signature that differs in its last byte is refused", async () => {
@@ -203,6 +211,18 @@ describe("lease verifier", () => {
       const result = await verifyLease(token, PUBLIC_KEY, { hwid: claims.hwid, now: NOW - 240 })
 
       expect(result.ok).toBe(true)
+    })
+
+    test("five minutes behind the stamp is the edge, and one second more is refused", async () => {
+      // A one-hour lease stamped at NOW, moved so the gap under test is exactly `iat - now`. The short
+      // life keeps the 48-hour ceiling out of the way, so only the clock rule can answer.
+      const { claims, token } = lease({ iat: NOW, exp: NOW + 3600 })
+
+      expect((await verifyLease(token, PUBLIC_KEY, { hwid: claims.hwid, now: NOW - 300 })).ok).toBe(true)
+      expect(await verifyLease(token, PUBLIC_KEY, { hwid: claims.hwid, now: NOW - 301 })).toEqual({
+        ok: false,
+        reason: "clock",
+      })
     })
   })
 
