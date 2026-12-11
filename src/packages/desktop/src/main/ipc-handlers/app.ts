@@ -104,6 +104,7 @@ export const appHandlers = AppRpcs.toLayer(
                   "usage-reset",
                   Effect.logInfo("reset finished", {
                     version: app.getVersion(),
+                    count: UsageState.runCount(),
                     ok: report.ok,
                     via: report.via ?? "direct",
                     tries: report.tries,

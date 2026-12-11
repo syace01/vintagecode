@@ -54,8 +54,9 @@ export async function resetUsage(options: { automatic?: boolean } = {}): Promise
   // now, before anything closes.
   if (!writable(app.getPath("userData"))) return { status: "failed", reason: "folder" }
 
-  // One run, one log. The copy action in the dialog hands back this run's story, not a history.
-  UsageState.clearLog()
+  // One run, one log. The copy action in the dialog hands back this run's story, not a history. The
+  // run number is local only, and it counts every start on this machine.
+  UsageState.markRunStart()
 
   const cli = await resolveCli()
 

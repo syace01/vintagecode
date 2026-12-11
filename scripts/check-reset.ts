@@ -196,6 +196,19 @@ const checks: Array<[string, () => boolean]> = [
       !removals.some((line) => /LiteralPath\s+\$stateDirectory\s*\)?\s*$/.test(line))
     )
   }],
+  ["341 the relaunch uses the same install path", () => {
+    // The same executable and working folder reach both the console's launch and the supervisor's own
+    // fallback launch, so a relaunch cannot start a different copy of the app.
+    const launch = script.slice(script.indexOf("Phase 'relaunching VintageCode'"))
+
+    return (
+      launch.includes("$restartExe") &&
+      launch.includes("-WorkingDirectory $restartCwd") &&
+      script.includes("C:\\app.exe") &&
+      supervisor.includes("C:\\app.exe") &&
+      supervisor.includes("C:\\dir")
+    )
+  }],
   ["321 the three routes are tried in order", () => {
     // WARP first, tor when WARP refuses, then a direct connection: three named routes, and the
     // relaunch comes after all of them.

@@ -820,8 +820,13 @@ Any payment test with real money belongs here too, when one exists.
     Proof: new case in `machine.test.ts` — a report is consumed, the dialog is dismissed, and the next
     press reaches `confirming`, then `armed`, so the second reset is a fresh confirmation and not a
     stale retry. `bun test` on the file answers `15 pass, 0 fail`. The second run itself was not run.
-335. [ ] Add a test that a reset during onboarding works.
-336. [ ] Add a test that a reset from the error screen works.
+335. [ ] **Blocked — the app's tests have no screen to mount.** Its unit tests are pure (`machine.test.ts`),
+    and the pill is mounted inside the shell (`shell.tsx`), so "during onboarding" would need a component
+    or e2e harness that renders that route with a dialog context. The reset machine itself does not depend
+    on onboarding; what is untested is the mount.
+336. [ ] **Blocked — same harness gap as 335.** The error screen is a route inside the shell, and no test
+    in the repo mounts the shell or its dialog provider. The pill lives outside the routes, so the code
+    path does not change; the test would prove the mount, and that needs the harness first.
 337. [x] Make the reset confirm text short and plain.
     Proof: the description is now one short sentence — `VintageCode closes, changes your IP, checks free
     usage, then reopens.` — and the details sit in three quiet lines under it (last reset, current
@@ -833,9 +838,24 @@ Any payment test with real money belongs here too, when one exists.
     reversed` finds nothing outside this list (the one other hit is a Console docs page about workspace
     deletion). The confirmation says the opposite of a warning, and it is true: projects and the key
     stay, the login is backed up and restored when the run fails, and Undo stops a confirmed press.
-339. [ ] Add the reset count to the local log, no upload.
-340. [ ] Check the reset on the installed 2.2.8 build, not only in tests.
-341. [ ] Add a test that the relaunch uses the same install path.
+339. [x] Add the reset count to the local log, no upload.
+    Proof: new `count.ts` keeps `usage-reset-count.json` in the app's data folder; `UsageState.markRunStart()`
+    clears the run log and bumps the count, and `resetUsage` calls it at the start. The structured log line
+    written when a boot reads the report now carries `count`, next to `version`, `ok`, `via`, `tries`,
+    `durationMs` and `interrupted`. Nothing leaves the machine: the line goes to the app's own log files.
+    `count.test.ts` has 3 cases (a fresh machine starts at 1 and goes up, a broken file reads as 0, a
+    negative or text count is refused), `bun test ./src/main/usage-reset/count.test.ts` answers `3 pass, 0
+    fail`, and desktop typecheck reports `No type errors in 3,406 files`. No reset ran, so no line was read
+    from a real log.
+340. [ ] **Blocked — needs the installed build and a person to watch it.** The reset closes the app, moves
+    the network and reopens; that can only be seen on a real install, and 2.2.8 is the build already on
+    disk. The list already carries this as a person item under **What stays blocked**.
+341. [x] Add a test that the relaunch uses the same install path.
+    Proof: new check 341 in `scripts/check-reset.ts` reads both generated scripts and requires the
+    console's launch phase to use `$restartExe` and `-WorkingDirectory $restartCwd`, and both scripts to
+    name the same executable (`C:\app.exe`) and folder (`C:\dir`) from the one `restart` option. The
+    first run failed at `45/46` because the variable is `$restartExe`, not `$restartExecutable`; the
+    check was fixed, not the script. `bun scripts/check-reset.ts` now answers `46/46 checks pass`, exit 0.
 342. [ ] Add a test that a portable build relaunches too.
 343. [ ] Add a silent mode that skips the toast when the app restarts.
 344. [ ] Make the reset toast readable at 150 percent zoom.

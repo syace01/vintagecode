@@ -5,6 +5,7 @@ import { connect } from "node:net"
 import { join } from "node:path"
 import { app } from "electron"
 import { Option, Schema } from "effect"
+import { bumpResetCount, readResetCount } from "./count"
 import { tailLines } from "./log-tail"
 import { savedRouteIsDead } from "./route"
 
@@ -170,6 +171,18 @@ export function readLog(lines = 50): string {
   if (!existsSync(paths.log())) return ""
 
   return tailLines(readText(paths.log()), lines)
+}
+
+/** The start of a run: one log per run, and the run number on this machine goes up by one. */
+export function markRunStart() {
+  clearLog()
+
+  return bumpResetCount(app.getPath("userData"))
+}
+
+/** The number of the last run this machine started, for the log line a later boot writes. */
+export function runCount() {
+  return readResetCount(app.getPath("userData"))
 }
 
 /** Called when the person copies the log: the next run starts a fresh one instead of growing forever. */
