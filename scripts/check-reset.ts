@@ -1,7 +1,7 @@
 // Checks the generated usage-reset script without running it: syntax, timeouts, sleeps, logging,
 // cleanup, temp paths and size. Run it with `bun scripts/check-reset.ts`. A fail exits 1.
 import { execFileSync } from "node:child_process"
-import { mkdirSync, writeFileSync } from "node:fs"
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { consoleScript, supervisorScript } from "../src/packages/desktop/src/main/usage-reset/console-script"
@@ -24,7 +24,14 @@ const supervisor = supervisorScript({
   script: join(work, "reset.ps1"),
   exitFile: "C:\\Users\\sample\\AppData\\Roaming\\VintageCode\\usage-reset-exit.json",
   timeoutSeconds: 300,
+  stateDirectory: "C:\\Users\\sample\\AppData\\Roaming\\VintageCode",
+  restart: { executable: "C:\\app.exe", args: ["--flag", "a b"], directory: "C:\\dir" },
 })
+
+const resetSource = readFileSync(
+  join(import.meta.dir, "../src/packages/desktop/src/main/usage-reset/index.ts"),
+  "utf8",
+)
 
 const scriptPath = join(work, "reset.ps1")
 writeFileSync(scriptPath, script)
@@ -122,7 +129,12 @@ const checks: Array<[string, () => boolean]> = [
   ["63 the app cache is cleared with the login", () => script.includes("function ClearCache") && script.includes("  ClearCache")],
   ["64 the exit cache keeps the recorded time", () => !script.includes('"$_|$now"') && script.includes("$_.Split('|')[0] -ne $ip")],
   ["65 two route attempts at most", () => script.includes("$attempt -le 2") && !script.includes("$attempt -le 3")],
-  ["66 the engine is waited out, not just signalled", () => script.includes("Get-Process -Name 'opencode*', 'vintagecode*'") && script.includes("$left.Count -eq 0")],
+  ["66 the engine is waited out and its absence is proven", () =>
+    script.includes("function GetEngineProcesses") &&
+    script.includes("function Test-EngineGone") &&
+    script.includes("if (-not (Test-EngineGone))") &&
+    script.includes("$left.Count -eq 0") &&
+    !script.includes("'opencode*', 'vintagecode*'")],
   ["67 the supervisor parses without a syntax error", () => {
     try {
       execFileSync("powershell.exe", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", supervisorParsePath], { stdio: "ignore" })
@@ -133,6 +145,18 @@ const checks: Array<[string, () => boolean]> = [
   }],
   ["68 the supervisor has a hard timeout and kills the tree", () => supervisor.includes("WaitForExit($timeout * 1000)") && supervisor.includes("taskkill.exe /PID $process.Id /T /F") && supervisor.includes("$process.ExitCode")],
   ["69 the supervisor records the exit code and retries once", () => supervisor.includes("$exitFile") && supervisor.includes("$code = Invoke-Reset\n") && (supervisor.match(/\$code = Invoke-Reset/g)?.length ?? 0) === 2],
+  ["70 the pre-flight probe is bounded and falls through", () =>
+    resetSource.includes("20_000") && resetSource.includes("finish(undefined)") && resetSource.includes("300 - Math.round(precheckMs / 1000)")],
+  ["71 a timeout has its own reason and restores the login", () =>
+    supervisor.includes("$reason = 'timeout'") && supervisor.includes("usage-reset-auth-backup") && supervisor.includes("Start-Process -FilePath $env:ComSpec")],
+  ["72 one flaky usage answer does not fail the run", () => script.includes("function ConfirmUsage([int]$Attempts = 3)") && script.includes("$successes -ge 2")],
+  ["73 a proven exit leaves the bad list", () => script.includes("if ($success -and $finalIp) {\n  RemoveBadExit $finalIp")],
+  ["74 the restore is guarded against a missing backup", () => script.includes("if (-not (Test-Path -LiteralPath $manifest -PathType Leaf)) { return }")],
+  ["75 a failed backup aborts before the delete", () => {
+    const copy = script.indexOf("Copy-Item -LiteralPath $auth")
+    const abort = script.indexOf("the login backup failed")
+    return copy > 0 && abort > copy && script.includes("$aborted = $true")
+  }],
 ]
 
 let failed = 0

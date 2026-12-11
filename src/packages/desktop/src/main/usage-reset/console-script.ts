@@ -370,7 +370,9 @@ function TestUsage {
 # Two clean answers, not one: an exit on the edge of a window can answer a single request and then
 # refuse the next. Limited answers in between do not erase the successes. An unverifiable probe returns
 # null so the caller keeps the old address-change-only behaviour instead of burning registrations.
-function ConfirmUsage([int]$Attempts = 2) {
+# Three attempts, two good answers: one flaky reply must not fail a run that has already paid for a
+# route. A limited reply still counts against the two.
+function ConfirmUsage([int]$Attempts = 3) {
   $successes = 0
 
   for ($attempt = 1; $attempt -le $Attempts; $attempt++) {
@@ -425,14 +427,32 @@ function FindTor {
 # Ends this app's engines, not every Bun process on the machine. An opencode image is ours by name; a bun
 # process is ours only when its command line points at this build. A blanket bun kill took unrelated
 # projects down with it and bought nothing: the relaunched app starts its own engine anyway.
+# An opencode image is ours by name. A bun process is ours only when its command line points at this
+# build. A name like vintagecode* also matches the installer or a second instance the user opened.
+function GetEngineProcesses {
+  $found = @()
+
+  foreach ($name in @('opencode*')) {
+    $found += @(Get-Process -Name $name -ErrorAction SilentlyContinue | Where-Object { $_.Id -ne $PID })
+  }
+
+  try {
+    $found += @(Get-CimInstance Win32_Process -Filter "Name = 'bun.exe'" -ErrorAction Stop |
+      Where-Object { $_.CommandLine -and ($_.CommandLine -match 'opencode|vintagecode') } |
+      ForEach-Object { Get-Process -Id $_.ProcessId -ErrorAction SilentlyContinue })
+  } catch {}
+
+  return @($found | Where-Object { $_ } | Sort-Object Id -Unique)
+}
+
 function StopEngine {
-  foreach ($name in @('opencode*', 'vintagecode*', 'vintagecode*')) {
+  foreach ($name in @('opencode*')) {
     try { Stop-Process -Name $name -Force -ErrorAction SilentlyContinue } catch {}
   }
 
   try {
     Get-CimInstance Win32_Process -Filter "Name = 'bun.exe'" -ErrorAction Stop |
-      Where-Object { $_.CommandLine -and ($_.CommandLine -match 'opencode|vintagecode|vintagecode') } |
+      Where-Object { $_.CommandLine -and ($_.CommandLine -match 'opencode|vintagecode') } |
       ForEach-Object {
         try { Stop-Process -Id $_.ProcessId -Force -ErrorAction Stop } catch {}
       }
@@ -442,7 +462,7 @@ function StopEngine {
   $deadline = (Get-Date).AddSeconds(3)
 
   while ((Get-Date) -lt $deadline) {
-    $left = @(Get-Process -Name 'opencode*', 'vintagecode*' -ErrorAction SilentlyContinue | Where-Object { $_.Id -ne $PID })
+    $left = @(GetEngineProcesses)
 
     if ($left.Count -eq 0) { break }
 
@@ -451,6 +471,12 @@ function StopEngine {
   }
 
   Start-Sleep -Milliseconds 250
+}
+
+# The login is safe to delete only when the old engine is gone. A survivor keeps a live session, so a
+# fresh login would reuse what was already burned.
+function Test-EngineGone {
+  return (@(GetEngineProcesses).Count -eq 0)
 }
 
 # Kills a tor binary previously spawned by this script (recognised by the vintagecode
@@ -688,6 +714,7 @@ if ($torExe) {
 $success = $false
 $verified = $false
 $warpDone = $false
+$aborted = $false
 $refusals = 0
 $sameIp = 0
 
@@ -712,9 +739,22 @@ try {
 
   Step 'stopping the background engine so the fresh session starts clean...'
   StopEngine
+
+  if (-not (Test-EngineGone)) {
+    $aborted = $true
+    throw 'the background engine did not stop, so the login was left untouched.'
+  }
+
   Step 'backing up the login and clearing the cached session...'
-  ClearAuth
-  ClearCache
+
+  try {
+    ClearAuth
+    ClearCache
+  } catch {
+    # No backup means no delete: a restore with nothing to restore would log the user out anyway.
+    $aborted = $true
+    throw ('the login backup failed, so nothing was deleted: ' + $_.Exception.Message)
+  }
 
   $before = $null
   try { $before = TraceIp } catch {}
@@ -733,7 +773,19 @@ try {
     Step 'rotating straight away; the new address is the one that gets checked.'
   }
 
-  if (-not $verified) {
+  # The tor fallback starts before WARP rotates, so its bootstrap runs while the second attempt works.
+  # A WARP refusal then falls through in seconds instead of paying the full wait at the end.
+  if (-not $torExe -and $torFetched -and (Test-Path -LiteralPath $torFetched -PathType Leaf)) {
+    $torExe = $torFetched
+
+    try {
+      $torWarm = Start-Process -FilePath $torExe -ArgumentList @('--HTTPTunnelPort', '9250', '--SocksPort', '0', '--DataDirectory', $torData) -WindowStyle Hidden -PassThru -ErrorAction Stop
+    } catch {
+      $torWarm = $null
+    }
+  }
+
+  if (-not $verified -and -not $aborted) {
     Phase 'rotating the tunnel'
 
     Step 'looking for the WARP client...'
@@ -920,7 +972,7 @@ try {
 # instead of a third registration: tor on a dedicated HTTP tunnel port, which both the app
 # (Chromium proxy switch) and the engine (HTTPS_PROXY) can traverse; socks5 by contrast
 # stops the engine bridge.
-if (-not $warpDone) {
+if (-not $warpDone -and -not $aborted) {
   Write-Host ''
 
   Phase 'warp is stuck - trying tor instead'
@@ -1057,6 +1109,12 @@ if (-not $warpDone) {
       }
     }
   }
+}
+
+# A proven address leaves the bad list: keeping it there with an old timestamp would make it expire
+# first, which is backwards. A failed address keeps the time it was recorded.
+if ($success -and $finalIp) {
+  RemoveBadExit $finalIp
 }
 
 # The login goes back before anything is written down: a failed reset must leave the machine as it was.
@@ -1214,6 +1272,10 @@ export type SupervisorOptions = {
   /** Where the exit code lands, so the relaunched app can see how the run ended. */
   exitFile: string
   timeoutSeconds: number
+  /** The app's userData folder: the login backup and lock live there. */
+  stateDirectory: string
+  /** How to start the app again when a killed worker never reached its own relaunch. */
+  restart: RestartCommand
 }
 
 /**
@@ -1222,6 +1284,8 @@ export type SupervisorOptions = {
  * reporting. The app quits during the reset, so this supervisor is the process that keeps the handle.
  */
 export function supervisorScript(options: SupervisorOptions): string {
+  const restartArguments = options.restart.args.map(windowsArgument).join(" ")
+
   return `$ErrorActionPreference = 'Continue'
 $script = ${ps(options.script)}
 $exitFile = ${ps(options.exitFile)}
@@ -1255,8 +1319,40 @@ if ($code -ne 0 -and $code -ne 1 -and $code -ne 124) {
   $code = Invoke-Reset
 }
 
+$reason = 'exit'
+
+# 124 means the worker was killed mid-run: the machine is in an unknown state, not simply failed. The
+# login goes back and the app starts again, because the worker never reached its own relaunch.
+if ($code -eq 124) {
+  $reason = 'timeout'
+  $stateDirectory = ${ps(options.stateDirectory)}
+  $manifest = Join-Path $stateDirectory 'usage-reset-auth-backup\\manifest.txt'
+
+  if (Test-Path -LiteralPath $manifest -PathType Leaf) {
+    foreach ($line in @(Get-Content -LiteralPath $manifest)) {
+      $parts = $line.Split('|')
+
+      if ($parts.Count -eq 2 -and (Test-Path -LiteralPath $parts[1] -PathType Leaf)) {
+        New-Item -ItemType Directory -Force -Path (Split-Path -Parent $parts[0]) | Out-Null
+        Copy-Item -LiteralPath $parts[1] -Destination $parts[0] -Force -ErrorAction SilentlyContinue
+      }
+    }
+
+    Remove-Item -LiteralPath (Split-Path -Parent $manifest) -Recurse -Force -ErrorAction SilentlyContinue
+  }
+
+  Remove-Item -LiteralPath (Join-Path $stateDirectory 'usage-reset.lock') -Force -ErrorAction SilentlyContinue
+
+  try {
+    $relaunch = '"' + ${ps(options.restart.executable)} + '"'
+    if (${ps(restartArguments)}) { $relaunch = $relaunch + ' ' + ${ps(restartArguments)} }
+    Start-Process -FilePath $env:ComSpec -ArgumentList ('/c start "" ' + $relaunch) -WorkingDirectory ${ps(options.restart.directory)} -WindowStyle Hidden -ErrorAction Stop
+  } catch {}
+}
+
 $payload = @{
   code = [int]$code
+  reason = $reason
   at = [int64]((Get-Date).ToUniversalTime() - [datetime]'1970-01-01T00:00:00Z').TotalMilliseconds
 }
 

@@ -16,6 +16,10 @@ import { UsageState } from "./state"
 
 const locate = promisify(execFile)
 
+// The pre-flight probe runs before the reset starts, so its time comes out of the supervisor's own
+// budget instead of adding to it.
+let precheckMs = 0
+
 
 const Registration = Schema.fromJsonString(Schema.Struct({ managed: Schema.optionalKey(Schema.Boolean) }))
 
@@ -160,7 +164,9 @@ function openConsole(
     `\uFEFF${supervisorScript({
       script,
       exitFile: join(stateDirectory, "usage-reset-exit.json"),
-      timeoutSeconds: 300,
+      timeoutSeconds: Math.max(60, 300 - Math.round(precheckMs / 1000)),
+      stateDirectory,
+      restart,
     })}`,
     "utf8",
   )
@@ -193,6 +199,7 @@ function openConsole(
  * an isolated data folder, so a soft limit line in the log does not have to cost an address.
  */
 export async function usageWorks(): Promise<boolean | undefined> {
+  const started = Date.now()
   const cli = probeCli()
 
   if (!cli) return undefined
@@ -202,6 +209,11 @@ export async function usageWorks(): Promise<boolean | undefined> {
   for (const name of ["data", "config", "state", "cache"]) mkdirSync(join(root, name), { recursive: true })
 
   return new Promise((resolve) => {
+    const finish = (value: boolean | undefined) => {
+      precheckMs = Date.now() - started
+      resolve(value)
+    }
+
     const child = spawn(
       cli,
       ["run", "--standalone", "--model", "opencode/deepseek-v4.1-flash-free", "Reply with exactly FC_OK and nothing else."],
@@ -221,24 +233,27 @@ export async function usageWorks(): Promise<boolean | undefined> {
 
     let text = ""
 
+    // Bounded at 20 seconds: a cold profile must not become a stall on every reset. A probe that
+    // cannot answer falls through to the reset, because one wasted address is cheaper than a dead
+    // feature.
     const timer = setTimeout(() => {
       child.kill()
-      resolve(undefined)
-    }, 30_000)
+      finish(undefined)
+    }, 20_000)
 
     child.stdout?.setEncoding("utf8").on("data", (chunk: string) => (text += chunk))
     child.stderr?.setEncoding("utf8").on("data", (chunk: string) => (text += chunk))
     child.once("error", () => {
       clearTimeout(timer)
-      resolve(undefined)
+      finish(undefined)
     })
     child.once("close", (code) => {
       clearTimeout(timer)
 
-      if (/free usage limit/i.test(text)) return resolve(false)
-      if (code === 0 && /FC_OK/.test(text)) return resolve(true)
+      if (/free usage limit/i.test(text)) return finish(false)
+      if (code === 0 && /FC_OK/.test(text)) return finish(true)
 
-      resolve(undefined)
+      finish(undefined)
     })
   })
 }
