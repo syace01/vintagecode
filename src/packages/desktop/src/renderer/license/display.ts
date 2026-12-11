@@ -53,6 +53,21 @@ export function expiryParts(exp: number): Expiry {
   }
 }
 
+// The chip can say when the lease last checked out. A time from today needs no day; an older one
+// does, so a key that has not been checked for a week does not look fresh.
+export function checkedLabel(at: number, now = Date.now()): string {
+  if (!Number.isFinite(at) || at <= 0) return ""
+
+  const then = new Date(at)
+  if (!Number.isFinite(then.getTime())) return ""
+
+  const time = `${String(then.getHours()).padStart(2, "0")}:${String(then.getMinutes()).padStart(2, "0")}`
+
+  if (then.toDateString() === new Date(now).toDateString()) return time
+
+  return `${MONTHS[then.getMonth()] ?? "—"} ${then.getDate()}, ${time}`
+}
+
 // A device name is typed by the person who owns the machine and shown back to them, so it is kept
 // on one line, trimmed, and short enough for the row beside the device id.
 export const NAME_MAX = 40

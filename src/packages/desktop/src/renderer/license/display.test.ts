@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test"
 import {
+  checkedLabel,
   checkRunning,
   cleanDeviceName,
   errorCode,
@@ -97,6 +98,28 @@ describe("expiringSoon", () => {
     expect(expiringSoon((NOW + LOW_MS - 1) / 1000, NOW)).toBe(true)
     expect(expiringSoon(NOW / 1000, NOW)).toBe(false)
     expect(expiringSoon((NOW - 1000) / 1000, NOW)).toBe(false)
+  })
+})
+
+describe("checkedLabel", () => {
+  test("says nothing before the first check", () => {
+    expect(checkedLabel(0)).toBe("")
+    expect(checkedLabel(Number.NaN)).toBe("")
+    expect(checkedLabel(-1)).toBe("")
+  })
+
+  test("a check from today is the time only", () => {
+    const at = new Date(2026, 4, 6, 9, 5).getTime()
+    const now = new Date(2026, 4, 6, 18, 0).getTime()
+
+    expect(checkedLabel(at, now)).toBe("09:05")
+  })
+
+  test("an older check carries its day", () => {
+    const at = new Date(2026, 0, 3, 14, 41).getTime()
+    const now = new Date(2026, 4, 6, 18, 0).getTime()
+
+    expect(checkedLabel(at, now)).toBe("Jan 3, 14:41")
   })
 })
 

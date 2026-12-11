@@ -220,7 +220,12 @@ Any payment test with real money belongs here too, when one exists.
     48 license tests still pass. Not viewed in a running app.
 32. [ ] Show the public key id (`vc-w7p0mgby`) in an About dialog for transparency.
 33. [ ] Add a "verify key" action that re-checks the lease against the server now.
-34. [ ] Show the last successful check time.
+34. [x] Show the last successful check time.
+    Proof: the chip carries `last check 09:05` (key `license.checked`, class `fc-gate-chip-checked`);
+    the time is stored in `vintagecode.license.checked-at` after a stored lease verifies and after an
+    activation succeeds, and cleared on sign out. `display.test.ts` adds 3 cases: nothing before a
+    check, today as the time only, an older check as `Jan 3, 14:41` (51 tests pass). Desktop
+    typecheck says `No type errors in 3,399 files`. Not viewed in a running app.
 35. [ ] Keep the gate from opening when no network is present, with an offline message.
 36. [ ] Add an offline grace of 24 hours after a good check.
 37. [ ] Show the offline grace time left in the chip.

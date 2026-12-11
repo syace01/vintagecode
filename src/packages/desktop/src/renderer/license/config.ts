@@ -43,6 +43,8 @@ export const STORAGE = {
   pending: "vintagecode.license.pending",
   // The name this machine is given by the person using it. It never leaves the machine.
   name: "vintagecode.license.device-name",
+  // When the lease last verified on this machine. Only the time, never the lease or the key.
+  checkedAt: "vintagecode.license.checked-at",
 } as const
 
 // The embedded browser is not used; Work.ink opens in the system browser.

@@ -33,6 +33,7 @@ export const dict = {
   "license.chip.until": "until {{month}} {{day}}, {{time}}",
   "license.chip.warn": "This key ends in under a day.",
   "license.chip.getKey": "Get a new key",
+  "license.checked": "last check {{time}}",
   "license.error.empty": "Paste the key first.",
   "license.error.noSeats": "That key is already active on another device. Deactivate it there, or get a new key.",
   "license.error.expired": "That key has expired. Get a fresh one from Work.ink.",

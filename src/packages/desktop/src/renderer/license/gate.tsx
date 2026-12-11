@@ -28,6 +28,7 @@ import {
   STORAGE,
 } from "./config"
 import {
+  checkedLabel,
   checkRunning,
   cleanDeviceName,
   errorCode,
@@ -86,6 +87,7 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
   const [draftName, setDraftName] = createSignal("")
   const [editingName, setEditingName] = createSignal(false)
   const [revealed, setRevealed] = createSignal(false)
+  const [checkedAt, setCheckedAt] = createSignal(0)
 
   let poll: ReturnType<typeof setInterval> | undefined
   let copiedTimer: ReturnType<typeof setTimeout> | undefined
@@ -152,6 +154,14 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
     } catch {
       // A gate must still show its error when the log bridge is missing.
     }
+  }
+
+  // A check that ends well is worth a time stamp. The chip says when this machine last saw the
+  // lease verify, so a key carried over from a week ago does not look freshly checked.
+  function markChecked() {
+    const at = Date.now()
+    localStorage.setItem(STORAGE.checkedAt, String(at))
+    setCheckedAt(at)
   }
 
   function stopPoll() {
@@ -230,6 +240,8 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
   onMount(async () => {
     // The name lives on this machine only, so it is read before any network work.
     setDeviceName(localStorage.getItem(STORAGE.name) ?? "")
+    // The last good check is local as well, so the chip can show it before any network answer.
+    setCheckedAt(Number(localStorage.getItem(STORAGE.checkedAt) ?? 0))
 
     // Dev-only escape hatch for working on the app itself; compiled out of
     // production bundles because import.meta.env.DEV is false there.
@@ -251,6 +263,7 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
     const result = await verifyLease(stored, LICENSE_PUBLIC_KEY, { hwid: device() })
 
     if (result.ok) {
+      markChecked()
       setClaims(result.claims)
       setPhase("ready")
       return
@@ -344,6 +357,7 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
       localStorage.setItem(STORAGE.lease, data.lease)
       // The key is now a lease on this device, so there is nothing left to resume.
       localStorage.removeItem(STORAGE.pending)
+      markChecked()
       setClaims(verified.claims)
       setNotice("")
       setPhase("ready")
@@ -451,6 +465,8 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
 
   function signOut() {
     localStorage.removeItem(STORAGE.lease)
+    localStorage.removeItem(STORAGE.checkedAt)
+    setCheckedAt(0)
     setClaims(undefined)
     setPhase("locked")
     setNotice("")
@@ -697,6 +713,13 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
                 </span>
                 <Show when={!left().expired}>
                   <span class="fc-gate-chip-until">{language.t("license.chip.until", expiryParts(value().exp))}</span>
+                </Show>
+                <Show when={checkedLabel(checkedAt())}>
+                  {(label) => (
+                    <span class="fc-gate-chip-checked">
+                      {language.t("license.checked", { time: label() })}
+                    </span>
+                  )}
                 </Show>
                 <Show when={expiringSoon(value().exp)}>
                   <button
@@ -1014,6 +1037,11 @@ const CSS = `
 .fc-gate-chip-warn { color: #f2c06d !important; }
 
 .fc-gate-chip-until {
+  color: var(--text-weaker, #6d7681);
+  white-space: nowrap;
+}
+
+.fc-gate-chip-checked {
   color: var(--text-weaker, #6d7681);
   white-space: nowrap;
 }
