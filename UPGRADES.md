@@ -1895,8 +1895,15 @@ Any payment test with real money belongs here too, when one exists.
     Proof: new `.github/workflows/secrets.yml` runs the same script on every push and every pull request, with no
     install step, so a key pasted into the repository is caught before a release. The scan takes seconds: it reads
     the files with Node's own API and has no dependencies.
-553. [ ] Rotate the Work.ink API key that was pasted in chat.
-554. [ ] Write the rotation steps in 3 lines.
+553. [ ] **Blocked — it needs the dashboard, not the code.** Rotating the key means making a new one in the Work.ink
+    dashboard and putting it into Cloudflare with `wrangler secret put`, and the person who owns those accounts has
+    to do it. The steps are written (554); the action is not one an agent should take on a live key that pays for
+    gates.
+554. [x] Write the rotation steps in 3 lines.
+    Proof: new `docs/rotation.md`, three numbered steps: the signing key (run `bun run keys`, put the four secrets,
+    change the two pinned values in one commit, ship before rotating), the Work.ink key (new key, `wrangler secret
+    put`, one gate end to end, delete the old one), and a note in the release notes. Each command is the one the
+    code already names.
 555. [x] Keep `.dev.vars` out of git and out of the bundle.
     Proof: `git check-ignore -v keystore/.dev.vars` answers `keystore/.gitignore:3:.dev.vars`, and
     `git ls-files | grep -c dev.vars` answers 0 — the file exists on this machine (for local runs) and git does
@@ -1911,7 +1918,10 @@ Any payment test with real money belongs here too, when one exists.
     icon). They now expect the real config: `ai.vintagecode.desktop`, `.dev`, `.beta`, the Pages feed at
     `https://vintagecode-updates.pages.dev/<channel>/`, and the ICNS on every channel. The file answers
     `12 pass, 0 fail`.
-557. [ ] Pin the public key and the kid in one file with a comment.
+557. [x] Pin the public key and the kid in one file with a comment.
+    Proof: both are in `renderer/license/config.ts`: `LICENSE_PUBLIC_KEY` (SPKI, DER, base64 — "exactly what the
+    keystore prints at /health") and `LICENSE_KID` ("the key id inside every lease"), each with a comment saying
+    what it must match, plus a note above them on the four rotation commands.
 558. [ ] Add a test that the pinned key matches the worker's answer.
 559. [ ] Sign the lease payload with a key id, so rotation is safe.
 560. [ ] Add support for two live keys during a rotation.
