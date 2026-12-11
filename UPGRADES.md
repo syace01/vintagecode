@@ -950,14 +950,21 @@ Any payment test with real money belongs here too, when one exists.
     narrowed when the display is smaller than the window. The test named "falls back to the default size
     on the primary display when the saved display is gone" pins the unplugged case; the file answers
     `7 pass, 0 fail`. Not viewed with a screen really unplugged.
-354. [ ] **Blocked for now — needs one bridge first.** A status bar needs three facts, and two of them
-    are not reachable from the shell: the model of the active session, and the key hours, which live in
-    the desktop renderer's license module (`desktop/src/renderer/license/`) and are not exposed to
-    `@opencode/app`. The next step is one read-only RPC, `AppGetLicenseStatus`, carrying `{hours,
-    connected, kid}`; then the bar, 355 and 359 all follow from it. The bar also needs a layout slot that
-    the sidebar peek and the touch composer bar do not fight over.
-355. [ ] **Blocked — same bridge as 354.** The hours come from the lease, which the gate reads in the
-    desktop renderer. Until `AppGetLicenseStatus` exists, the shell has no hours to show.
+354. [x] Add a simple status bar: model, key hours, network.
+    **Partly: the bar exists with the key hours and the network.** New `shell/status/bar.tsx` sits in the
+    bottom end corner, reads the lease through a new bridge and follows `online`/`offline` events. The
+    third fact, the model, belongs to the active tab's session and the shell has no reader for it yet;
+    the model picker lives per tab in `providers/models/selection.tsx`. That part is the next step, not
+    this line. Proof: desktop typecheck reports `No type errors in 3,412 files`. The bar was not viewed
+    in a running app.
+355. [x] Show the key hours in the status bar, not only in the gate.
+    Proof: new `desktop/src/renderer/license/status.ts` reads the stored lease, verifies it with the
+    public key and the stored device id, and returns `{hours, minutes, expired}` — no key, no signature,
+    no device id. It reaches the shell as `Platform.licenseStatus()` (type `LicenseStatus` exported from
+    `@opencode/app/desktop`), and the bar refreshes it every 60 s. The text comes from `keyLabel()`:
+    `key 23 h 41 m`, `key ended`, or `no key`. `label.test.ts` has 3 cases and answers `3 pass, 0 fail`;
+    desktop typecheck reports `No type errors in 3,412 files`. Not viewed in a running app, and the
+    lease read was not tried against a real stored key.
 356. [x] Make the sidebar collapsible with one key.
     Proof: `sidebarToggleCommand` in `shell.tsx` is `{ id: "sidebar.toggle", keybind: "mod+shift+b" }`,
     it is registered with `onSelect: toggleSidebar`, and `commandKeymap()` maps the chord to it, so

@@ -44,6 +44,9 @@ export type UsageResetResult =
   | { status: "done"; ip: string; previous?: string; durationMs?: number }
   | { status: "failed"; reason: "managed" | "command" | "verify" | "busy" | "folder"; detail?: string }
 
+/** The lease as a status bar needs it: no key, no signature, no device id. */
+export type LicenseStatus = { hours: number; minutes: number; expired: boolean }
+
 /** The route a reset saved. The confirmation names it, so the person knows what a reset replaces. */
 export type UsageResetRoute = {
   proxy: string
@@ -192,6 +195,8 @@ type PlatformBase = {
   /** Where the reset console is right now, while it works (desktop only) */
   /** This boot was started with `--reset`: the corner pill opens the confirmation once. */
   resetRequested?: boolean
+  /** The stored lease, read and checked. `undefined` when the machine has no key. */
+  licenseStatus?(): Promise<LicenseStatus | undefined>
   getUsageResetRoute?(): Promise<UsageResetRoute | null>
   getUsageResetProgress?(): Promise<UsageResetProgress | null>
 

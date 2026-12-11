@@ -8,6 +8,7 @@ export { loadLocaleDict, normalizeLocale, type Locale, useLanguage } from "./run
 
 export {
   type FatalRendererErrorLog,
+  type LicenseStatus,
   type Platform,
   PlatformProvider,
   type UsageResetProgress,

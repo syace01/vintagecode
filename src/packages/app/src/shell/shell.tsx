@@ -27,6 +27,7 @@ import { createPanelMotion, guardClosingFocus, panelOpacity, setPanelResizing } 
 import { createSidebarPeek } from "@/shell/sidebar-peek"
 import { UsageResetButton } from "@/shell/usage-reset/button"
 import { DiagnosticsCommand } from "@/shell/diagnostics/command"
+import { StatusBar } from "@/shell/status/bar"
 import { windowDragEnabled } from "@/session/header/drag-area"
 
 type SidebarPose = { closed: number; peek: number | undefined }
@@ -325,6 +326,7 @@ export default function Layout(props: ParentProps) {
       <PluginSlot at="window.bottom" input={{}} />
       <UsageResetButton />
       <DiagnosticsCommand />
+      <StatusBar />
       <ToastRegion />
       <UploadToastHost />
     </div>

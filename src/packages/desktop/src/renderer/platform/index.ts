@@ -5,6 +5,7 @@ import { windowFullscreen } from "../window/fullscreen"
 import { DragCancelEvent } from "../../shared/ipc-transport"
 import { createPluginBridge } from "../plugins"
 import { LICENSE_KID } from "../license/config"
+import { licenseStatus } from "../license/status"
 import { createDesktopFiles } from "./files"
 import { createDesktopMenuAction } from "./menu"
 import { createDesktopNotify } from "./notifications"
@@ -34,6 +35,7 @@ export function createDesktopPlatform(api: ElectronAPI, windowState: DesktopWind
     restart: async () => api.relaunch(),
     resetUsage: () => api.resetUsage(),
     resetRequested: api.getWindowBootstrap().resetRequested === true,
+    licenseStatus: () => licenseStatus(),
     getUsageResetReport: () => api.getUsageResetReport(),
     getUsageResetRoute: () => api.getUsageResetRoute(),
     getUsageResetProgress: () => api.getUsageResetProgress(),
