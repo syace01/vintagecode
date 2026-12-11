@@ -2,6 +2,15 @@
 
 A backlog of 1000 small upgrades for VintageCode, grouped by area. Each line is one job.
 
+## Priority right now
+
+The usage reset is the most important area. Work **301–350 · Reset button and usage reset** before
+any other open line, top to bottom, and skip only a line that needs a person or a change to a running
+app. Then come back to the numbered order from the start of the file.
+
+When every line in this file is ticked, do not stop: write new lines in the same style at the end of
+the section they belong to, smallest and most useful first, and keep working through them.
+
 ## How to use it
 
 - Work top to bottom, or pick one section for a session.
