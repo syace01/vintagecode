@@ -1633,8 +1633,17 @@ Any payment test with real money belongs here too, when one exists.
 513. [ ] Add a circuit breaker for the key server after 5 failures.
 514. [ ] Add a user-visible note when the breaker is open.
 515. [ ] Add a test for the breaker.
-516. [ ] Catch a corrupt lease file and ask for the gate again.
-517. [ ] Add a test for a truncated lease file.
+516. [x] Catch a corrupt lease file and ask for the gate again.
+    Proof: a stored lease is never trusted on its shape. `verifyLease` refuses a payload that is not JSON, a
+    string `exp`, an empty `kid`, a wrong version, a short signature and an unreadable string — each with a
+    reason, and none of them throw (`renderer/license/verify.ts`). `licenseStatus` turns any failed check into
+    `expired: true`, so the status bar says the key is done and the gate asks for a key again instead of the
+    app failing to start.
+517. [x] Add a test for a truncated lease file.
+    Proof: `verify.test.ts` has a new group of four cuts of a real signed token: cut in the middle answers
+    `malformed`, cut at the end of the payload answers `signature`, the last character dropped is refused, and
+    a payload cut to half its bytes answers `malformed`. The file answers `18 pass, 0 fail`; desktop
+    typecheck reports `No type errors in 3,445 files`.
 518. [ ] Catch a wrong clock and say the time is wrong.
 519. [ ] Add a test with a clock 2 days ahead.
 520. [ ] Add a test with a clock 2 days behind.

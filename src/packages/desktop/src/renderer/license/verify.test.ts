@@ -148,4 +148,42 @@ describe("lease verifier", () => {
     expect(await verifyLease("", PUBLIC_KEY, { now: NOW })).toEqual({ ok: false, reason: "malformed" })
     expect(await verifyLease("only-one-part", PUBLIC_KEY, { now: NOW })).toEqual({ ok: false, reason: "malformed" })
   })
+
+  // A stored lease can be cut short by a full disk, a killed process or a hand edit of the store. Each cut
+  // is checked here so the gate opens again instead of the app failing to start.
+  describe("a truncated stored lease", () => {
+    test("cut in the middle answers malformed, without throwing", async () => {
+      const { token } = lease()
+
+      expect(await verifyLease(token.slice(0, Math.floor(token.length / 2)), PUBLIC_KEY, { now: NOW })).toEqual({
+        ok: false,
+        reason: "malformed",
+      })
+    })
+
+    test("cut at the end of the payload answers signature", async () => {
+      const { token } = lease()
+      const payload = token.split(".")[0]!
+
+      expect(await verifyLease(`${payload}.`, PUBLIC_KEY, { now: NOW })).toEqual({ ok: false, reason: "signature" })
+    })
+
+    test("missing its last character is refused, by the signature or the shape", async () => {
+      const result = await verifyLease(lease().token.slice(0, -1), PUBLIC_KEY, { now: NOW })
+
+      expect(result.ok).toBe(false)
+      if (!result.ok) expect(["malformed", "signature"]).toContain(result.reason)
+    })
+
+    test("with a payload cut to half its bytes answers malformed", async () => {
+      const { token } = lease()
+      const [payload, signature] = token.split(".")
+      const half = Buffer.from(payload!, "base64url").subarray(0, 20).toString("base64url")
+
+      expect(await verifyLease(`${half}.${signature}`, PUBLIC_KEY, { now: NOW })).toEqual({
+        ok: false,
+        reason: "malformed",
+      })
+    })
+  })
 })
