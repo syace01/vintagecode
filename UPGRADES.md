@@ -2073,9 +2073,19 @@ Any payment test with real money belongs here too, when one exists.
 589. [x] Add a test that dev tools are closed in prod.
     Proof: new `native/devtools.test.ts`, 5 cases: a released build keeps them shut; a development build opens them;
     an empty override changes nothing; `1` and `true` open them; any other value is not the override. `5 pass`.
-590. [ ] Add a check that the installer is not modified after upload.
-591. [ ] Publish the sha256 of every release.
-592. [ ] Add a test that the published checksum matches the asset.
+590. [x] Add a check that the installer is not modified after upload.
+    Proof: `bun scripts/release-sums.ts <folder> --verify SHA256SUMS-Windows.txt` recomputes every sum and exits 1 on
+    a wrong one, naming the file as `changed:` (a file the list names and the folder lacks is `missing:`). `docs/release.md`
+    gives the two ways to run it: plain `sha256sum -c` for a download, this script for a whole folder.
+591. [x] Publish the sha256 of every release.
+    Proof: new `scripts/release-sums.ts` writes `SHA256SUMS-Windows.txt` (or `-macOS`, `-Linux`) over the installer and
+    the files that travel with it, in the `sha256sum` format. The release workflow now writes it after the build in
+    both the Windows job and the mac/Linux job, and uploads it with the assets. It has not run on GitHub yet: the
+    next tagged release will show the file.
+592. [x] Add a test that the published checksum matches the asset.
+    Proof: new `scripts/release-sums.test.ts`, 7 cases: only release files are summed and the order is stable; a line is
+    the `sha256sum` shape; an unchanged file matches; one changed byte is caught; a listed file that is absent is
+    `missing`, not `changed`; a comment or a stray line is skipped; the binary star form is read. `7 pass, 0 fail`.
 593. [ ] Keep the D1 admin token in a Cloudflare secret only.
 594. [ ] Add a test that no admin route works without the token.
 595. [ ] Add a rate limit to the admin routes.

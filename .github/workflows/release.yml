@@ -45,6 +45,17 @@ jobs:
           if ($version -notmatch '^\d+\.\d+\.\d+$') { throw "bad version: $version" }
           bun run src/script/push.ts --version $version --github --repo ${{ github.repository }} --out site/updates
 
+      - name: Publish the checksums
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $tag = "${{ github.ref_name }}"
+          $version = "${{ inputs.version }}"
+          if ($version) { $tag = "v$version" }
+          bun scripts/release-sums.ts src/packages/desktop/dist --write
+          gh release upload $tag src/packages/desktop/dist/SHA256SUMS-Windows.txt --clobber
+
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
@@ -125,6 +136,8 @@ jobs:
           # The Windows installer comes from the job above; these are the mac and Linux files.
           ls -l
           shopt -s nullglob
-          files=(*.dmg *.zip *.AppImage *.deb *.rpm)
+          # The sums are written here, after every file is on disk, so each one covers what this job built.
+          bun "$GITHUB_WORKSPACE/scripts/release-sums.ts" . --write
+          files=(*.dmg *.zip *.AppImage *.deb *.rpm SHA256SUMS-*.txt)
           if [ ${#files[@]} -eq 0 ]; then echo "No installer was produced"; exit 1; fi
           gh release upload "$tag" "${files[@]}" --clobber
