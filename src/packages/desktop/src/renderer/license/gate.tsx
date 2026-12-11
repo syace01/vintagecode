@@ -348,7 +348,9 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
         localStorage.removeItem(STORAGE.pending)
         setPhase("locked")
         setNotice("")
-        setCode(errorCode("verify"))
+        // The verifier names the fault, so support gets `E-DEVICE` for a lease minted for another
+        // machine instead of one flat "verify" code for every way a lease can fail.
+        setCode(errorCode(verified.reason))
         setError(`${language.t("license.error.verify")} (${verified.reason})`)
         report()
         return

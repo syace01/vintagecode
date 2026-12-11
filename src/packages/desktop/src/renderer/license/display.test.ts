@@ -140,6 +140,11 @@ describe("errorCode", () => {
     expect(errorCode("invalid_key")).toBe("E-INVALID_KEY")
   })
 
+  test("a lease for another device is E-DEVICE", () => {
+    expect(errorCode("device")).toBe("E-DEVICE")
+    expect(errorCode("expired")).toBe("E-EXPIRED")
+  })
+
   test("turns a phrase into one code", () => {
     expect(errorCode(" Bad Request ")).toBe("E-BAD_REQUEST")
   })

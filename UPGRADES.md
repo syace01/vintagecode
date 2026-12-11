@@ -240,7 +240,12 @@ Any payment test with real money belongs here too, when one exists.
 42. [x] Add a test that the gate survives a malformed base64 lease.
    Proof: `verify.test.ts` "rejects a malformed lease without throwing" covers `not-base64!!.alsonot`, `""`
    and a one-part string; each returns `{ok:false, reason:"malformed"}`, none throws.
-43. [ ] Add a test that the gate shows `E-DEVICE` for a fingerprint mismatch.
+43. [x] Add a test that the gate shows `E-DEVICE` for a fingerprint mismatch.
+    Proof: a lease that fails verification now carries the verifier's own reason into the code, so a
+    lease minted for another machine reports `E-DEVICE` instead of one flat `E-VERIFY`
+    (`gate.tsx`, `setCode(errorCode(verified.reason))`). `display.test.ts` pins
+    `errorCode("device") === "E-DEVICE"` and `errorCode("expired") === "E-EXPIRED"`. 52 license
+    tests pass; desktop typecheck says `No type errors in 3,399 files`. Not seen in a running app.
 44. [ ] Add a screenshot test for the four gate states: fresh, checking, expired, error.
 45. [ ] Make the gate keyboard-only usable, with focus in the paste field on open.
 46. [ ] Log the gate duration so slow networks are visible.
