@@ -3,6 +3,8 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-01-01",
   "observability": { "enabled": true },
+  // Gives `/health` the deployed version id, so a bad deploy is visible at a glance.
+  "version_metadata": { "binding": "CF_VERSION_METADATA" },
   // Create the database once, then paste its id here:
   //   bunx wrangler d1 create vintagecode-license
   //   bunx wrangler d1 execute vintagecode-license --remote --file schema.sql

@@ -23,6 +23,8 @@ type Database = { prepare(query: string): Statement }
 
 type Env = {
   DB: Database
+  VERSION?: string
+  CF_VERSION_METADATA?: { id?: string }
   LICENSE_PRIVATE_KEY: string
   LICENSE_PUBLIC_KEY: string
   LICENSE_KID: string
@@ -47,14 +49,24 @@ const cors = {
 
 const html = { "content-type": "text/html; charset=utf-8" }
 
+// First request time, so `/health` can say how long this instance has answered. It is set on the
+// first request, not at module load: Workers freeze the clock while the module is evaluated, so a
+// module-level `Date.now()` reads 0.
+let startedAt = 0
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url)
 
+    if (!startedAt) startedAt = Date.now()
+
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors })
 
     try {
-      if (url.pathname === "/health") return json({ publicKey: env.LICENSE_PUBLIC_KEY, kid: env.LICENSE_KID })
+      if (url.pathname === "/health") return await health(env)
+
+      const keyPath = url.pathname.match(/^\/v1\/key\/([A-Za-z0-9-]{4,64})$/)
+      if (keyPath) return await lookup(keyPath[1]!, env)
 
       if (url.pathname === "/v1/gate/workink/start") return await start(url, env)
 
@@ -72,6 +84,56 @@ export default {
       return json({ error: "server" }, 500)
     }
   },
+}
+
+// `/health` answers the watcher and the About dialog: is the database reachable, which build runs,
+// and how long this instance has been up. A dead database is a 503, so a monitor cannot miss it.
+async function health(env: Env) {
+  let db = "down"
+
+  try {
+    await env.DB.prepare("SELECT 1 AS ok").first()
+    db = "up"
+  } catch (error) {
+    console.error("health db check failed", { error: String(error) })
+  }
+
+  return json(
+    {
+      ok: db === "up",
+      publicKey: env.LICENSE_PUBLIC_KEY,
+      kid: env.LICENSE_KID,
+      version: env.CF_VERSION_METADATA?.id ?? env.VERSION ?? "dev",
+      uptime: startedAt ? Math.max(0, Math.floor((Date.now() - startedAt) / 1000)) : 0,
+      db,
+    },
+    db === "up" ? 200 : 503,
+  )
+}
+
+// `/v1/key/<key>` is the support lookup: is this key live, when does it end, and where is it on the
+// ladder. It never returns the device ids, so a key holder learns nothing about other machines.
+async function lookup(raw: string, env: Env) {
+  const key = raw.trim().toUpperCase()
+  const row = await env.DB.prepare("SELECT key, uid, hours, created_at, expires_at FROM keys WHERE key = ?")
+    .bind(key)
+    .first<KeyRow>()
+
+  if (!row) return json({ found: false, error: "invalid_key" }, 404)
+
+  const gate = await env.DB.prepare("SELECT uid, checkpoints, updated_at FROM gates WHERE uid = ?")
+    .bind(row.uid)
+    .first<Gate>()
+
+  return json({
+    found: true,
+    live: row.expires_at > Date.now(),
+    hours: row.hours,
+    created_at: row.created_at,
+    ends_at: row.expires_at,
+    ends: new Date(row.expires_at).toISOString(),
+    ladder: ladder(gate?.checkpoints ?? 1),
+  })
 }
 
 async function start(url: URL, env: Env) {

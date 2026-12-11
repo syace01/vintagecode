@@ -99,7 +99,9 @@ installed app, the Work.ink dashboard settings, and any payment test with real m
 
 ## 51–100 · Key server and Cloudflare Worker
 
-51. [ ] Add `/health` fields: version, uptime, D1 reachable.
+51. [x] Add `/health` fields: version, uptime, D1 reachable.
+   Proof: live `/health` answers `{ok:true, version:<deploy id>, uptime:0, db:"up"}`; `routes.test.ts`
+   pins a 503 and `db:"down"` when D1 throws. Version comes from the `CF_VERSION_METADATA` binding.
 52. [ ] Add a `/version` route that returns the worker build hash.
 53. [ ] Rate limit `/v1/activate` to 10 per minute per IP.
 54. [ ] Rate limit gate start to 20 per minute per IP.
@@ -133,8 +135,12 @@ installed app, the Work.ink dashboard settings, and any payment test with real m
 82. [ ] Add a test for CORS preflight on every route.
 83. [ ] Allow only `vintagecode.pages.dev` and the app origin in CORS.
 84. [ ] Add a per-key usage counter for gate completions.
-85. [ ] Add a `/v1/key/:key` lookup that says if the key is live and when it ends.
-86. [ ] Return the ladder position in that lookup.
+85. [x] Add a `/v1/key/:key` lookup that says if the key is live and when it ends.
+   Proof: live `GET /v1/key/VC-KXA9R-...` answers `found:true, live:true, ends:"2027-12-11T03:20:06.962Z"`;
+   an unknown key answers 404 `invalid_key`. No device ids in the answer.
+86. [x] Return the ladder position in that lookup.
+   Proof: the same live answer carries `ladder:{checkpoints:1, hours:24, nextHours:36, steps:[24,36,42]}`;
+   `routes.test.ts` pins a step-2 key as 36 h with 42 h next.
 87. [ ] Add a dry-run mode that signs a lease for a test device only.
 88. [ ] Add `wrangler tail` notes to the README.
 89. [ ] Add a backup step for D1 with `wrangler d1 export`.
