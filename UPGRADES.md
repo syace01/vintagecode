@@ -1520,8 +1520,15 @@ Any payment test with real money belongs here too, when one exists.
 482. [ ] Add a preset for a local Ollama endpoint.
 483. [ ] Add a test per preset that the URL is built right.
 484. [ ] Add a "why is my key rejected" help text with 3 causes.
-485. [ ] Add a link to each provider's key page.
-486. [ ] Keep those links in one file.
+485. [x] Add a link to each provider's key page.
+    Proof: the key form in `providers/connect/dialog.tsx` now has a **Get a key** link under the description,
+    which opens the provider's own key page in a new tab. It shows only for a provider with a known page; an
+    unknown one gets no link, because a wrong link is worse than none.
+486. [x] Keep those links in one file.
+    Proof: all 13 addresses live in `providers/connect/key-page.ts` as `KEY_PAGES`, one line each, looked up
+    by id or by the name on screen (`Open Router` and `openai-token-plan` both find their page).
+    `key-page.test.ts` checks that every address is `https://` on a named host, that names and plan suffixes
+    find the base provider, and that an unknown provider gets nothing: `4 pass, 0 fail`.
 487. [x] Add a test that no provider key is ever printed.
     Proof: new `runtime/redact.ts` with `redactSecrets()`, which removes four shapes: a provider key
     (`sk-…`), a bearer token, a license key (`VC-…`) and a long hex string. The log view now runs every line

@@ -8,6 +8,7 @@ import { Loader } from "@opencode/ui/loader"
 import { TextField } from "@opencode/ui/text-field"
 import { DialogBody, DialogHeader, DialogTitle, DialogTitleGroup, Dialog } from "@opencode/ui/dialog"
 import { TextInput } from "@opencode/ui/text-input"
+import { keyPage } from "./key-page"
 import { keyBlocking, keyProblem, type KeyProblem } from "./key-shape"
 import {
   type Component,
@@ -979,6 +980,19 @@ function ProviderSteps(props: { provider: string; controller: ProviderDialogCont
             ? language.t("provider.connect.console.serviceKeyDescription")
             : language.t("provider.connect.apiKey.description", { provider: name() })}
         </p>
+        <Show when={keyPage(name())}>
+          {(href) => (
+            <a
+              href={href()}
+              target="_blank"
+              rel="noreferrer"
+              class="-mt-3 underline"
+              data-action="provider-key-page"
+            >
+              {language.t("provider.connect.apiKey.getKey")}
+            </a>
+          )}
+        </Show>
         <form onSubmit={submitKey} class="flex flex-col items-start gap-5 self-stretch">
           <label class="flex w-full flex-col gap-2 font-[530] leading-4 text-v2-text-text-base">
             {language.t("provider.connect.apiKey.label", { provider: name() })}

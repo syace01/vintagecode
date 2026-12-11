@@ -389,6 +389,7 @@ export const dict = {
     "Enter your {{provider}} API key to connect your account and use {{provider}} models in VintageCode.",
   "provider.connect.apiKey.label": "{{provider}} API key",
   "provider.connect.apiKey.placeholder": "API key",
+  "provider.connect.apiKey.getKey": "Get a key",
   "provider.connect.apiKey.show": "Show",
   "provider.connect.apiKey.hide": "Hide",
   "provider.connect.apiKey.paste": "Paste",
