@@ -22,6 +22,7 @@ function lease(overrides: Partial<Claims> = {}, signer: KeyObject = ours.private
     v: 1,
     kid: "vc-test",
     hwid: "vc-0123456789ab",
+    keyId: "0123456789abcdef",
     plan: "free-24h",
     iat: 1_699_913_700,
     exp: NOW + 24 * 3600,
@@ -138,6 +139,21 @@ describe("lease verifier", () => {
     const { token } = lease()
 
     expect(await verifyLease(token, "not base64!!", { now: NOW })).toEqual({ ok: false, reason: "unsupported" })
+  })
+
+  test("a lease with no key id still verifies, because older leases have none", async () => {
+    const { claims, token } = lease({ keyId: undefined })
+
+    expect((await verifyLease(token, PUBLIC_KEY, { hwid: claims.hwid, now: NOW })).ok).toBe(true)
+  })
+
+  test("a key id that is not text is a hand edit, so it is malformed", async () => {
+    const { claims, token } = lease({ keyId: 42 as unknown as string })
+
+    expect(await verifyLease(token, PUBLIC_KEY, { hwid: claims.hwid, now: NOW })).toEqual({
+      ok: false,
+      reason: "malformed",
+    })
   })
 
   test("rejects a malformed lease without throwing", async () => {

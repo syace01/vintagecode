@@ -507,7 +507,17 @@ Any payment test with real money belongs here too, when one exists.
     lease above the first tier, so the ceiling was left at 48 and a new case pins that the top tier's
     42 hours still opens. 100 license tests pass and desktop typecheck reports no errors in 3,456
     files. Not checked in a running app.
-72. [ ] Add a key id to the signed payload so a key can be revoked.
+72. [x] Add a key id to the signed payload so a key can be revoked.
+    Proof: `keystore/src/keyid.ts` adds `keyId`, the first 16 hex characters of the SHA-256 of the
+    upper-case key, so the id does not change with the case a person typed and the key itself never
+    enters a lease. `activate` signs `keyId` on the real lease and on the dry-run lease, so a deploy
+    check exercises the same payload. The app's `Claims` type accepts it as optional, because every
+    lease minted before this change has none: a case proves a lease without the claim still verifies,
+    and one proves a hand-edited non-text id is `malformed`. On the worker side a case reads the
+    payload out of two leases for one key (same id), one lease for another key (different id), pins
+    the 16-hex shape, and checks the key itself is not in the payload. 111 keystore tests and 102
+    license tests pass; desktop typecheck reports no errors in 3,458 files. Not deployed, so no live
+    lease carries the claim yet.
 73. [ ] Add a revoked-keys table and check it on activate.
 74. [ ] Add a `/v1/revoke` route that needs an admin token.
 75. [ ] Keep the admin token in a Cloudflare secret only.

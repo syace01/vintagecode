@@ -263,6 +263,8 @@ describe("dry-run activation", () => {
 
     const checked = await verifyLease(body.lease, PUBLIC_KEY, { hwid: "dry-vc-0123456789abcdef0123456789abcdef" })
     expect(checked.ok).toBe(true)
+    // The dry lease carries the key id too, so a deploy check exercises the same payload.
+    if (checked.ok) expect(checked.claims.keyId).toMatch(/^[a-f0-9]{16}$/)
     if (checked.ok) expect(checked.claims.plan).toBe("dry-60s")
   })
 
@@ -365,6 +367,25 @@ describe("activation and seats", () => {
 
     expect(response.status).toBe(404)
     expect(await response.json()).toMatchObject({ error: "invalid_key", code: "E-INVALID_KEY" })
+  })
+
+  test("a lease names the key it was minted for, as a short id and never the key", async () => {
+    const devices: Row[] = []
+    const claimsOf = (lease: string) =>
+      JSON.parse(Buffer.from(lease.split(".")[0]!, "base64url").toString()) as Record<string, unknown>
+
+    const first = claimsOf((await (await post("/v1/activate", { key: key.key, hwid }, { keys: [key], devices })).json()).lease)
+    const again = claimsOf((await (await post("/v1/activate", { key: key.key, hwid }, { keys: [key], devices })).json()).lease)
+
+    const other = { ...key, key: "VC-BBBBB-CCCCC-DDDDD-EEEEE" }
+    const second = claimsOf((await (await post("/v1/activate", { key: other.key, hwid }, { keys: [other], devices })).json()).lease)
+
+    expect(first.keyId).toMatch(/^[a-f0-9]{16}$/)
+    // Same key, same id; another key, another id.
+    expect(again.keyId).toBe(first.keyId)
+    expect(second.keyId).not.toBe(first.keyId)
+    // The key itself never rides in the payload.
+    expect(JSON.stringify(first)).not.toContain(key.key)
   })
 
   test("one key and one device use one seat, twice over", async () => {

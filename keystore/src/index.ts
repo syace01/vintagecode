@@ -12,6 +12,7 @@ import { readJsonBody } from "./body"
 import { deviceHash } from "./device"
 import { ladder, nextStep, parseTiers, TIERS } from "./ladder"
 import { signLease } from "./lease"
+import { keyId } from "./keyid"
 import { redactToken } from "./log"
 import { consumeToken, overrideDestination } from "./workink"
 
@@ -476,6 +477,8 @@ async function activate(request: Request, url: URL, env: Env) {
       v: 1,
       kid: env.LICENSE_KID,
       hwid: `dry-${hwid}`,
+      // The dry lease names its key too, so a deploy check exercises the same payload shape.
+      keyId: await keyId(key),
       plan: "dry-60s",
       iat: now,
       exp: now + 60,
@@ -532,6 +535,9 @@ async function activate(request: Request, url: URL, env: Env) {
     v: 1,
     kid: env.LICENSE_KID,
     hwid,
+    // The key's short id, not the key. A revocation list can name it, and a lease that leaks still
+    // gives nothing away.
+    keyId: await keyId(key),
     plan: `free-${row.hours}h`,
     iat: Math.floor(now / 1000),
     exp,

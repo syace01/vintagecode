@@ -11,6 +11,8 @@ export type Claims = {
   v: 1
   kid: string
   hwid: string
+  /** The licence key's short id. Optional: a lease minted before this claim existed has none. */
+  keyId?: string
   plan: string
   iat: number
   exp: number
@@ -349,6 +351,10 @@ export async function verifyLease(
   if (claims?.v !== 1 || typeof claims.exp !== "number" || typeof claims.kid !== "string" || claims.kid.length === 0) {
     return { ok: false, reason: "malformed" }
   }
+
+  // The key id is optional, because a lease minted before it existed has none. When it is there it
+  // has to be text: a number here is a hand edit, and a hand edit is not a lease.
+  if (claims.keyId !== undefined && typeof claims.keyId !== "string") return { ok: false, reason: "malformed" }
 
   // Rotation keeps two keys live: a lease that names the old kid still verifies while it lasts. The name has to
   // be one this build knows, or a lease signed by a retired key would be taken as long as its hours allowed.

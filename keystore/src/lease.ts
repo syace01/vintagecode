@@ -6,6 +6,8 @@ export type Claims = {
   v: 1
   kid: string
   hwid: string
+  /** The licence key's short id, from `keyid.ts`. A lease minted before this claim existed has none. */
+  keyId?: string
   plan: string
   iat: number
   exp: number
