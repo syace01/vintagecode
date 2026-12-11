@@ -37,7 +37,20 @@ Do not change the live key server or the D1 data.
 If a step needs a person (GitHub billing, a key gate click), stop and say so.
 ```
 
-## Goal B — keep the repo green, close what is open (paste this)
+## Goal B — work the 1000-item backlog (paste this instead of the old Goal B)
+
+```
+Work through UPGRADES.md and keep the repo green.
+
+Done when all of these are true and shown with real output:
+1. Pick the first unchecked line in UPGRADES.md, do it, run its check, tick it, and write
+   the proof next to it. One commit per item, with a message that says why.
+2. Skip a line that needs a person: mark it blocked and move on. Do not invent work.
+3. Desktop typecheck has 0 errors and every test file that covers changed code passes.
+4. Stop after 20 items in one mission and write a short report: done, blocked, next.
+```
+
+## Goal B — the older version, keep for a short session (paste this)
 
 ```
 Work through every open, unblocked item in TASKS.md and keep the checks green.

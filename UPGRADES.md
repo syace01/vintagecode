@@ -1,0 +1,1097 @@
+# 1000 upgrades
+
+A backlog of 1000 small upgrades for VintageCode, grouped by area. Each line is one job.
+
+## How to use it
+
+- Work top to bottom, or pick one section for a session.
+- Take the first unchecked line, do it, run its check, then tick it and write the proof.
+- One commit per item, with a message that says why.
+- Skip a line that needs a person. Mark it `blocked` and move on.
+- Do not tick a line you did not check. A test, a curl answer or a screenshot is proof.
+- When a section is done, replace the done lines with new ones.
+
+## The person-only items
+
+These need you, not the agent: the GitHub billing fix, one real key gate inside the
+installed app, the Work.ink dashboard settings, and any payment test with real money.
+
+## Sections
+
+1. 1–50 · License gate
+2. 51–100 · Key server and Cloudflare Worker
+3. 101–150 · Work.ink and revenue
+4. 151–200 · Site and landing page
+5. 201–250 · Downloads and releases
+6. 251–300 · Update feed and auto-update
+7. 301–350 · Reset button and usage reset
+8. 351–400 · Desktop app UX
+9. 401–450 · Onboarding and first run
+10. 451–500 · Model provider setup
+11. 501–550 · Errors, crashes and recovery
+12. 551–600 · Security and secrets
+13. 601–650 · Tests and quality
+14. 651–700 · Build and CI
+15. 701–750 · Performance and size
+16. 751–800 · Accessibility
+17. 801–850 · Docs and support
+18. 851–900 · Privacy and trust
+19. 901–950 · Growth and money
+20. 951–1000 · Operations and upkeep
+
+## 1–50 · License gate
+
+1. [ ] Show the lease time left as "23 h 41 m", not only hours.
+2. [ ] Turn the chip red when the lease has less than 2 hours left.
+3. [ ] Show the device id in the gate window so support can match a key to a machine.
+4. [ ] Add a Copy button next to the device id.
+5. [ ] Say which of the three seats this machine uses, for example "seat 2 of 3".
+6. [ ] Show the current tier on the gate: "checkpoint 1 of 3, 24 h".
+7. [ ] Tell the user the next tier hours before the gate opens.
+8. [ ] Add a retry button when the lease check fails for a network reason.
+9. [ ] Give each gate error a short code, such as `E-DEVICE`, that support can ask for.
+10. [ ] Write each gate error to a local log file with time and code.
+11. [ ] Add a "Why do I need this?" link that opens the key section of the site.
+12. [ ] Remember the last gate token for one attempt, so a crash does not waste it.
+13. [ ] Clear that saved token as soon as the server answers.
+14. [ ] Show a spinner with the step name: "checking key", "checking device".
+15. [ ] Block the Continue button while a check runs, and say why it is blocked.
+16. [ ] Show the key expiry date in local time.
+17. [ ] Warn one day before the key expires.
+18. [ ] Show a "past due" screen when the lease is expired, with the gate link.
+19. [ ] Keep the app usable in read-only mode for 10 minutes after expiry.
+20. [ ] Add a "device changed" screen that explains the 3-seat limit.
+21. [ ] Offer a "free a seat" action that lists this account's devices.
+22. [ ] Show the machine name next to the device id so a user can pick which seat to drop.
+23. [ ] Let the user name the device once, stored locally.
+24. [ ] Show the server time next to the local time when they differ by more than 5 minutes.
+25. [ ] Refuse to trust the local clock for expiry, and say so in the UI text.
+26. [ ] Add a paste field that accepts keys with or without spaces and dashes.
+27. [ ] Auto-uppercase pasted keys.
+28. [ ] Show the key masked, with a reveal button.
+29. [ ] Add a "where is my key" hint that points at the Work.ink page.
+30. [ ] Make the gate window open at 520×640 and remember the size.
+31. [ ] Add a small "legal" line: no tracking, key is local, no account.
+32. [ ] Show the public key id (`vc-w7p0mgby`) in an About dialog for transparency.
+33. [ ] Add a "verify key" action that re-checks the lease against the server now.
+34. [ ] Show the last successful check time.
+35. [ ] Keep the gate from opening when no network is present, with an offline message.
+36. [ ] Add an offline grace of 24 hours after a good check.
+37. [ ] Show the offline grace time left in the chip.
+38. [ ] Make every gate string a single constant file, ready for translation.
+39. [ ] Add a test that the gate rejects a lease signed for another device.
+40. [ ] Add a test that the gate accepts a lease with 1 second left.
+41. [ ] Add a test that the gate rejects a lease 1 second past expiry.
+42. [ ] Add a test that the gate survives a malformed base64 lease.
+43. [ ] Add a test that the gate shows `E-DEVICE` for a fingerprint mismatch.
+44. [ ] Add a screenshot test for the four gate states: fresh, checking, expired, error.
+45. [ ] Make the gate keyboard-only usable, with focus in the paste field on open.
+46. [ ] Log the gate duration so slow networks are visible.
+47. [ ] Cut the gate to two requests: status, then activate.
+48. [ ] Cache the status answer for 30 seconds to survive double clicks.
+49. [ ] Show a "checking the key server" health dot in the About dialog.
+50. [ ] Add a hidden `--gate-reset` flag that clears the stored lease for testing.
+
+## 51–100 · Key server and Cloudflare Worker
+
+51. [ ] Add `/health` fields: version, uptime, D1 reachable.
+52. [ ] Add a `/version` route that returns the worker build hash.
+53. [ ] Rate limit `/v1/activate` to 10 per minute per IP.
+54. [ ] Rate limit gate start to 20 per minute per IP.
+55. [ ] Return `Retry-After` on a rate limit answer.
+56. [ ] Add a structured JSON log line per request with route, status and duration.
+57. [ ] Redact tokens in logs, keep the first 6 characters only.
+58. [ ] Add a D1 index on `leases.device_id`.
+59. [ ] Add a D1 index on `gate_tokens.created_at` for cleanup.
+60. [ ] Add a daily cleanup of gate tokens older than 10 minutes.
+61. [ ] Add a nightly cleanup of expired leases older than 30 days.
+62. [ ] Store a `tier` column next to each lease instead of reading it from the token.
+63. [ ] Write the ladder reset time on the row, not in code only.
+64. [ ] Add a `/v1/status` answer that names the next tier hours.
+65. [ ] Make `TIERS` come from an environment variable with `24,36,42` as the default.
+66. [ ] Reject a lease request whose device id is not 35 characters, with `E-DEVICE` in the body.
+67. [ ] Return a machine-readable `code` next to each error string.
+68. [ ] Add a `/v1/keys/:key/devices` route for the seat list.
+69. [ ] Add a delete route for one seat, guarded by the key.
+70. [ ] Cap seats per key at `KEY_DEVICE_LIMIT` with a clear `no_seats` answer.
+71. [ ] Sign leases with a 24-hour window and refuse a skew over 5 minutes.
+72. [ ] Add a key id to the signed payload so a key can be revoked.
+73. [ ] Add a revoked-keys table and check it on activate.
+74. [ ] Add a `/v1/revoke` route that needs an admin token.
+75. [ ] Keep the admin token in a Cloudflare secret only.
+76. [ ] Add a test for replay of a used gate token.
+77. [ ] Add a test that two activations of one key use one seat.
+78. [ ] Add a test that the fourth device gets `403` and a readable body.
+79. [ ] Add a test that a token from another link is refused when `WORKINK_LINK_ID` is set.
+80. [ ] Add a test that an unsigned body cannot reach the lease signer.
+81. [ ] Add a test that the worker answers 405 on a wrong method.
+82. [ ] Add a test for CORS preflight on every route.
+83. [ ] Allow only `vintagecode.pages.dev` and the app origin in CORS.
+84. [ ] Add a per-key usage counter for gate completions.
+85. [ ] Add a `/v1/key/:key` lookup that says if the key is live and when it ends.
+86. [ ] Return the ladder position in that lookup.
+87. [ ] Add a dry-run mode that signs a lease for a test device only.
+88. [ ] Add `wrangler tail` notes to the README.
+89. [ ] Add a backup step for D1 with `wrangler d1 export`.
+90. [ ] Add a restore test into a scratch D1 database.
+91. [ ] Add a `--local` mode that uses the D1 emulator for tests.
+92. [ ] Add a daily check that the worker answers `/health` inside the watcher.
+93. [ ] Fail the watcher after 3 bad rounds in a row.
+94. [ ] Add a second worker region note: Cloudflare handles it, say so in the docs.
+95. [ ] Cut the worker bundle under 200 KB with a size log.
+96. [ ] Add a compile-time check that no secret is in the bundle.
+97. [ ] Put the public key and kid in one file with a comment on how to rotate it.
+98. [ ] Write the key rotation steps in 5 lines.
+99. [ ] Add a route that returns the public key so clients can fetch it on change.
+100. [ ] Add a test that the served public key matches the pinned one.
+
+## 101–150 · Work.ink and revenue
+
+101. [ ] Set `WORKINK_LINK_ID` and prove a foreign token is refused.
+102. [ ] Show the key on the Work.ink "thank you" page, not only in the app.
+103. [ ] Send the key by copy button, not by hand typing.
+104. [ ] Add a fallback page for users who block the gate link.
+105. [ ] Add a short video or GIF of the gate, under 2 MB.
+106. [ ] Add a "what the gate pays for" paragraph: servers, signing, hosting.
+107. [ ] Add a price table: free key, paid skip, supporter tier.
+108. [ ] Decide and write the paid skip price and what it gives.
+109. [ ] Add a buyer path that does not need a Work.ink wait.
+110. [ ] Add a one-time key sale link and test it end to end.
+111. [ ] Track keys per source in D1: gate or sale.
+112. [ ] Add a weekly count of new keys, no personal data.
+113. [ ] Put that count on `/health` or a private page.
+114. [ ] Add a supporter badge in the app for paid keys.
+115. [ ] Write the refund rule before any sale.
+116. [ ] Add a simple invoice text a buyer can keep.
+117. [ ] Add a terms line that the key is per person and 3 devices.
+118. [ ] Add a page that explains the 3-seat rule with a picture.
+119. [ ] Add a "my key" email option: key sent to an address after a sale.
+120. [ ] Keep no email for gate users.
+121. [ ] Add a support address and a 2-day answer promise.
+122. [ ] Add a canned answer list for the top 10 questions.
+123. [ ] Add a "key not working" form that shows the device id.
+124. [ ] Add an A/B test of the button text on the site: Download vs Get it free.
+125. [ ] Measure which button gets more downloads, with no user tracking.
+126. [ ] Add a first-week target: 100 downloads, 30 keys.
+127. [ ] Add a month target: 1,000 downloads, 300 keys.
+128. [ ] Write the funnel numbers in a simple table each week.
+129. [ ] Add a share card image for social posts.
+130. [ ] Add a 3-line post text for X and Reddit.
+131. [ ] Write the honest limits of the app for the post.
+132. [ ] Add a changelog page so returning users see progress.
+133. [ ] Make the changelog read from the release body.
+134. [ ] Add a "what you get free" list with 6 bullets.
+135. [ ] Put the gate wait time in the open, not hidden.
+136. [ ] Test the gate on a phone browser.
+137. [ ] Make the site usable on a 360 px wide screen.
+138. [ ] Add a dark and light theme that follows the system.
+139. [ ] Add a favicon and an app icon that match.
+140. [ ] Add a PNG share image 1200×630.
+141. [ ] Add page titles and descriptions that say "free coding agent".
+142. [ ] Add a sitemap and a robots file that allows all.
+143. [ ] Check the site with PageSpeed and fix the top 3 issues.
+144. [ ] Keep the site under 100 KB total.
+145. [ ] Add a short "how the key works" diagram in plain HTML.
+146. [ ] Add a receipt of which version the user runs, in the key email.
+147. [ ] Write a rule: no ads inside the app, the gate is the only door.
+148. [ ] Add a yearly plan draft, price and limits.
+149. [ ] Add a break-even note: what the gate must earn per month.
+150. [ ] Review the numbers after 30 days and change one thing.
+## 151–200 · Site and landing page
+
+151. [ ] Replace the hero lead with one sentence a beginner can read.
+152. [ ] Add a 20-second screen capture above the fold.
+153. [ ] Add the file size and version next to the Download button.
+154. [ ] Add a "works offline after setup" line.
+155. [ ] Add a "bring your own key" line that names 3 providers.
+156. [ ] Add a plain list of what the app is not: no chat, no phone app, no cloud.
+157. [ ] Add a 4-step "get started" strip with numbers.
+158. [ ] Add a FAQ block with 8 questions and short answers.
+159. [ ] Add an install help block per platform, hidden until that platform is ready.
+160. [ ] Add the checksum and a short "how to check it" note.
+161. [ ] Add a "known issues" list, kept short.
+162. [ ] Add a "what changed in 2.2.8" line.
+163. [ ] Add a link to the source code.
+164. [ ] Add a link to the release page.
+165. [ ] Add a footer with contact and terms.
+166. [ ] Make every link open in the same tab, except the gate link.
+167. [ ] Cut the words on the page by 30 percent.
+168. [ ] Use one font family and two weights only.
+169. [ ] Check contrast of every text colour pair against WCAG AA.
+170. [ ] Make the primary button 48 px tall for touch.
+171. [ ] Add visible focus rings on all links and buttons.
+172. [ ] Add `prefers-reduced-motion` support.
+173. [ ] Remove motion that runs longer than 200 ms.
+174. [ ] Add `lang="en"` and a clear title.
+175. [ ] Add a `<noscript>` line that still shows the download link.
+176. [ ] Test the site at 360, 768 and 1440 px and fix what breaks.
+177. [ ] Add a text-only path to the download for slow connections.
+178. [ ] Add a copy button for the checksum.
+179. [ ] Add an image with width and height set, so the page does not jump.
+180. [ ] Add `loading="lazy"` to images below the fold.
+181. [ ] Add a small Open Graph image and description.
+182. [ ] Add a `theme-color` that matches the header.
+183. [ ] Add a 404 page that points to the download.
+184. [ ] Add a tiny HTML page under `/help` that answers the 5 top questions.
+185. [ ] Add a `/keys` page that explains the key plainly.
+186. [ ] Add `_headers` with a strict content security policy.
+187. [ ] Add cache headers: HTML 5 minutes, assets 1 year.
+188. [ ] Add a redirect from `/download` to the release page.
+189. [ ] Add a redirect from `/github` to the repository.
+190. [ ] Check the site from a phone on mobile data once.
+191. [ ] Add a "report a bug" link that opens a new issue form.
+192. [ ] Add a simple privacy note: no cookies, no analytics.
+193. [ ] Confirm the site sets no cookies.
+194. [ ] Remove any third-party script from the site.
+195. [ ] Add a version note in the footer, for example "site 2026-12-11".
+196. [ ] Keep one source of truth for the version string.
+197. [ ] Add a test that the download link answers 302.
+198. [ ] Add the site check to the watcher, with the release link included.
+199. [ ] Add a screenshot of the key chip to the site.
+200. [ ] Read the whole page out loud once and cut every sentence that sounds like a brochure.
+
+## 201–250 · Downloads and releases
+
+201. [ ] Write down the exact build command for the Windows installer in the README.
+202. [ ] Write the exact build commands for macOS and Linux, ready for the day Actions works.
+203. [ ] Add a `package.json` script that wraps the Windows build.
+204. [ ] Add a `--dry-run` build flag that skips code signing.
+205. [ ] Name the release asset with the version in it, always.
+206. [ ] Keep the asset name that `latest.yml` expects, or rewrite the yml.
+207. [ ] Add a checksum file (`*.sha256`) as a release asset.
+208. [ ] Show the checksum in the release body.
+209. [ ] Add a test that the uploaded asset size matches the local file.
+210. [ ] Add a test that the release has all three assets: exe, blockmap, latest.yml.
+211. [ ] Add a script that lists the assets of a tag and checks them, read-only.
+212. [ ] Keep the last two installers, delete older assets by hand once a quarter.
+213. [ ] Write the delete steps for an old asset, in 3 lines.
+214. [ ] Add a portable zip as a second Windows asset.
+215. [ ] Test the portable zip on a machine with no admin rights.
+216. [ ] Add a note about SmartScreen in the release body.
+217. [ ] Add a note that the installer is not code signed.
+218. [ ] Price a code signing certificate and write the number down.
+219. [ ] Add the steps to sign the Windows build the day a certificate exists.
+220. [ ] Add the steps to notarise the macOS build.
+221. [ ] Add a Windows ARM64 build target to the config, off by default.
+222. [ ] Add a 32-bit note: not supported, say so in the docs.
+223. [ ] Add a build check that the version in `latest.yml` equals the app version.
+224. [ ] Fail the build when the version is already published.
+225. [ ] Add a `VINTAGECODE_REPO=syace01/vintagecode` build for GitHub update feeds.
+226. [ ] Compare both update providers and pick one for good.
+227. [ ] Write why the provider was picked, in 3 lines.
+228. [ ] Add a test that `app-update.yml` inside the built app points at a live host.
+229. [ ] Run that test against `win-unpacked` after every build.
+230. [ ] Add a build log with time, size and version.
+231. [ ] Cut the installer size: list the 10 biggest files inside.
+232. [ ] Remove dev-only files from the packaged app.
+233. [ ] Check that no source map ships in production.
+234. [ ] Check that no `.env` file ships.
+235. [ ] Add a scan of the packaged app for secrets before upload.
+236. [ ] Add a smoke run of the unpacked app (`--version`) after the build.
+237. [ ] Add the download count from the GitHub API to a weekly note.
+238. [ ] Add a mirror link on the site, in case GitHub is blocked.
+239. [ ] Test the download on a clean browser with no GitHub login.
+240. [ ] Test the download from a phone, then move the file to a PC.
+241. [ ] Keep a local copy of the last good installer outside the repo.
+242. [ ] Add a `dist/README` that says which files are uploadable.
+243. [ ] Delete `win-unpacked` after a successful upload to save 700 MB.
+244. [ ] Add a check for free disk space before a build.
+245. [ ] Add a release checklist of 8 items and follow it each time.
+246. [ ] Add a release body template with 4 headings.
+247. [ ] Add the fixed-gate note to the 2.2.8 body.
+248. [ ] Verify the 2.2.8 asset again after any change to the release.
+249. [ ] Write how to delete and redo a bad release, in 5 lines.
+250. [ ] Add a tag naming rule: `vX.Y.Z`, no letters.
+
+## 251–300 · Update feed and auto-update
+
+251. [ ] Keep `site/updates/latest.yml` in step with `dist/latest.yml` by a script.
+252. [ ] Make the tag in `site/updates/_redirects` come from one place.
+253. [ ] Add a `--dry-run` release script that prints the new redirect lines.
+254. [ ] Test an update from 2.2.7 to 2.2.8 on a real machine.
+255. [ ] Show "update ready, restart to install" in the app.
+256. [ ] Add a "check for updates" button in About.
+257. [ ] Show the update download progress.
+258. [ ] Let the user postpone an update once, not forever.
+259. [ ] Keep the old version runnable if an update fails to start.
+260. [ ] Add a rollback note: run the previous installer.
+261. [ ] Log each update attempt, with the version and the result.
+262. [ ] Add a test that a missing blockmap falls back to a full download.
+263. [ ] Add a test that a bad sha512 stops the update and says so.
+264. [ ] Cap the update check to one per 6 hours.
+265. [ ] Send the update check only when the network is up.
+266. [ ] Add a timeout of 30 seconds to the update check.
+267. [ ] Show a dot in About that says when the last check ran.
+268. [ ] Keep the feed file small, under 1 KB.
+269. [ ] Add a cache header of 5 minutes to `latest.yml`.
+270. [ ] Confirm the feed answers after a Pages deploy, every time.
+271. [ ] Put the update feed check in the watcher.
+272. [ ] Add a second feed host note, in case Pages is down.
+273. [ ] Write the steps to point the feed at a new tag by hand.
+274. [ ] Test the redirect with a HEAD request as well as a GET.
+275. [ ] Check the redirect chain is at most 2 hops.
+276. [ ] Make the redirect a 302, not a 301, so a rollback is quick.
+277. [ ] Add a test that the redirect target is the current tag.
+278. [ ] Add a note that the feed and the release must use the same file name.
+279. [ ] Add a `deprecated` note route for an old feed.
+280. [ ] Size the update download: say 255 MB before it starts.
+281. [ ] Add a "download only on unmetered" option.
+282. [ ] Keep update traffic off the key server.
+283. [ ] Add a test that the updater never calls the key server.
+284. [ ] Confirm no personal data goes with the update check.
+285. [ ] Write the privacy line for updates in the docs.
+286. [ ] Add a version gate: refuse an update older than the running one.
+287. [ ] Add a channel switch note: prod only, for now.
+288. [ ] Add the beta feed folder layout to the docs.
+289. [ ] Test a beta build against the beta feed path.
+290. [ ] Keep the beta feed out of the prod `latest.yml`.
+291. [ ] Add a rollback test on a copy of the app.
+292. [ ] Delete the 700 MB `win-unpacked` after an update test.
+293. [ ] Add a note that the installer keeps the data folder.
+294. [ ] Confirm settings survive an update.
+295. [ ] Confirm the license lease survives an update.
+296. [ ] Add a test that a failed update keeps the old app startable.
+297. [ ] Add the update steps to the mission goals file.
+298. [ ] Add a weekly check of the feed by hand once.
+299. [ ] Write the fix if the feed 404s: deploy `site/updates` again.
+300. [ ] Add the feed deploy command to the README.
+
+## 301–350 · Reset button and usage reset
+
+301. [ ] Show the reset time next to the button before the click.
+302. [ ] Add a 5-second undo after a reset.
+303. [ ] Show what a reset does in one sentence above the confirm.
+304. [ ] Keep the reset log to the last 50 lines, in a local file.
+305. [ ] Add a Copy log button for support.
+306. [ ] Add a test that a reset on a clean profile does no damage.
+307. [ ] Add a test that a reset with a dead saved route relaunches once.
+308. [ ] Add a test that a reset keeps the license lease.
+309. [ ] Add a test that a reset keeps the model provider settings.
+310. [ ] Add a test that a reset stops a running task first.
+311. [ ] Show progress: "stopping", "clearing", "relaunching".
+312. [ ] Refuse a reset while a task writes files, and say why.
+313. [ ] Add a keyboard shortcut for reset, with a confirm.
+314. [ ] Put the reset behind the help menu, not the main bar.
+315. [ ] Measure the reset time and log it.
+316. [ ] Cap the reset time at 5 seconds, then relaunch anyway.
+317. [ ] Add a note that reset does not delete projects.
+318. [ ] Add a note that reset does not change the key.
+319. [ ] Add a "reset everything" option that clears settings too, with a second confirm.
+320. [ ] Show the saved route before the reset, so the user knows what goes.
+321. [ ] Add a fallback route list of 3 good routes.
+322. [ ] Add a test that the fallback route is used when the saved one is dead.
+323. [ ] Keep a backup of the settings file before a full reset.
+324. [ ] Add a Restore button for that backup.
+325. [ ] Add a test that a backup restore brings back the provider settings.
+326. [ ] Check the reset flow on a fresh Windows user account.
+327. [ ] Check the reset flow with a read-only data folder.
+328. [ ] Show a clear error when the data folder is locked.
+329. [ ] Add a test for the locked case.
+330. [ ] Remove any reset step that needs admin rights.
+331. [ ] Add the reset steps to the docs, with pictures.
+332. [ ] Add a `--reset` start flag for support.
+333. [ ] Log the app version with each reset.
+334. [ ] Add a test that two resets in a row work.
+335. [ ] Add a test that a reset during onboarding works.
+336. [ ] Add a test that a reset from the error screen works.
+337. [ ] Make the reset confirm text short and plain.
+338. [ ] Add "this cannot be undone" only when it is true.
+339. [ ] Add the reset count to the local log, no upload.
+340. [ ] Check the reset on the installed 2.2.8 build, not only in tests.
+341. [ ] Add a test that the relaunch uses the same install path.
+342. [ ] Add a test that a portable build relaunches too.
+343. [ ] Add a silent mode that skips the toast when the app restarts.
+344. [ ] Make the reset toast readable at 150 percent zoom.
+345. [ ] Make the reset work with a non-English system locale.
+346. [ ] Add a test with a path that has spaces and an accent.
+347. [ ] Add a test with a very long user name.
+348. [ ] Keep the reset code in one file, no copies.
+349. [ ] Add a short design note on why the route is saved at all.
+350. [ ] Remove dead code left from the old reset path.
+
+## 351–400 · Desktop app UX
+
+351. [ ] Speed up the first window: show a frame in under 2 seconds.
+352. [ ] Remember the window size and position per screen.
+353. [ ] Fix the window when a screen is unplugged.
+354. [ ] Add a simple status bar: model, key hours, network.
+355. [ ] Show the key hours in the status bar, not only in the gate.
+356. [ ] Make the sidebar collapsible with one key.
+357. [ ] Add a command palette entry for "reset usage".
+358. [ ] Add a command palette entry for "check for updates".
+359. [ ] Add a command palette entry for "show key time left".
+360. [ ] Add a "copy diagnostics" action that hides secrets.
+361. [ ] Test that copy diagnostics never includes the key or the token.
+362. [ ] Add a diagnostics page with version, OS, device id, lease state.
+363. [ ] Add a "save diagnostics to file" button.
+364. [ ] Trim the diagnostics file to 100 lines.
+365. [ ] Add a global error banner for network loss.
+366. [ ] Reconnect and clear the banner without a restart.
+367. [ ] Add a clear message when the model provider returns 401.
+368. [ ] Add a clear message when the model provider returns 429, with a wait hint.
+369. [ ] Add a retry button on those two errors.
+370. [ ] Add a test for each error message.
+371. [ ] Add a plain text log viewer in the app.
+372. [ ] Cap the log viewer at 500 lines on screen.
+373. [ ] Add a "open log folder" action.
+374. [ ] Make every toast dismissible with Escape.
+375. [ ] Keep toasts for 4 seconds, not longer.
+376. [ ] Add a shortcut list window.
+377. [ ] Check every shortcut for a clash on Windows.
+378. [ ] Add a "reduce motion" switch in settings.
+379. [ ] Add a font size setting with 3 steps.
+380. [ ] Check the layout at 200 percent zoom.
+381. [ ] Check the layout at 1024×640.
+382. [ ] Remove horizontal scroll at 800 px width.
+383. [ ] Add a loading skeleton for long panels.
+384. [ ] Keep the sidebar scroll position across restarts.
+385. [ ] Add a search box that filters the settings list.
+386. [ ] Add a "copy path" action on project rows.
+387. [ ] Add a "reveal in file manager" action.
+388. [ ] Add a right-click menu on project rows.
+389. [ ] Add an empty state for every panel.
+390. [ ] Write the empty state text as a next action, not an apology.
+391. [ ] Add a spinner that stops after 10 seconds with an error.
+392. [ ] Add a network indicator that tests the model endpoint.
+393. [ ] Add a low-memory warning before a big task.
+394. [ ] Add a task count limit with a clear message.
+395. [ ] Add a "stop all" button that is always visible while a task runs.
+396. [ ] Confirm that "stop all" leaves the repo clean.
+397. [ ] Add a test for stop during a write.
+398. [ ] Cut startup plugins that slow the first paint.
+399. [ ] Measure startup 3 times and write the numbers down.
+400. [ ] Add a startup budget test: fail at 3 seconds.
+## 401–450 · Onboarding and first run
+
+401. [ ] Cut onboarding to 3 steps: key, provider, folder.
+402. [ ] Show the key step only when no lease exists.
+403. [ ] Add a "skip for now" on the provider step that still opens the app.
+404. [ ] Test that the app opens with no provider set.
+405. [ ] Add a sample project so a new user can press Run at once.
+406. [ ] Make the sample small: 2 files, 1 script.
+407. [ ] Add a "open the sample" button on the empty screen.
+408. [ ] Add a first-run checklist that ticks itself.
+409. [ ] Remember the checklist state, but keep it dismissible.
+410. [ ] Add a 1-minute "what this does" text, not a video.
+411. [ ] Tell the user where files are written on disk.
+412. [ ] Tell the user what goes to the network, and what does not.
+413. [ ] Add a "no account needed" line.
+414. [ ] Add a keyboard hint for the command palette on first run.
+415. [ ] Add a note that the key is stored on this machine only.
+416. [ ] Test onboarding with the keyboard only.
+417. [ ] Test onboarding with a screen reader on Windows.
+418. [ ] Test onboarding on a 1366×768 screen.
+419. [ ] Test onboarding with a slow network (throttle to 3G).
+420. [ ] Fail the key step in 10 seconds, then offer a retry.
+421. [ ] Add a "paste key from clipboard" button.
+422. [ ] Show the gate link beside the paste field.
+423. [ ] Add a progress line that says which step failed.
+424. [ ] Keep onboarding text under 25 words a screen.
+425. [ ] Add a "finish later" path from every step.
+426. [ ] Add a test that "finish later" does not block the app.
+427. [ ] Show one tip per day for the first 5 days, then stop.
+428. [ ] Make tips dismissible forever with one click.
+429. [ ] Add a "start a new project" tile.
+430. [ ] Add a "open a folder" tile.
+431. [ ] Add a "clone a repo" tile that asks for a URL.
+432. [ ] Validate the URL before the clone starts.
+433. [ ] Show the clone progress with a stop button.
+434. [ ] Add a test for a bad URL and for a no-network clone.
+435. [ ] Add a sample prompt the user can edit.
+436. [ ] Add "what a task costs in tokens" note, in plain words.
+437. [ ] Add a warning before a task that may take an hour.
+438. [ ] Add a "keep running when the window closes" option, off by default.
+439. [ ] Explain that option in one sentence.
+440. [ ] Add the migration notice for old settings, with a backup.
+441. [ ] Test the migration from the previous version.
+442. [ ] Test the migration with a damaged settings file.
+443. [ ] Add a "reset onboarding" action for testing.
+444. [ ] Store the onboarding state in one small file.
+445. [ ] Add a test that the file survives a crash.
+446. [ ] Keep the first-run folder choice out of the user's Documents folder.
+447. [ ] Add a default folder under the app data path.
+448. [ ] Show the full path in a tooltip.
+449. [ ] Add a "change folder" link on the empty screen.
+450. [ ] Read the onboarding flow once as a new user and cut one step.
+
+## 451–500 · Model provider setup
+
+451. [ ] Add a provider list with 5 common names.
+452. [ ] Add a "test connection" button that sends one tiny prompt.
+453. [ ] Show the model name and the price per million tokens if known.
+454. [ ] Mask the API key field with a reveal toggle.
+455. [ ] Add a paste from clipboard button for the key.
+456. [ ] Check the key shape before saving and say what is wrong.
+457. [ ] Store the key in the OS credential store, not a plain file.
+458. [ ] Add a test that the key never lands in the settings JSON.
+459. [ ] Add a test that the key never lands in the logs.
+460. [ ] Add a "remove key" button that clears it fully.
+461. [ ] Add a per-provider timeout setting.
+462. [ ] Add a fallback provider that is used on 429.
+463. [ ] Add a test that the fallback is used once and not in a loop.
+464. [ ] Add a cost estimate before a long task.
+465. [ ] Show a running token count for the session.
+466. [ ] Add a hard spend limit per day, in the settings.
+467. [ ] Stop a task when the limit is hit, with a clear message.
+468. [ ] Add a test for the limit.
+469. [ ] Add support for a local model endpoint.
+470. [ ] Test the local endpoint with no internet.
+471. [ ] Add a "use this model for small steps" option.
+472. [ ] Add a plain table of which models work with which features.
+473. [ ] Add a note that the app does not resell tokens.
+474. [ ] Add a check that the provider endpoint is HTTPS, and warn when not.
+475. [ ] Add a test for an HTTP endpoint warning.
+476. [ ] Handle a provider that returns HTML instead of JSON.
+477. [ ] Add a message for a wrong base URL.
+478. [ ] Add a "copy base URL" helper.
+479. [ ] Add a preset for OpenAI-compatible endpoints.
+480. [ ] Add a preset for Anthropic.
+481. [ ] Add a preset for Google.
+482. [ ] Add a preset for a local Ollama endpoint.
+483. [ ] Add a test per preset that the URL is built right.
+484. [ ] Add a "why is my key rejected" help text with 3 causes.
+485. [ ] Add a link to each provider's key page.
+486. [ ] Keep those links in one file.
+487. [ ] Add a test that no provider key is ever printed.
+488. [ ] Add a redaction test for `sk-` and long hex strings.
+489. [ ] Add a warning when a user pastes a key into the chat box.
+490. [ ] Detect that case and offer to move it to settings instead.
+491. [ ] Add a test for that detection.
+492. [ ] Add a "switch model" shortcut.
+493. [ ] Keep the last 3 models in a recent list.
+494. [ ] Add a test that the recent list is capped.
+495. [ ] Add a note on where tokens are counted, client or provider.
+496. [ ] Add a session summary with tokens and time.
+497. [ ] Add a "save summary to file" button.
+498. [ ] Remove any provider name that is not tested.
+499. [ ] Write the setup steps for each shipped provider in 5 lines.
+500. [ ] Ask 3 real users to set up a provider and fix what they stumble on.
+
+## 501–550 · Errors, crashes and recovery
+
+501. [ ] Add one error screen for a crash, with the log path.
+502. [ ] Add a "restart the app" button on that screen.
+503. [ ] Keep a crash log with a rotation limit of 3 files.
+504. [ ] Add a test that a crash log never holds a key.
+505. [ ] Catch a failure to write settings and keep running.
+506. [ ] Catch a failure to read settings and use defaults.
+507. [ ] Catch a locked data folder and say what to close.
+508. [ ] Catch a full disk and say how much is needed.
+509. [ ] Catch a dead network on every call that uses it.
+510. [ ] Add a timeout to every network call, no exceptions.
+511. [ ] Add a retry with backoff to 3 calls that matter.
+512. [ ] Add a test for each retry path.
+513. [ ] Add a circuit breaker for the key server after 5 failures.
+514. [ ] Add a user-visible note when the breaker is open.
+515. [ ] Add a test for the breaker.
+516. [ ] Catch a corrupt lease file and ask for the gate again.
+517. [ ] Add a test for a truncated lease file.
+518. [ ] Catch a wrong clock and say the time is wrong.
+519. [ ] Add a test with a clock 2 days ahead.
+520. [ ] Add a test with a clock 2 days behind.
+521. [ ] Catch a failed app update and keep the old build.
+522. [ ] Add a "safe mode" start that loads no plugins.
+523. [ ] Document safe mode in one line.
+524. [ ] Add a test that safe mode starts with a broken plugin.
+525. [ ] Catch an unhandled promise rejection and log it.
+526. [ ] Add a test for the rejection handler.
+527. [ ] Catch a crashed renderer and reload it once.
+528. [ ] Add a test for a single reload, not a loop.
+529. [ ] Add a memory watchdog that warns above 2 GB.
+530. [ ] Add a test for the warning threshold.
+531. [ ] Add a "collect a report" button that zips logs without secrets.
+532. [ ] Add a test that the zip has no key, token or device id.
+533. [ ] Keep the report under 2 MB.
+534. [ ] Add a short note on what the report contains.
+535. [ ] Add a "safe to share" line beside the button.
+536. [ ] Catch a failed install write and say the app runs from a temp folder.
+537. [ ] Add a test that the install path is stable across versions.
+538. [ ] Catch a missing CLI resource and say to reinstall.
+539. [ ] Add a test for the missing-CLI case.
+540. [ ] Add a health check at start with 4 lines in the log.
+541. [ ] Make the log readable: time, level, area, message.
+542. [ ] Cut log noise from the plugins.
+543. [ ] Add a test that the log has no more than one line per request.
+544. [ ] Add a "network is down" full-screen state.
+545. [ ] Add an auto-recover when the network returns.
+546. [ ] Add a test for the auto-recover.
+547. [ ] Add a plain message when the key server is down, not a stack trace.
+548. [ ] Add an offline mode that keeps the app usable for 24 hours.
+549. [ ] Add a test for the offline grace end.
+550. [ ] Write a one-page recovery guide for support.
+
+## 551–600 · Security and secrets
+
+551. [ ] Move every secret out of the repo, then check with a scan.
+552. [ ] Run a secret scan on every commit.
+553. [ ] Rotate the Work.ink API key that was pasted in chat.
+554. [ ] Write the rotation steps in 3 lines.
+555. [ ] Keep `.dev.vars` out of git and out of the bundle.
+556. [ ] Add a test that the bundle has no `dev.vars` content.
+557. [ ] Pin the public key and the kid in one file with a comment.
+558. [ ] Add a test that the pinned key matches the worker's answer.
+559. [ ] Sign the lease payload with a key id, so rotation is safe.
+560. [ ] Add support for two live keys during a rotation.
+561. [ ] Write the rotation runbook.
+562. [ ] Add a test that a lease signed by an old key is refused after the switch.
+563. [ ] Use constant-time compare in the verifier.
+564. [ ] Add a test for a timing-safe path, at least a comment and a check.
+565. [ ] Refuse a lease with a clock skew over 5 minutes.
+566. [ ] Add a test for that.
+567. [ ] Add a max lease length of 48 hours in the verifier.
+568. [ ] Add a test for a 400-hour lease.
+569. [ ] Keep the device id out of any URL.
+570. [ ] Add a redaction rule for the device id in logs.
+571. [ ] Hash the device id in D1, keep the plain id only when needed.
+572. [ ] Add a test that the hash is stable.
+573. [ ] Add a note on what the device hash is for.
+574. [ ] Check the worker for path traversal and bad JSON.
+575. [ ] Add a test with a 1 MB JSON body.
+576. [ ] Cap every request body at 4 KB.
+577. [ ] Add a test for the cap.
+578. [ ] Add a CORS allowlist, not `*`.
+579. [ ] Add a test for a foreign origin.
+580. [ ] Add `X-Content-Type-Options` and a strict referrer policy.
+581. [ ] Check the site's CSP with a real page load.
+582. [ ] Remove inline scripts from the site.
+583. [ ] Add a test that the site loads with scripts blocked.
+584. [ ] Check that the app's remote content runs with `sandbox` set.
+585. [ ] Add a test for the sandbox settings.
+586. [ ] Block navigation away from the app origin.
+587. [ ] Add a test for a blocked navigation.
+588. [ ] Disable the dev tools menu in production.
+589. [ ] Add a test that dev tools are closed in prod.
+590. [ ] Add a check that the installer is not modified after upload.
+591. [ ] Publish the sha256 of every release.
+592. [ ] Add a test that the published checksum matches the asset.
+593. [ ] Keep the D1 admin token in a Cloudflare secret only.
+594. [ ] Add a test that no admin route works without the token.
+595. [ ] Add a rate limit to the admin routes.
+596. [ ] Add a note on what to do if the signing key leaks.
+597. [ ] Write the 6 steps of that plan.
+598. [ ] Add a test that the plan's first step (disable route) works.
+599. [ ] Add a daily check of the worker's TLS and HSTS.
+600. [ ] Read the OWASP top 10 once and note what does not apply.
+
+## 601–650 · Tests and quality
+
+601. [ ] Keep one test command per package, written in the README.
+602. [ ] Add a test count summary to the watcher log.
+603. [ ] Fail the watcher when a test file is skipped.
+604. [ ] Add a coverage run for `license/` and write the number down.
+605. [ ] Raise `license/` coverage above 90 percent.
+606. [ ] Add a coverage run for `usage-reset/`.
+607. [ ] Add a test for the gate with a 30-second network stall.
+608. [ ] Add a test for the gate with a 500 answer.
+609. [ ] Add a test for the gate with a bad JSON answer.
+610. [ ] Add a test for a lease whose payload field order changed.
+611. [ ] Add a test for a lease with extra fields.
+612. [ ] Add a test for a lease with a missing field.
+613. [ ] Add a test for base64url padding variants.
+614. [ ] Add a test with a signature of the wrong length.
+615. [ ] Add a test with a 1-byte payload.
+616. [ ] Add a test with a 100 KB payload.
+617. [ ] Add a fuzz test for the lease parser.
+618. [ ] Run the fuzzer for 10 minutes and fix what it finds.
+619. [ ] Add a test that the ladder gives 24, 36, 42 in that order.
+620. [ ] Add a test that the ladder restarts after expiry.
+621. [ ] Add a test that the ladder restarts after a new key.
+622. [ ] Add a test that two keys on one device do not share the ladder.
+623. [ ] Add a test for the seat limit under two parallel activations.
+624. [ ] Add a test for 10 parallel activations of one key.
+625. [ ] Add a test that D1 writes are idempotent per token.
+626. [ ] Add a test for a token used twice in one second.
+627. [ ] Add a test for a token used from two IPs.
+628. [ ] Add a test that a used token stays refused after a worker restart.
+629. [ ] Add a test for the health route with D1 down.
+630. [ ] Add a test for a missing environment variable.
+631. [ ] Add a test for a wrong `WORKINK_LINK_ID`.
+632. [ ] Add a test that error bodies have a `code` field.
+633. [ ] Add a test that every error code is in one list.
+634. [ ] Add a test that no error body holds a stack trace.
+635. [ ] Add a test that every user string is in the strings file.
+636. [ ] Add a lint rule that bans a hardcoded user string in components.
+637. [ ] Add a test that the app version matches `latest.yml`.
+638. [ ] Add a test that the release tag matches the app version.
+639. [ ] Add a test that `site/updates/_redirects` holds the current tag.
+640. [ ] Add a test that the site download link is not empty.
+641. [ ] Add a test that the site has no third-party scripts.
+642. [ ] Add a test that the site is under 100 KB.
+643. [ ] Add a test that the site has one `h1`.
+644. [ ] Add a test that every image has alt text.
+645. [ ] Add a test that every link has text, not only an icon.
+646. [ ] Add an accessibility check to the site build.
+647. [ ] Add a keyboard-only test list with 10 steps.
+648. [ ] Run the reset tests on a real installed build once.
+649. [ ] Keep a list of manual checks that no test can cover.
+650. [ ] Remove a test that no longer proves anything.
+
+## 651–700 · Build and CI
+
+651. [ ] Make the local release script the only release path.
+652. [ ] Add `--dry-run` to it and test it.
+653. [ ] Add a build cache for bun install.
+654. [ ] Cut a full Windows build under 10 minutes.
+655. [ ] Write the measured build time down.
+656. [ ] Add a check for the Electron version.
+657. [ ] Add a check for the Node and bun versions.
+658. [ ] Pin the bun version in one file.
+659. [ ] Add a `bun.lock` check to CI.
+660. [ ] Add a typecheck script that fails on any error.
+661. [ ] Run the typecheck before the build, not after.
+662. [ ] Add a bundle size report.
+663. [ ] Fail the build when the renderer grows by 10 percent.
+664. [ ] Add a source map upload step for local debugging only.
+665. [ ] Keep production builds without source maps.
+666. [ ] Add a build stamp with the commit hash.
+667. [ ] Show that stamp in About.
+668. [ ] Add a test that the stamp is set.
+669. [ ] Add a Windows-only job note in the workflow.
+670. [ ] Add the macOS and Linux jobs, ready but gated by a variable.
+671. [ ] Test that the workflow file is valid YAML.
+672. [ ] Add a note that Actions is blocked by billing.
+673. [ ] Add the billing fix steps to the TASKS file.
+674. [ ] Add a local GitHub Actions runner note.
+675. [ ] Compare a local release with a workflow release, one line each.
+676. [ ] Keep one source of truth for the version string.
+677. [ ] Add a bump script that edits all version places.
+678. [ ] Add a test that the bump script touches every place.
+679. [ ] Tag only after a green check.
+680. [ ] Add a pre-push hook that runs the typecheck.
+681. [ ] Keep the hook optional, with a one-line install.
+682. [ ] Add a `clean` script that removes `dist` and caches.
+683. [ ] Add a check for at least 5 GB free before a build.
+684. [ ] Add a note on the 2 GB asset limit.
+685. [ ] Add a build that works offline with a warm cache.
+686. [ ] Write the offline build steps.
+687. [ ] Test the build on a second machine.
+688. [ ] Add a Windows path check for spaces and accents.
+689. [ ] Add a check that the build does not use the user's global config.
+690. [ ] Clean the build env before a release build.
+691. [ ] Add the build log to the release notes.
+692. [ ] Add a check that the installer opens on Windows 10.
+693. [ ] Add a check that the installer opens on Windows 11.
+694. [ ] Test an install over an older version.
+695. [ ] Test an uninstall leaves no service behind.
+696. [ ] Confirm the data folder stays after uninstall.
+697. [ ] Write the uninstall steps in 3 lines.
+698. [ ] Add a build check that the app icon is present.
+699. [ ] Add a check that the file version shows in Explorer.
+700. [ ] Write a 10-line "how to release" note and follow it once.
+## 701–750 · Performance and size
+
+701. [ ] Measure the first window time 3 times and write the numbers down.
+702. [ ] Cut the first window time under 2 seconds on this PC.
+703. [ ] Measure memory after 10 minutes of use.
+704. [ ] Cut idle memory under 400 MB.
+705. [ ] Add a size report for the installer and write it down.
+706. [ ] Cut the installer under 250 MB.
+707. [ ] List the 10 biggest files in the installer and cut one.
+708. [ ] Remove unused locales from the package.
+709. [ ] Remove dev dependencies from the packaged app.
+710. [ ] Compress the renderer assets.
+711. [ ] Check that the renderer ships no unbundled modules.
+712. [ ] Lazy-load panels that are not on screen.
+713. [ ] Add a test for the lazy-load boundary.
+714. [ ] Cut the number of startup plugins.
+715. [ ] Defer the update check until the window is shown.
+716. [ ] Defer the license status check by 500 ms after paint.
+717. [ ] Cache the license status in memory for 60 s.
+718. [ ] Add a test for the cache.
+719. [ ] Cut the settings read to one file read at start.
+720. [ ] Move the log file off the start path.
+721. [ ] Batch log writes to once per second.
+722. [ ] Add a test that a crash keeps the last log lines.
+723. [ ] Measure the file scan time for a 10k-file folder.
+724. [ ] Cap the file scan at 300 ms, then show partial results.
+725. [ ] Add a cancel to the scan.
+726. [ ] Cut the diff view time for a 5k-line file.
+727. [ ] Add virtual scrolling to long lists.
+728. [ ] Add a test that virtual scrolling keeps the scroll position.
+729. [ ] Cut the task start time by one round trip.
+730. [ ] Show a spinner under 100 ms, not a blank screen.
+731. [ ] Cut the number of network calls on start to 2.
+732. [ ] Write the count down and keep it there.
+733. [ ] Add a startup budget test at 3 seconds.
+734. [ ] Add a render budget test at 16 ms per frame.
+735. [ ] Profile one slow action and fix the top cause.
+736. [ ] Write what was fixed and the before and after numbers.
+737. [ ] Remove a big dependency that is used once.
+738. [ ] Replace it with 30 lines of local code and a test.
+739. [ ] Cut the CSS file size by 20 percent.
+740. [ ] Remove unused CSS classes.
+741. [ ] Add a check for unused CSS.
+742. [ ] Keep one icon set, not three.
+743. [ ] Convert images to WebP where they are big.
+744. [ ] Add width and height to every image.
+745. [ ] Cut the site's largest paint to under 1 second on 3G.
+746. [ ] Add a preload for the one font on the site.
+747. [ ] Keep the site CSS under 12 KB.
+748. [ ] Remove the site's unused styles.
+749. [ ] Add a size check to the watcher for the site and the installer.
+750. [ ] Review the numbers each month and pick one thing to cut.
+
+## 751–800 · Accessibility
+
+751. [ ] Make every button reachable with Tab.
+752. [ ] Add visible focus to every control.
+753. [ ] Check the tab order follows the screen order.
+754. [ ] Add Escape to close every dialog.
+755. [ ] Add Enter to confirm every dialog.
+756. [ ] Trap focus inside a dialog while it is open.
+757. [ ] Return focus to the control that opened the dialog.
+758. [ ] Add labels to every input, not placeholders only.
+759. [ ] Tie error text to the input with `aria-describedby`.
+760. [ ] Add `aria-live` to toasts and status lines.
+761. [ ] Keep toast text short enough for a screen reader.
+762. [ ] Add alt text to every image.
+763. [ ] Mark decorative images with empty alt text.
+764. [ ] Add a skip link on the site.
+765. [ ] Add landmarks: header, main, footer.
+766. [ ] Use one `h1` per page.
+767. [ ] Keep heading levels in order, no skips.
+768. [ ] Check contrast on the gate, the chip and the toasts.
+769. [ ] Fix every pair under 4.5:1.
+770. [ ] Add a test that reads the colours and checks contrast.
+771. [ ] Make the chip readable in high contrast mode on Windows.
+772. [ ] Test with Windows Narrator on the gate screen.
+773. [ ] Fix what Narrator reads wrong.
+774. [ ] Add `prefers-reduced-motion` to every animation.
+775. [ ] Cut every animation over 200 ms.
+776. [ ] Add a font size setting with 3 steps, applied to the shell.
+777. [ ] Test the layout at 200 percent zoom.
+778. [ ] Remove horizontal scroll at 200 percent.
+779. [ ] Make hit targets at least 32×32 px.
+780. [ ] Add a keyboard shortcut to open the command palette.
+781. [ ] Add a shortcut that shows the shortcut list.
+782. [ ] Check that no shortcut needs three keys.
+783. [ ] Make the reset confirm usable without a mouse.
+784. [ ] Make the update prompt usable without a mouse.
+785. [ ] Add a test for the dialog focus trap.
+786. [ ] Add a test that the skip link is the first focus stop.
+787. [ ] Add a test for one `h1` per route.
+788. [ ] Add a test for empty alt text on decorative images.
+789. [ ] Add a test for a label on every input.
+790. [ ] Check the site with an automated accessibility scan.
+791. [ ] Fix zero critical issues from that scan.
+792. [ ] Check the gate screen with the same scan.
+793. [ ] Add a plain-language pass on every user string.
+794. [ ] Cut every string over 20 words in a dialog.
+795. [ ] Add a glossary of 10 terms used in the app.
+796. [ ] Link the glossary from the help menu.
+797. [ ] Test the app with a 125 percent Windows scale.
+798. [ ] Test the app with the taskbar on the left.
+799. [ ] Test the app with a 4:3 screen.
+800. [ ] Ask one user who needs accessibility help to try it.
+
+## 801–850 · Docs and support
+
+801. [ ] Write a README of 40 lines that starts with the download.
+802. [ ] Add the build steps for one platform.
+803. [ ] Add the release steps in 10 lines.
+804. [ ] Add the key server steps in 10 lines.
+805. [ ] Add a support page with the top 8 questions.
+806. [ ] Add the device id instructions with a picture.
+807. [ ] Add the "my key is used up" answer.
+808. [ ] Add the "how many devices" answer.
+809. [ ] Add the "why the gate" answer.
+810. [ ] Add the "is it safe" answer.
+811. [ ] Add the "where are my files" answer.
+812. [ ] Add the "how do I uninstall" answer.
+813. [ ] Keep each answer under 60 words.
+814. [ ] Add a troubleshooting table with symptom, cause, fix.
+815. [ ] Add the log file path to that table.
+816. [ ] Add a known-issues list with dates.
+817. [ ] Add a changelog with one line per version.
+818. [ ] Add a "what is planned" list, short and honest.
+819. [ ] Add a CONTRIBUTING note of 10 lines.
+820. [ ] Add the test commands to CONTRIBUTING.
+821. [ ] Add a code of conduct link or line.
+822. [ ] Add a licence file that matches the project.
+823. [ ] Check the licence matches the opencode engine terms.
+824. [ ] Add a third-party notice list.
+825. [ ] Add the version of Electron and the licence.
+826. [ ] Add a one-page architecture note.
+827. [ ] Add a data flow note: what goes where.
+828. [ ] Add a diagram of the key flow in plain text.
+829. [ ] Add the D1 table list and what each column means.
+830. [ ] Add the route list of the worker.
+831. [ ] Add the error code list.
+832. [ ] Add the release checklist link to the README.
+833. [ ] Add a "how to test a gate" note for a helper.
+834. [ ] Add a "how to rotate the key" note.
+835. [ ] Add a "how to restore D1" note.
+836. [ ] Keep every doc file under 200 lines.
+837. [ ] Cut the duplicated text between README and TASKS.
+838. [ ] Add a docs index.
+839. [ ] Check every command in the docs by running it.
+840. [ ] Fix the commands that fail.
+841. [ ] Add a screenshot of the gate in the docs.
+842. [ ] Add a screenshot of the reset dialog.
+843. [ ] Keep screenshots under 200 KB each.
+844. [ ] Add a 3-line answer for "the app will not open".
+845. [ ] Add a 3-line answer for "the key says device".
+846. [ ] Add a 3-line answer for "updates do not arrive".
+847. [ ] Add a 3-line answer for "SmartScreen warned me".
+848. [ ] Add a support email that someone reads.
+849. [ ] Add a 2-day answer promise and keep it.
+850. [ ] Read every doc once as a stranger and fix one confusion.
+
+## 851–900 · Privacy and trust
+
+851. [ ] Write a privacy page in 15 lines.
+852. [ ] List every network call the app makes.
+853. [ ] Say what each call sends, in one line.
+854. [ ] Confirm no analytics and no crash upload.
+855. [ ] Confirm no cookies on the site.
+856. [ ] Confirm no third-party fonts on the site.
+857. [ ] Keep the device id local, and hash it on the server.
+858. [ ] Delete the test device row from D1 before launch.
+859. [ ] Add a data retention line: what is kept and for how long.
+860. [ ] Add a delete-my-data path: one email, 7 days.
+861. [ ] Write the delete steps for support.
+862. [ ] Add a test that the key server keeps no IP address.
+863. [ ] Check the Cloudflare logs setting and note it.
+864. [ ] Turn off any request logging that stores IPs, or say why not.
+865. [ ] Add a note that the app writes only to its own folders.
+866. [ ] Add a test that the app writes nothing outside those folders.
+867. [ ] Confirm the app does not read Documents without a choice.
+868. [ ] Add a line about the sample project folder.
+869. [ ] Add a "no account" line on the site and in the app.
+870. [ ] Add a plain "how the key is checked" paragraph.
+871. [ ] Publish the public key so anyone can check it.
+872. [ ] Add a note on what a stolen key can and cannot do.
+873. [ ] Add a note that the key is not a password.
+874. [ ] Add a line about code signing, honestly.
+875. [ ] Add the checksum check steps in 3 lines.
+876. [ ] Add a "report a security issue" address.
+877. [ ] Write the 7-day fix promise for a real issue.
+878. [ ] Add a test that the site has no tracking pixels.
+879. [ ] Add a test that the app makes no call on first paint.
+880. [ ] Write the list of calls and check it against the code.
+881. [ ] Add a note that updates come from GitHub.
+882. [ ] Add a note that the gate goes through Work.ink.
+883. [ ] Say what Work.ink sees, in one line.
+884. [ ] Add a "no ads in the app" line.
+885. [ ] Add a "no reselling of tokens" line.
+886. [ ] Add a data-flow test that lists the calls.
+887. [ ] Check the page with a browser dev tool and list the calls.
+888. [ ] Compare that list with the docs and fix the gap.
+889. [ ] Add a "trust" section to the site.
+890. [ ] Put the privacy page link in the app's About.
+891. [ ] Add a test that the About link works.
+892. [ ] Add the date of the last privacy review.
+893. [ ] Review it once a quarter.
+894. [ ] Add a line that the user owns their code.
+895. [ ] Add a line that the app sends no source code anywhere.
+896. [ ] Check that claim with a test that watches the endpoints.
+897. [ ] Add a note about local models and full offline use.
+898. [ ] Add a note on the licence of the engine.
+899. [ ] Ask one careful user to read the privacy page and say what is unclear.
+900. [ ] Fix what they say is unclear.
+
+## 901–950 · Growth and money
+
+901. [ ] Finish the Work.ink link id and prove a foreign token is refused.
+902. [ ] Add a second revenue path that is not a wait.
+903. [ ] Price the skip at a number people pay without thinking.
+904. [ ] Add a supporter tier with 3 clear extras.
+905. [ ] Test the buy path from a phone.
+906. [ ] Add a receipt text after a purchase.
+907. [ ] Add a 30-day refund rule and follow it.
+908. [ ] Add a simple dashboard with keys per day, no personal data.
+909. [ ] Track downloads per week by hand and write it down.
+910. [ ] Write the funnel numbers each week.
+911. [ ] Add a post for X with one image and 3 lines.
+912. [ ] Add a post for Reddit with a real story, no hype.
+913. [ ] Answer 5 questions in a coding forum with a real answer and one link.
+914. [ ] Add a page that compares the app with 2 others, honestly.
+915. [ ] Add a short demo GIF of one real task.
+916. [ ] Add the demo to the site above the fold.
+917. [ ] Add a mailing list with a one-line signup and no tracking.
+918. [ ] Send one email per release, no more.
+919. [ ] Add an unsubscribe that works in one click.
+920. [ ] Keep the list exportable and deletable.
+921. [ ] Add a "tell a friend" link that needs no account.
+922. [ ] Add a referral code that gives both sides one extra tier.
+923. [ ] Test that the referral cannot be used twice.
+924. [ ] Add a note on the maths: cost per key.
+925. [ ] Add a note on the maths: income per 1,000 downloads.
+926. [ ] Review the price after 30 days.
+927. [ ] Cut anything that earns less than it costs.
+928. [ ] Add a partner page for a small tool that fits.
+929. [ ] Add a schools or club licence draft, 5 lines.
+930. [ ] Add a short case study of one real use.
+931. [ ] Keep claims checkable: numbers or nothing.
+932. [ ] Add a "what is free forever" promise.
+933. [ ] Add a "what may cost later" note.
+934. [ ] Add a public roadmap with 6 items.
+935. [ ] Update the roadmap once a month.
+936. [ ] Add a way for users to vote, without an account.
+937. [ ] Add a "top request" answer on the site.
+938. [ ] Write the answer for "will you sell my data".
+939. [ ] Write the answer for "why not free with no gate".
+940. [ ] Add the honest cost of the gate wait in the answer.
+941. [ ] Add a page for people who cannot use the gate link.
+942. [ ] Offer a key by email for those people, with a limit.
+943. [ ] Track that path by hand, weekly.
+944. [ ] Add a note that keys work on 3 devices.
+945. [ ] Add a cheap "extra seat" option and test the maths.
+946. [ ] Keep one page per offer, no clutter.
+947. [ ] Test the site copy on 5 strangers.
+948. [ ] Fix the one thing all 5 stumbled on.
+949. [ ] Write the month's target and check it on the first of the next month.
+950. [ ] Keep a small ledger: money in, money out.
+
+## 951–1000 · Operations and upkeep
+
+951. [ ] Keep the watcher running and check its log daily.
+952. [ ] Make the watcher survive an app restart.
+953. [ ] Add the feed check and the release check to the watcher.
+954. [ ] Add the seat test to the watcher once a day, not each round.
+955. [ ] Add a stop file so the watcher can be stopped cleanly.
+956. [ ] Add a daily log line with the counts: keys, leases, seats.
+957. [ ] Add a weekly note template with 6 lines.
+958. [ ] Fill the note once a week for a month.
+959. [ ] Add a backup of D1 before any schema change.
+960. [ ] Write the schema change steps.
+961. [ ] Test a schema change on a scratch database.
+962. [ ] Keep the D1 id and the worker name in one file.
+963. [ ] Add a note of every Cloudflare setting changed.
+964. [ ] Keep the project list short: 2 Pages projects, 1 worker, 1 D1.
+965. [ ] Delete unused Cloudflare projects.
+966. [ ] Check the cost page of Cloudflare once a month.
+967. [ ] Write the monthly cost down.
+968. [ ] Add a note on what happens at the free limit.
+969. [ ] Add a health check that fails loudly, not quietly.
+970. [ ] Add a test that the health check catches a dead worker.
+971. [ ] Keep the last good release locally.
+972. [ ] Keep the last good `latest.yml` in the repo.
+973. [ ] Add a note of the Windows version tested.
+974. [ ] Test on a fresh Windows user account once a month.
+975. [ ] Test on a PC with no GPU drivers.
+976. [ ] Test with antivirus on.
+977. [ ] Write what each test found.
+978. [ ] Fix the top finding each month.
+979. [ ] Keep a list of the 10 open issues by hand.
+980. [ ] Answer every issue within 2 days.
+981. [ ] Close stale issues with a kind line.
+982. [ ] Keep the repo clean: no stray folders in `git status`.
+983. [ ] Add a check that `git status` is clean after every round.
+984. [ ] Keep commits small, one reason each.
+985. [ ] Write why in every commit message.
+986. [ ] Keep the branch `main` green at all times.
+987. [ ] Add a weekly repo review: 20 minutes, 5 items.
+988. [ ] Remove dead code once a month.
+989. [ ] Remove unused dependencies once a month.
+990. [ ] Update dependencies once a month, one at a time.
+991. [ ] Test after each dependency update.
+992. [ ] Keep a rollback commit for each risky change.
+993. [ ] Write the steps for a bad release rollback.
+994. [ ] Test the rollback once on a copy.
+995. [ ] Keep the mission goals file current.
+996. [ ] Start each mission with a goal that has a testable end.
+997. [ ] Stop a mission that invents work.
+998. [ ] Write the one thing that needs a person at the end of each day.
+999. [ ] Do the one thing that needs a person the next morning.
+1000. [ ] Review this list once a month and replace done items with new ones.

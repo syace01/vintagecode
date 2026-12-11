@@ -1,5 +1,8 @@
 # Work list
 
+The long backlog is in `UPGRADES.md`: 1000 upgrades in 20 areas. This file holds the
+current work; that file holds everything else.
+
 The agent works through this list top to bottom. When the user says "continue", take the
 first unchecked item, do it, run its check, commit, and tick it. Do not skip a blocked
 item by starting a new one: mark it blocked and move on.
