@@ -14,7 +14,7 @@
 // The server URL and public key are compile-time constants (license/config.ts).
 
 import { useLanguage } from "@opencode/app/desktop"
-import { Show, For, createSignal, onCleanup, onMount, type JSX } from "solid-js"
+import { Show, For, createEffect, createSignal, onCleanup, onMount, type JSX } from "solid-js"
 import type { ElectronAPI } from "../api-types"
 import {
   CLAIM_POLL_MS,
@@ -101,11 +101,29 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
 
   let poll: ReturnType<typeof setInterval> | undefined
   let copiedTimer: ReturnType<typeof setTimeout> | undefined
+  let firstAction: HTMLButtonElement | undefined
+  let keyField: HTMLInputElement | undefined
   let attempted = ""
 
   // One network step at a time. While one runs, nothing that would start a second can be pressed,
   // and the card says which step holds the buttons.
   const busy = () => checkRunning(phase()) !== undefined
+
+  // The card can be finished with a keyboard: focus lands on the first action when the card opens,
+  // and moves into the key field when the field is asked for. The focus is queued because on the
+  // first pass the node does not exist yet. It lands once, so a failed attempt does not pull the
+  // cursor away from the retry button.
+  let landed = false
+  createEffect(() => {
+    if (phase() !== "locked" || showKey() || landed) return
+    landed = true
+    queueMicrotask(() => firstAction?.focus())
+  })
+
+  createEffect(() => {
+    if (!showKey()) return
+    queueMicrotask(() => keyField?.focus())
+  })
 
   // Three cases wear the same card frame and each needs its own first line: a first run, a key that
   // ran out, and a key that is already on three devices.
@@ -591,6 +609,7 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
               <Show when={phase() !== "checking"}>
                 <div class="fc-gate-actions">
                   <button
+                    ref={(element) => (firstAction = element)}
                     class="fc-gate-primary"
                     onClick={() => void startFree()}
                     disabled={phase() === "waiting" || busy()}
@@ -610,7 +629,11 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
                   </Show>
 
                   <Show when={phase() !== "waiting"}>
-                    <button class="fc-gate-secondary" onClick={() => setShowKey(!showKey())}>
+                    <button
+                      class="fc-gate-secondary"
+                      aria-expanded={showKey()}
+                      onClick={() => setShowKey(!showKey())}
+                    >
                       {showKey() ? language.t("license.hideKey") : language.t("license.haveKey")}
                     </button>
                   </Show>
@@ -619,14 +642,21 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
                 <Show when={showKey() || phase() === "activating"}>
                   <div class="fc-gate-form">
                     <input
+                      ref={(element) => (keyField = element)}
                       class="fc-gate-input"
                       type={revealed() ? "text" : "password"}
                       value={input()}
                       spellcheck={false}
                       autocomplete="off"
+                      aria-label={language.t("license.keyField")}
                       placeholder={language.t("license.placeholder")}
                       onInput={(event) => setInput(event.currentTarget.value)}
                       onKeyDown={(event) => {
+                        // Escape closes the field, unless a check owns it.
+                        if (event.key === "Escape" && !busy()) {
+                          setShowKey(false)
+                          return
+                        }
                         // Enter in the field must obey the same block as the button beside it, or a
                         // second activate spends the key while the first one is still in flight.
                         if (event.key !== "Enter" || busy()) return
@@ -653,7 +683,7 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
                 </Show>
 
                 <Show when={notice()}>
-                  <p class="fc-gate-note">
+                  <p class="fc-gate-note" aria-live="polite">
                     <Show when={phase() === "activating"}>
                       <span class="fc-gate-spinner" />
                     </Show>
@@ -662,7 +692,7 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
                 </Show>
 
                 <Show when={error()}>
-                  <p class="fc-gate-error">
+                  <p class="fc-gate-error" role="alert">
                     <Show when={!noSeats()}>{error()} </Show>
                     <span class="fc-gate-code">{code()}</span>
                   </p>

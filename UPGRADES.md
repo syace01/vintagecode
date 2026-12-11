@@ -241,7 +241,12 @@ Any payment test with real money belongs here too, when one exists.
     same `LICENSE_KID` constant (key `license.keyId`), so a locked user can name the key build too.
     Proof: desktop typecheck reports `No type errors in 3,401 files`, 57 license tests pass, and
     the i18n tests pass 21. Not viewed in a running app, so neither line was seen.
-33. [ ] Add a "verify key" action that re-checks the lease against the server now.
+33. [ ] **Blocked — no route takes a lease.** Every worker route answers about a device or a key:
+    `/v1/status?uid=`, `/v1/key/<KEY>`, `/v1/claim`, `/v1/activate`, the three Work.ink routes,
+    `/health` and `/version` (`keystore/src/index.ts` routes, lines 59–65 and 104–110). None accepts
+    a signed lease, and the app keeps the lease, not the key (`/v1/key` needs the key, which the
+    gate never stores). So a "check now" has nothing to call: it needs a route that verifies a
+    lease and a deploy, which waits for a yes.
 34. [x] Show the last successful check time.
     Proof: the chip carries `last check 09:05` (key `license.checked`, class `fc-gate-chip-checked`);
     the time is stored in `vintagecode.license.checked-at` after a stored lease verifies and after an
@@ -311,7 +316,17 @@ Any payment test with real money belongs here too, when one exists.
     `errorCode("device") === "E-DEVICE"` and `errorCode("expired") === "E-EXPIRED"`. 52 license
     tests pass; desktop typecheck says `No type errors in 3,399 files`. Not seen in a running app.
 44. [ ] Add a screenshot test for the four gate states: fresh, checking, expired, error.
-45. [ ] Make the gate keyboard-only usable, with focus in the paste field on open.
+45. [x] Make the gate keyboard-only usable, with focus in the paste field on open.
+    Proof: focus lands on `Get a free key` once when the card opens (a `landed` flag, so a failed
+    attempt does not pull the cursor off the retry button), and moves into the key field when that
+    field is opened; both are queued with `queueMicrotask` because the node does not exist on the
+    first pass. Escape in the field closes it unless a check owns it (`busy()`), and Enter still
+    activates under the item-15 block. The field carries `aria-label` (`license.keyField`, so the
+    item-38 strings guard covers it), the toggle carries `aria-expanded`, the error line is
+    `role="alert"` and the notice is `aria-live="polite"`. Every control was already a real
+    `button` or `input`, so Tab order needed nothing. Checks: desktop typecheck reports `No type
+    errors in 3,424 files`, 66 license tests pass, and the i18n tests pass 21. Not tried with a
+    keyboard in a running app, so the focus order is unverified.
 46. [ ] Log the gate duration so slow networks are visible.
 47. [ ] Cut the gate to two requests: status, then activate.
 48. [x] Cache the status answer for 30 seconds to survive double clicks.

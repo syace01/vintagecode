@@ -24,6 +24,7 @@ export const dict = {
   "license.haveKey": "I already have a key",
   "license.hideKey": "Hide key",
   "license.placeholder": "VC-XXXXX-XXXXX-XXXXX-XXXXX",
+  "license.keyField": "License key",
   "license.activate": "Activate",
   "license.show": "Show",
   "license.hide": "Hide",
