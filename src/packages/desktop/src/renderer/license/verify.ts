@@ -23,8 +23,9 @@ export type VerifyResult =
 
 // A real lease is one gate's worth of hours (24, 36 or 42) capped by the key's own expiry, so this
 // ceiling never trips a lease the shop issued. It exists for the case a signing key leaves the shop:
-// without it a lease stamped a year out verifies clean and the app stays unlocked.
-const MAX_LEASE_SECONDS = 30 * 24 * 60 * 60
+// without it a lease stamped a year out verifies clean and the app stays unlocked. Two days leaves room
+// for a 42-hour gate plus a late renewal, and nothing longer is ever minted on purpose.
+const MAX_LEASE_SECONDS = 48 * 60 * 60
 
 // A clock this far ahead of the signer means a stamped-in-the-future lease, not a slow device.
 const MAX_CLOCK_SKEW_SECONDS = 300
@@ -308,6 +309,8 @@ function validSignature(publicKey: Uint8Array, message: Uint8Array, signature: U
   const expected = encode(add(r, multiply(a, k)))
   const actual = encode(multiply(BASE, s))
 
+  // Constant time on purpose: every byte is compared and the answer is taken once, so the time a refused
+  // signature takes says nothing about where the first difference was.
   let difference = 0
   for (let i = 0; i < 32; i++) difference |= expected[i]! ^ actual[i]!
 
@@ -357,13 +360,15 @@ export async function verifyLease(
   const now = options.now ?? Math.floor(Date.now() / 1000)
   if (claims.exp <= now) return { ok: false, reason: "expired" }
 
-  if (claims.exp - now > MAX_LEASE_SECONDS) return { ok: false, reason: "lifetime" }
-
   // The lease was stamped after this computer thinks it is: the clock here is behind, and the person can fix
-  // that. It is not the lease's fault, so it gets its own reason and its own sentence.
+  // that. It is not the lease's fault, so it gets its own reason and its own sentence. This check comes before
+  // the ceiling: a clock two days behind makes every lease look two days longer, and the ceiling would blame the
+  // lease for the clock.
   if (typeof claims.iat === "number" && claims.iat - now > MAX_CLOCK_SKEW_SECONDS) {
     return { ok: false, reason: "clock" }
   }
+
+  if (claims.exp - now > MAX_LEASE_SECONDS) return { ok: false, reason: "lifetime" }
 
   if (options.hwid !== undefined && options.hwid !== claims.hwid) {
     return { ok: false, reason: "device" }

@@ -1830,7 +1830,12 @@ Any payment test with real money belongs here too, when one exists.
     `fetch-log.test.ts` counts the lines: one for a 201, one for a failure, one per call with its own number and
     method, nothing when the logger throws, and a cut address: `5 pass, 0 fail` (with `fetch-timeout.test.ts`,
     `10 pass`). Desktop typecheck reports `No type errors in 3,454 files`.
-544. [ ] Add a "network is down" full-screen state.
+544. [ ] **Rejected with a reason — the app already works with no internet.** The app talks to a local server on
+    this machine, so a dead network does not stop it: sessions, files and the terminal keep working, and a stored
+    lease opens the app for 24 hours. Only key renewal and the model provider need the internet, and those two
+    already say so on their own (`errors/description.ts` for a request that never arrived, the network banner in
+    `shell/status/network-banner.tsx`, and the gate's own line). A full-screen "network is down" would cover a
+    working app with a false message.
 545. [x] Add an auto-recover when the network returns.
     Proof: the gate listens for the window's `online` event (`gate.tsx`, in `onMount` with its own cleanup). The
     network coming back clears a failure that only said "offline" — new `clearOfflineFailure` in `display.ts` —
@@ -1878,12 +1883,27 @@ Any payment test with real money belongs here too, when one exists.
 560. [ ] Add support for two live keys during a rotation.
 561. [ ] Write the rotation runbook.
 562. [ ] Add a test that a lease signed by an old key is refused after the switch.
-563. [ ] Use constant-time compare in the verifier.
-564. [ ] Add a test for a timing-safe path, at least a comment and a check.
-565. [ ] Refuse a lease with a clock skew over 5 minutes.
-566. [ ] Add a test for that.
-567. [ ] Add a max lease length of 48 hours in the verifier.
-568. [ ] Add a test for a 400-hour lease.
+563. [x] Use constant-time compare in the verifier.
+    Proof: `renderer/license/verify.ts` already compares the two encoded points the safe way: one loop over all
+    32 bytes collects the difference with `|=` and the answer is taken once at the end, with no early return on
+    the first byte that differs. A comment now says why, so the next edit does not turn it into `===`.
+564. [x] Add a test for a timing-safe path, at least a comment and a check.
+    Proof: the comment is in 563. The check is `verify.test.ts`, "a signature that differs in its last byte is
+    refused": the last byte is the one a compare with an early exit would reach last, and the result is still
+    `signature`. A real timing measurement would be flaky in a test, so this is the honest version of it.
+565. [x] Refuse a lease with a clock skew over 5 minutes.
+    Proof: already refused — a lease stamped more than `MAX_CLOCK_SKEW_SECONDS` (300) after this machine's clock
+    answers `clock`. The check now runs before the lease ceiling, so a clock that is behind is not reported as a
+    lease that is too long.
+566. [x] Add a test for that.
+    Proof: `verify.test.ts`, "a wrong clock": two days behind answers `clock`, four minutes behind stays inside
+    the allowance and opens, and two days ahead answers `expired`.
+567. [x] Add a max lease length of 48 hours in the verifier.
+    Proof: the ceiling was 30 days and is now 48 hours (`MAX_LEASE_SECONDS`), with the reason written beside it:
+    a real lease is 24, 36 or 42 hours, so two days leaves room for a 42-hour gate and a late renewal.
+568. [x] Add a test for a 400-hour lease.
+    Proof: `verify.test.ts`, "the lease ceiling": a 400-hour lease answers `lifetime`, and a 47-hour lease still
+    opens. The file answers `24 pass, 0 fail`; desktop typecheck reports `No type errors in 3,456 files`.
 569. [ ] Keep the device id out of any URL.
 570. [ ] Add a redaction rule for the device id in logs.
 571. [ ] Hash the device id in D1, keep the plain id only when needed.

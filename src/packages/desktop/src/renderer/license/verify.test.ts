@@ -149,6 +149,36 @@ describe("lease verifier", () => {
     expect(await verifyLease("only-one-part", PUBLIC_KEY, { now: NOW })).toEqual({ ok: false, reason: "malformed" })
   })
 
+  // A lease longer than two days is not something the shop mints; a key that signs one is not to be trusted.
+  describe("the lease ceiling", () => {
+    test("a 400-hour lease is refused", async () => {
+      const { claims, token } = lease({ exp: NOW + 400 * 3600 })
+
+      expect(await verifyLease(token, PUBLIC_KEY, { hwid: claims.hwid, now: NOW })).toEqual({
+        ok: false,
+        reason: "lifetime",
+      })
+    })
+
+    test("a 47-hour lease still opens", async () => {
+      const { claims, token } = lease({ exp: NOW + 47 * 3600 })
+
+      expect((await verifyLease(token, PUBLIC_KEY, { hwid: claims.hwid, now: NOW })).ok).toBe(true)
+    })
+  })
+
+  test("a signature that differs in its last byte is refused", async () => {
+    const { token } = lease()
+    const [payload, signature] = token.split(".")
+    const bytes = Buffer.from(signature!, "base64url")
+    bytes[bytes.length - 1] = bytes[bytes.length - 1]! ^ 1
+
+    expect(await verifyLease(`${payload}.${bytes.toString("base64url")}`, PUBLIC_KEY, { now: NOW })).toEqual({
+      ok: false,
+      reason: "signature",
+    })
+  })
+
   // A computer whose clock is wrong is not a lease that is wrong. It is handled here, because the person can
   // set the clock, and the app must say which one is at fault.
   describe("a wrong clock", () => {
