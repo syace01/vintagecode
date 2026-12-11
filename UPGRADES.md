@@ -1721,10 +1721,24 @@ Any payment test with real money belongs here too, when one exists.
     Proof: `verify.test.ts`, "two days behind is named as a clock, not as a bad lease": the same lease answers
     `clock`, and a case four minutes behind stays inside the five-minute allowance and opens. The three license
     test files answer `69 pass, 0 fail`; desktop typecheck reports `No type errors in 3,445 files`.
-521. [ ] Catch a failed app update and keep the old build.
-522. [ ] Add a "safe mode" start that loads no plugins.
-523. [ ] Document safe mode in one line.
-524. [ ] Add a test that safe mode starts with a broken plugin.
+521. [ ] **Blocked for this turn — the updater is a GUI plugin, and the claim needs a real failed download.** It
+    lives in `packages/gui-plugins/src/updater/` (electron-updater plus its own machine, with a state for a
+    downloaded release that was never installed). electron-updater does not replace a running build on a failed
+    download, but saying "the old build is kept" from the code alone is a promise about behaviour I have not seen
+    fail. Next step: point the updater at a feed that serves a broken file, run one update, and read what the app
+    and its log say.
+522. [x] Add a "safe mode" start that loads no plugins.
+    Proof: new `main/plugin/safe-mode.ts` answers `true` for `--safe-mode` or `VINTAGECODE_SAFE_MODE=1` (also
+    `true` and `yes`). `main/plugin/index.ts` then starts no plugin: the boot `start` is skipped, an IPC asked for
+    by a booting window does not demand one, and the log gets one line, "safe mode: no plugin will start".
+523. [x] Document safe mode in one line.
+    Proof: `docs/recovery.md` has a section under "A plugin stops the app from opening": run once with
+    `--safe-mode` (or set `VINTAGECODE_SAFE_MODE=1`), turn the plugin off, start normally; the log line says the
+    flag took effect.
+524. [ ] **Partly done, then blocked on a real start.** `safe-mode.test.ts` covers the decision (off by default;
+    the flag; three spellings of the variable; other values off; a flag that only looks like it does not count),
+    and skipping `start` means no plugin is loaded at all, broken or not. What is not tested is a full app start
+    with a broken plugin installed: that needs a packaged build and a bad bundle on disk.
 525. [x] Catch an unhandled promise rejection and log it.
     Proof: new `runtime/errors/report.ts`: `installErrorLog(window, log)` listens for `unhandledrejection` and
     `error` and writes one line for each — the error's name, its message and the first three frames, put through

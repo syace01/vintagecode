@@ -38,6 +38,11 @@ The code is also in the log line for that attempt, so a screenshot is not needed
 2. The dialog can export the logs before the relaunch. Use it.
 3. A window that never finishes loading takes the same path after 20 seconds.
 
+## A plugin stops the app from opening
+
+Safe mode starts the app with no plugins: run it once with `--safe-mode` (or set `VINTAGECODE_SAFE_MODE=1`), turn the
+plugin off, then start it normally. The log line `safe mode: no plugin will start` says the flag took effect.
+
 ## Start over on one machine
 
 1. Close the app.

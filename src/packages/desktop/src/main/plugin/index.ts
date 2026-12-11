@@ -12,6 +12,7 @@ import { DesktopCli } from "../service/desktop-cli"
 import { DesktopStorage } from "../storage"
 import type { PluginHost } from "./host"
 import { createDriver, loadedHost } from "./machine"
+import { safeMode } from "./safe-mode"
 
 export interface Interface {
   /** Loads the host on first use, and again after a load failed. Main plugins activate only through `start`. */
@@ -40,6 +41,11 @@ export const layer = Layer.effect(
     // Renderers subscribe and push servers while they boot, which can be before the host loads.
     const subscriptions = new Map<string, Set<number>>()
     const servers = new Map<number, readonly PluginEndpoint[]>()
+
+    // Safe mode: no plugin starts, so a broken one cannot keep the app from opening.
+    const safe = safeMode()
+
+    if (safe) runFork(Effect.logWarning("safe mode: no plugin will start"))
 
     const driver = createDriver({
       load: async () => {
@@ -84,16 +90,18 @@ export const layer = Layer.effect(
     return Service.of({
       host: driver.host,
       loaded: () => loadedHost(driver.state()),
-      start: Effect.tryPromise(driver.start).pipe(
-        Effect.catch((error) => Effect.logError("plugins failed to start", { error })),
-      ),
+      start: safe
+        ? Effect.void
+        : Effect.tryPromise(driver.start).pipe(
+            Effect.catch((error) => Effect.logError("plugins failed to start", { error })),
+          ),
       subscribe(ipc, window) {
         const ids = subscriptions.get(ipc) ?? new Set()
         ids.add(window)
         subscriptions.set(ipc, ids)
         // A booting window waits on some Ipcs (e.g. server sources) before its first paint, so the
-        // plugin that provides one starts now instead of with the deferred rest.
-        driver.demand(ipc)
+        // plugin that provides one starts now instead of with the deferred rest. Safe mode starts none.
+        if (!safe) driver.demand(ipc)
 
         return loadedHost(driver.state())?.snapshot(ipc, window) ?? { available: false }
       },
