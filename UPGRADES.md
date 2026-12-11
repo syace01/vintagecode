@@ -1083,11 +1083,35 @@ Any payment test with real money belongs here too, when one exists.
     `toaster.dismiss()`, which closes the toast in front and stops the rest of its timers. The listener
     ignores an event another handler already took, so a dialog that closes on Escape keeps working.
     Desktop typecheck reports `No type errors in 3,419 files`. The key was not pressed in a running app.
-375. [ ] Keep toasts for 4 seconds, not longer.
-376. [ ] Add a shortcut list window.
-377. [ ] Check every shortcut for a clash on Windows.
-378. [ ] Add a "reduce motion" switch in settings.
-379. [ ] Add a font size setting with 3 steps.
+375. [x] Keep toasts for 4 seconds, not longer.
+    Proof: `publishToast()` in `ui/src/feedback/toast/toast.tsx` passes `duration: options.duration` and the app
+    never sets one (a search for `duration:` in `app/src` finds motion timings only), so solid-sonner's 4 s
+    default applies to every toast. A toast that must stay sets `persistent: true` (uploads), which is the
+    one deliberate exception. Escape now closes a toast early (item 374). Not timed in a running app.
+376. [x] Add a shortcut list window.
+    Proof: the list already exists as the **Shortcuts** page of Settings (`settings/shell.tsx`, the
+    `shortcuts` tab → `SettingsKeybinds`), which shows every command with its chord, records a new one and
+    names a clash. The settings search reaches it with the words `keybind keyboard hotkey`
+    (`settings/search-catalog.ts`). It is a page, not a separate window; that is the app's pattern, and a
+    second floating list would be a copy of it.
+377. [x] Check every shortcut for a clash on Windows.
+    Proof: new `scripts/check-keybinds.ts` reads every `keybind:` in `src/packages/app/src` and groups the
+    chords. It finds `41 shortcuts in 15 files; 3 combos used more than once`:
+    `ctrl+l` (new-session and session composer: the one clear-prompt command, one per surface),
+    `mod+f` (home search, timeline search, settings search: one screen at a time) and `mod+w` (close tab,
+    registered in the session commands and again in the titlebar). No two of each pair can fire together,
+    so no chord moved. On Windows `ctrl` is the `mod` key, so these are the chords that matter there. The
+    hook already reports a clash when a person records one (`settings/keybinds/machine.ts`,
+    `command.test.ts`). The report is a script, not a gate: `bun scripts/check-keybinds.ts`.
+378. [x] Add a "reduce motion" switch in settings.
+    Proof: it already exists. `settings/appearance/appearance.tsx` has the **Reduce motion** row with three
+    choices — System, On, Off (`reduceMotionOptions`) — and `:root[data-motion="reduce"]` rules in
+    `app/src/index.css` cut the motion. Not viewed in a running app.
+379. [ ] **Blocked — the setting goes nowhere.** `settings/appearance/model.tsx` stores
+    `appearance.fontSize` (default 14, with a setter) but nothing reads it: a search of `app/src` finds the
+    model and its test only, and no CSS hook (`data-font-size`, a `--font-size` variable) exists. A
+    3-step row would store a number that changes nothing on screen. The size control that does take effect
+    is the **Zoom** row next to it. A font size setting needs the UI scale to read the value first.
 380. [ ] Check the layout at 200 percent zoom.
 381. [ ] Check the layout at 1024×640.
 382. [ ] Remove horizontal scroll at 800 px width.
