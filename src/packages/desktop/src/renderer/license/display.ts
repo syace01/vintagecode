@@ -62,6 +62,17 @@ export function expiringSoon(exp: number, now = Date.now()): boolean {
   return end > now && end - now < WARN_MS
 }
 
+// The chip counts the hours left, which is what a user watches. The wall clock is what tells them
+// when to come back for the next gate, so it is shown in the machine's own time zone.
+export function expiryHeld(exp: number, locale?: string, timeZone?: string): string {
+  if (!Number.isFinite(exp) || exp <= 0) return ""
+
+  const at = new Date(exp * 1000)
+  if (Number.isNaN(at.getTime())) return ""
+
+  return new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short", timeZone }).format(at)
+}
+
 // The gate runs one network step at a time: the device check when it opens, the key check when a
 // key is activated. A second step while one runs would spend the key twice or open a second gate,
 // so the card blocks the buttons and says which step holds them.

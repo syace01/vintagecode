@@ -151,7 +151,14 @@ Any payment test with real money belongs here too, when one exists.
     `SITE_URL#key` in the browser. Two cases in `display.test.ts` pin the day boundary and the
     expired side. 45 license tests pass, desktop typecheck reports `No type errors in 3,399 files`,
     `language.test.ts` passes 3. The amber button was not seen in a running app.
-18. [ ] Show a "past due" screen when the lease is expired, with the gate link.
+18. [x] Show a "past due" screen when the lease is expired, with the gate link.
+    Proof: a new `pastDue` signal is set only when the stored lease fails with `reason: "expired"`;
+    the card then shows `Your key has ended.` with its own copy and an `Open the key page` link to
+    `SITE_URL#key` (keys `license.pastDue.*` in `en.ts`), instead of the first-run wording. The
+    signal is cleared by `activate()` and `startFree()`. A lease that fails any other way keeps the
+    normal card, and a pending gate still wins over both. 45 license tests pass, desktop typecheck
+    reports `No type errors in 3,399 files`, `language.test.ts` passes 3. Not viewed in a running
+    app.
 19. [ ] Keep the app usable in read-only mode for 10 minutes after expiry.
 20. [ ] Add a "device changed" screen that explains the 3-seat limit.
 21. [ ] Offer a "free a seat" action that lists this account's devices.

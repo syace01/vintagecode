@@ -47,6 +47,27 @@ describe("remaining", () => {
   })
 })
 
+describe("expiryHeld", () => {
+  const END = Date.UTC(2026, 11, 12, 18, 30) / 1000
+
+  test("names the day and the time, in the zone it is given", () => {
+    const label = expiryHeld(END, "en-GB", "UTC")
+
+    expect(label).toContain("2026")
+    expect(label).toContain("18:30")
+  })
+
+  test("uses the machine's own zone when none is given", () => {
+    expect(expiryHeld(END)).toContain(String(new Date(END * 1000).getFullYear()))
+  })
+
+  test("answers nothing for an exp it cannot read", () => {
+    expect(expiryHeld(0)).toBe("")
+    expect(expiryHeld(Number.NaN)).toBe("")
+    expect(expiryHeld(-60)).toBe("")
+  })
+})
+
 describe("checkRunning", () => {
   test("names the two phases that hold a request", () => {
     expect(checkRunning("checking")).toBe("checking")

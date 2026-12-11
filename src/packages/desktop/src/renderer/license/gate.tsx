@@ -78,6 +78,7 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
   const [ladder, setLadder] = createSignal<Ladder>()
   const [copied, setCopied] = createSignal(false)
   const [canRetry, setCanRetry] = createSignal(false)
+  const [pastDue, setPastDue] = createSignal(false)
 
   let poll: ReturnType<typeof setInterval> | undefined
   let copiedTimer: ReturnType<typeof setTimeout> | undefined
@@ -222,13 +223,17 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
     // sentence about the lease that just expired.
     if (resumePending()) return
 
-    setNotice(result.reason === "expired" ? language.t("license.error.expired") : "")
+    // An expired lease is not a mistake the user made, so the card says the time ran out and
+    // points at the key page instead of showing the first-run wording with an error line.
+    setPastDue(result.reason === "expired")
+    setNotice("")
     setPhase("locked")
   })
 
   async function activate(raw: string) {
     const value = normalizeKey(raw)
     setCanRetry(false)
+    setPastDue(false)
 
     if (!value) {
       setCode(errorCode("empty_key"))
@@ -310,6 +315,7 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
 
   async function startFree() {
     stopPoll()
+    setPastDue(false)
     setPhase("waiting")
     setError("")
     setNotice("")
@@ -418,8 +424,23 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
                 <span>{language.t("license.brand")}</span>
               </div>
 
-              <h1 class="fc-gate-title">{language.t("license.title")}</h1>
-              <p class="fc-gate-copy">{language.t("license.copy")}</p>
+              <h1 class="fc-gate-title">
+                {pastDue() ? language.t("license.pastDue.title") : language.t("license.title")}
+              </h1>
+              <p class="fc-gate-copy">
+                {pastDue() ? language.t("license.pastDue.copy") : language.t("license.copy")}
+              </p>
+
+              <Show when={pastDue()}>
+                <p class="fc-gate-note">
+                  <button
+                    class="fc-gate-link"
+                    onClick={() => props.api.openExternal(`${SITE_URL}/#key`)}
+                  >
+                    {language.t("license.pastDue.link")}
+                  </button>
+                </p>
+              </Show>
 
               <Show when={ladder()}>
                 {(value) => (
