@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test"
 import {
   canEvict,
   INITIAL_LOCAL_STORAGE_STATE,
+  isStorageFull,
   isStorageNoticePending,
   transitionLocalStorage,
   type LocalStorageEvent,
@@ -45,6 +46,23 @@ describe("localStorage machine", () => {
     expect(isStorageNoticePending(shown)).toBe(false)
     expect(transitionLocalStorage(shown, { type: "write.failed" })).toBe(shown)
     expect(isStorageNoticePending(transitionLocalStorage(shown, { type: "eviction.failed", now: 0 }))).toBe(false)
+  })
+
+  test("a write that hit the quota remembers that the disk is full", () => {
+    expect(isStorageFull(INITIAL_LOCAL_STORAGE_STATE)).toBe(false)
+
+    const full = replay([{ type: "write.failed", full: true }])
+    expect(isStorageFull(full)).toBe(true)
+
+    // Shown once, but the reason stays for the next notice in this page.
+    expect(isStorageFull(transitionLocalStorage(full, { type: "notice.shown" }))).toBe(true)
+
+    // A later write that failed for another reason does not clear it.
+    expect(isStorageFull(transitionLocalStorage(full, { type: "write.failed" }))).toBe(true)
+
+    // A failed eviction could not make room, which is the same cause.
+    expect(isStorageFull(replay([{ type: "write.failed" }, { type: "eviction.failed", now: 0 }]))).toBe(true)
+    expect(isStorageFull(replay([{ type: "eviction.failed", now: 0 }]))).toBe(true)
   })
 
   test("events that change nothing return the same state", () => {

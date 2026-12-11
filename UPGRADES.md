@@ -1605,10 +1605,13 @@ Any payment test with real money belongs here too, when one exists.
     cases in `persist.test.ts`: a stored `{not json` leaves `{ count: 0, label: "" }` and a later edit still
     writes; a decoder that throws does the same. The file answers `13 pass, 0 fail`.
 507. [ ] Catch a locked data folder and say what to close.
-508. [ ] **Blocked — "how much is needed" has no answer.** A full disk shows up as one error code from the
-    operating system when a write fails; the size of the file being written is a few kilobytes, and the space
-    the app really needs is what the provider or the log needs next. The honest message is "the disk is full",
-    which is a sentence, not a number. Next step: add that sentence where a write fails.
+508. [ ] **Partly done, then blocked on the number.** The catch is done: a write that hits the storage quota
+    now remembers the cause (`storage-machine.ts`, `full`), and the toast says "The disk is full" with "The app
+    cannot save your changes. Free some space on the disk, then edit again." instead of the general sentence.
+    `storage-machine.test.ts` covers it (`11 pass, 0 fail` with `storage.test.ts`), and desktop typecheck
+    reports `No type errors in 3,445 files`. The second half cannot be done: no one can say how much space is
+    needed, because the next write is a few kilobytes and the next provider call needs space of its own. A
+    number here would be made up.
 509. [x] Catch a dead network on every call that uses it.
     Proof: `shell/errors/description.ts` had no sentence for a request that never arrived. New
     `errorIsNetwork()` walks the error chain (`code`, `message`, `name`, then `cause`, `data`, `error`) for the

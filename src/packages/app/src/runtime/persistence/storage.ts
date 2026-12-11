@@ -12,6 +12,7 @@ import { Persistence } from "./schema"
 import {
   canEvict,
   INITIAL_LOCAL_STORAGE_STATE,
+  isStorageFull,
   isStorageNoticePending,
   transitionLocalStorage,
   type LocalStorageEvent,
@@ -63,6 +64,11 @@ function dispatchLocalStorage(event: LocalStorageEvent) {
 /** True once a `localStorage` write failed and the user has not been told yet. */
 export function localStorageNoticePending() {
   return isStorageNoticePending(localStorageState())
+}
+
+/** True when the failed write was a full disk, so the notice can say so. */
+export function localStorageFull() {
+  return isStorageFull(localStorageState())
 }
 
 export function acknowledgeLocalStorageNotice() {
@@ -165,7 +171,7 @@ function write(key: string, value: string) {
     return true
   } catch (error) {
     if (!quota(error) || !canEvict(untrack(localStorageState), Date.now())) {
-      dispatchLocalStorage({ type: "write.failed" })
+      dispatchLocalStorage({ type: "write.failed", full: quota(error) })
 
       return false
     }

@@ -12,11 +12,13 @@ export type LocalStorageState = {
     | { readonly status: "ready" }
     | { readonly status: "cooldown"; readonly failures: number; readonly retryAt: number }
   readonly notice: "none" | "pending" | "shown"
+  /** The failed write hit the storage quota, so the notice can name the cause: the disk is full. */
+  readonly full: boolean
 }
 
 export type LocalStorageEvent =
   /** A write failed without trying eviction: a non-quota error, or a quota error during the cooldown. */
-  | { readonly type: "write.failed" }
+  | { readonly type: "write.failed"; readonly full?: boolean }
   | { readonly type: "eviction.succeeded" }
   | { readonly type: "eviction.failed"; readonly now: number }
   | { readonly type: "notice.shown" }
@@ -24,6 +26,7 @@ export type LocalStorageEvent =
 export const INITIAL_LOCAL_STORAGE_STATE: LocalStorageState = Object.freeze({
   eviction: Object.freeze({ status: "ready" }),
   notice: "none",
+  full: false,
 })
 
 export function transitionLocalStorage(state: LocalStorageState, event: LocalStorageEvent): LocalStorageState {
@@ -35,11 +38,20 @@ export function transitionLocalStorage(state: LocalStorageState, event: LocalSto
 
   const notice = state.notice === "none" ? "pending" : state.notice
 
-  if (event.type === "write.failed") return notice === state.notice ? state : { ...state, notice }
+  if (event.type === "write.failed") {
+    const full = state.full || event.full === true
+
+    return notice === state.notice && full === state.full ? state : { ...state, notice, full }
+  }
 
   const failures = (state.eviction.status === "cooldown" ? state.eviction.failures : 0) + 1
 
-  return { eviction: { status: "cooldown", failures, retryAt: event.now + evictionBackoff(failures) }, notice }
+  // Eviction could not make room: the storage is full as well.
+  return {
+    eviction: { status: "cooldown", failures, retryAt: event.now + evictionBackoff(failures) },
+    notice,
+    full: true,
+  }
 }
 
 /** Whether a write that hit the quota may evict other keys now. */
@@ -49,6 +61,10 @@ export function canEvict(state: LocalStorageState, now: number) {
 
 export function isStorageNoticePending(state: LocalStorageState) {
   return state.notice === "pending"
+}
+
+export function isStorageFull(state: LocalStorageState) {
+  return state.full
 }
 
 /** 5 s, 10 s, 20 s, 40 s, then 60 s. */

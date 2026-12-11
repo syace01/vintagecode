@@ -5,6 +5,7 @@ import { Predicate } from "effect"
 import { useLanguage } from "@/runtime/i18n/language"
 import {
   acknowledgeLocalStorageNotice,
+  localStorageFull,
   localStorageNoticePending,
   MIGRATION_BACKUP_NOTICE,
   migrationBackupPending,
@@ -27,11 +28,13 @@ export function ToastRegion() {
   // A write can fail before this region mounts, so the notice waits in storage state until shown once.
   createEffect(() => {
     if (!localStorageNoticePending()) return
+    // The reason is read before the notice is marked shown; a full disk says so, any other cause stays general.
+    const full = localStorageFull()
     acknowledgeLocalStorageNotice()
     showAppToast({
       variant: "error",
-      title: language.t("toast.storage.writeFailed.title"),
-      description: language.t("toast.storage.writeFailed.description"),
+      title: language.t(full ? "toast.storage.full.title" : "toast.storage.writeFailed.title"),
+      description: language.t(full ? "toast.storage.full.description" : "toast.storage.writeFailed.description"),
     })
   })
 
