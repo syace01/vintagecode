@@ -1928,10 +1928,21 @@ Any payment test with real money belongs here too, when one exists.
     pass, 0 fail` here. A rotation done in one place only now fails the desktop suite instead of reaching a build
     that refuses every lease. The local file is gitignored, so the two comparisons skip on a fresh clone and in CI;
     the first case — that the config names both values — always runs.
-559. [ ] Sign the lease payload with a key id, so rotation is safe.
-560. [ ] Add support for two live keys during a rotation.
+559. [x] Sign the lease payload with a key id, so rotation is safe.
+    Proof: the worker already signs `kid` into every lease, and the app already refuses a lease with an empty kid. New
+    in the app: the verifier takes the keys this build accepts and refuses a lease whose kid is none of them, with the
+    reason `key` — even when one of the keys would verify the signature. `renderer/license/config.ts` builds
+    `LICENSE_KEYS` (the current key, plus the previous one when it is set); both `gate.tsx` calls and `status.ts` pass
+    it. `verify.test.ts`: 29 pass, 0 fail; desktop typecheck clean.
+560. [x] Add support for two live keys during a rotation.
+    Proof: `LICENSE_PREVIOUS_KEY` and `LICENSE_PREVIOUS_KID` are read from the build, and when both are set the old key
+    joins `LICENSE_KEYS`. A lease that names the old kid opens; the next build clears the two values and the same lease
+    stops opening. Both directions are tested (`verify.test.ts`, "during a rotation…" and "after the rotation…"). This
+    has not been tried with a real rotation: that needs two real keys and a shipped build.
 561. [ ] Write the rotation runbook.
-562. [ ] Add a test that a lease signed by an old key is refused after the switch.
+562. [x] Add a test that a lease signed by an old key is refused after the switch.
+    Proof: two cases in `verify.test.ts`: a lease whose kid this build does not know is refused with reason `key`, and a
+    lease signed by a key this build does not know is refused with reason `signature`. Both pass; 29 pass in the file.
 563. [x] Use constant-time compare in the verifier.
     Proof: `renderer/license/verify.ts` already compares the two encoded points the safe way: one loop over all
     32 bytes collects the difference with `|=` and the answer is taken once at the end, with no early return on
