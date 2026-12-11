@@ -1,4 +1,4 @@
-import { createEffect, createMemo, createResource, createSignal, onCleanup, untrack } from "solid-js"
+import { Show, createEffect, createMemo, createResource, createSignal, onCleanup, untrack } from "solid-js"
 import { writeClipboard } from "@opencode/session-ui/copy"
 import { useDialog } from "@opencode/ui/context/dialog"
 import { Tooltip } from "@opencode/ui/tooltip"
@@ -145,6 +145,13 @@ export function SettingsAbout(props: { active: boolean }) {
           </Tooltip>
         </div>
         <p>{language.t("settings.about.license")}</p>
+        <Show when={platform.licenseKid}>
+          {(kid) => (
+            <p class="settings-about-faint">
+              <bdi dir="ltr">{language.t("settings.about.licenseKid", { kid: kid() })}</bdi>
+            </p>
+          )}
+        </Show>
       </div>
 
       <AnimatedWordmark active={props.active} />

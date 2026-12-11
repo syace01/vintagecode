@@ -227,7 +227,17 @@ Any payment test with real money belongs here too, when one exists.
     machine.` (key `license.legal` in `en.ts`, class `fc-gate-legal`). It is 11 px and weaker than
     the body, so it reads as a note. Desktop typecheck reports `No type errors in 3,399 files`;
     48 license tests still pass. Not viewed in a running app.
-32. [ ] Show the public key id (`vc-w7p0mgby`) in an About dialog for transparency.
+32. [x] Show the public key id (`vc-w7p0mgby`) in an About dialog for transparency.
+    Proof: the About panel (Settings → About) prints `License key id vc-w7p0mgby` under the
+    version line, in the faint class the website link uses. The app package cannot import the
+    desktop renderer's licence config, so the id travels on the platform object the shell builds:
+    new optional `licenseKid` on `PlatformBase`, set in `createDesktopPlatform` from
+    `LICENSE_KID` (`license/config.ts`, the same id live `/health` prints). The line is hidden
+    when the platform gives no id, so a web build shows no empty row. The key
+    `settings.about.licenseKid` is in `en.ts` only, as the other `license.*` keys are; other
+    locales fall back to English. Proof: desktop typecheck reports `No type errors in 3,400
+    files`, 57 license tests pass, and the i18n tests pass 21. Not viewed in a running app, so the
+    row and its place in the panel were not seen.
 33. [ ] Add a "verify key" action that re-checks the lease against the server now.
 34. [x] Show the last successful check time.
     Proof: the chip carries `last check 09:05` (key `license.checked`, class `fc-gate-chip-checked`);

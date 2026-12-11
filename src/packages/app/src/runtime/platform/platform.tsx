@@ -73,6 +73,10 @@ type PlatformBase = {
   /** App version */
   version?: string
 
+  /** Public id of the key that signs this build's license check (desktop only; the app checks
+   *  the lease offline with the matching public key). Shown in About so support can name it. */
+  licenseKid?: string
+
   /** Open a web or mail URL in the default system application */
   openExternal(url: string): void
 

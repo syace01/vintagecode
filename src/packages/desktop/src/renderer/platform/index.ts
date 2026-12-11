@@ -4,6 +4,7 @@ import { setPinchZoomEnabled, setZoomLevel, webviewZoom, zoomLevel } from "../wi
 import { windowFullscreen } from "../window/fullscreen"
 import { DragCancelEvent } from "../../shared/ipc-transport"
 import { createPluginBridge } from "../plugins"
+import { LICENSE_KID } from "../license/config"
 import { createDesktopFiles } from "./files"
 import { createDesktopMenuAction } from "./menu"
 import { createDesktopNotify } from "./notifications"
@@ -21,6 +22,9 @@ export function createDesktopPlatform(api: ElectronAPI, windowState: DesktopWind
     platform: "desktop",
     os,
     version: windowState.version,
+    // The id of the key that signs the lease, printed in About so a report can name the key
+    // build the user runs. It is public: the same id answers at `/health` on the key server.
+    licenseKid: LICENSE_KID,
     windowID: windowState.id,
     ...createDesktopFiles(api, os),
     ...createDesktopStorage(api),
