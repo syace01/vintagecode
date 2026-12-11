@@ -96,7 +96,8 @@ elif [ "$DRY" = 1 ]; then
 else
   # The hoisted @opencode packages are real folders on this checkout, not links, so a source edit
   # reaches electron-vite only after this copy. push.ts does the same before its build; without it
-  # the installer ships code from an older tree.
+  # the installer ships code from an older tree. The sync uses robocopy, so this lane builds on
+  # Windows; any other host stops here instead of shipping code from an older tree.
   ( cd "$DESKTOP" && bun run script/sync-workspace.ts ) || die "workspace sync failed"
   # OPENCODE_CHANNEL is what names the app, its icons, its appId and its userData folder. Without
   # it the build falls back to the dev identity while the installer stays prod, so the packaged

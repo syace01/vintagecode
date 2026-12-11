@@ -250,7 +250,11 @@ Any payment test with real money belongs here too, when one exists.
 45. [ ] Make the gate keyboard-only usable, with focus in the paste field on open.
 46. [ ] Log the gate duration so slow networks are visible.
 47. [ ] Cut the gate to two requests: status, then activate.
-48. [ ] Cache the status answer for 30 seconds to survive double clicks.
+48. [x] Cache the status answer for 30 seconds to survive double clicks.
+    Proof: `refreshLadder()` keeps one answer per device in a module copy and reuses it while
+    `statusFresh(at)` is true; `display.ts` sets `STATUS_TTL_MS` to 30,000. `display.test.ts` pins the
+    fresh window, the 30-second edge as stale, a missing stamp and a future stamp. 55 license tests
+    pass; desktop typecheck says `No type errors in 3,399 files`. Not viewed in a running app.
 49. [ ] Show a "checking the key server" health dot in the About dialog.
 50. [ ] Add a hidden `--gate-reset` flag that clears the stored lease for testing.
 
@@ -463,7 +467,9 @@ Any payment test with real money belongs here too, when one exists.
     and dies if it fails, and the PS mirror prints the same line. The README block is now the same
     three steps: sync, `bun run build`, `bunx electron-builder --win --x64 --publish never --config
     electron-builder.config.ts`, under `OPENCODE_CHANNEL=prod` and `OPENCODE_VERSION`. Proof: the
-    sync ran here (`synced util`, `synced web`, exit 0), `bash scripts/release/local-release.sh
+    sync ran here (`synced util`, `synced web`, exit 0, and it uses `robocopy`, so this lane builds
+    on Windows; any other host stops with `workspace sync failed` rather than ship old code),
+    `bash scripts/release/local-release.sh
     2.3.0 --dry-run` prints the sync line and exits 0, the PS dry run prints it too, and
     `local-release.test.ps1` still answers `21 passed, 0 failed`. No installer was built this
     session, so the three steps are matched across the README and both scripts, not proven by a
