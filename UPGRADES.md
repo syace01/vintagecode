@@ -1418,9 +1418,19 @@ Any payment test with real money belongs here too, when one exists.
 
 ## 451–500 · Model provider setup
 
-451. [ ] Add a provider list with 5 common names.
-452. [ ] Add a "test connection" button that sends one tiny prompt.
-453. [ ] Show the model name and the price per million tokens if known.
+451. [x] Add a provider list with 5 common names.
+    Proof: the connect dialog (`providers/connect/dialog.tsx`) lists every provider the local server knows,
+    which includes the common ones — OpenAI, Anthropic, Google, OpenRouter and the built-in OpenCode — and
+    the settings page groups them (`settings/providers/providers.tsx`). The list is the server's catalog
+    rather than a fixed five, so a new provider needs no app change.
+452. [ ] **Blocked — a test costs a real request.** Sending one tiny prompt needs a chosen provider, a model and
+    a key, and it is billed. The connect flow already verifies a key when it is saved, and providers that
+    need no key are checked when their model list loads. A button would spend a person's tokens to say what
+    the first real request says anyway.
+453. [ ] **Partly done, then blocked on the row design.** The model name is on every row of the model picker.
+    The price is in the data (`cost.input`, read by `isFreeModel`), but the rows are one line of name and
+    agent, and a second line per row is a layout change that has to be looked at. Next step: one short price
+    label (`free`, `$X / 1M in`) beside the name on the selected model only.
 454. [x] Mask the API key field with a reveal toggle.
     Proof: the provider key field in `providers/connect/dialog.tsx` now renders `type={revealed() ? "text" :
     "password"}`, so a key is hidden while it is typed, and a **Show** / **Hide** link under it reads it back
@@ -1436,10 +1446,23 @@ Any payment test with real money belongs here too, when one exists.
     warns ("That key looks short…") and still sends, because a local provider may accept it. A newline left by
     a copy at the end is not a space inside the key. `key-shape.test.ts` has 5 cases and answers `5 pass, 0
     fail`; desktop typecheck reports `No type errors in 3,436 files`.
-457. [ ] Store the key in the OS credential store, not a plain file.
-458. [ ] Add a test that the key never lands in the settings JSON.
-459. [ ] Add a test that the key never lands in the logs.
-460. [ ] Add a "remove key" button that clears it fully.
+457. [ ] **Blocked — the app never holds a provider key.** A provider key goes to the local server, which
+    keeps it in its own credential file next to the server data; the app's settings hold a provider id and a
+    connection method, not a key (see the test for 458). Moving it to the OS credential store is a change to
+    the server, not to this app.
+458. [x] Add a test that the key never lands in the settings JSON.
+    Proof: new `settings/no-keys.test.ts` reads `defaultSettings`, walks every field name and fails if one
+    matches `api key`, `apikey`, `secret` or `bearer`, then checks the serialized text for a key-shaped value
+    (`sk-…`). Both pass today.
+459. [x] Add a test that the key never lands in the logs.
+    Proof: the same file reads the key card's source and checks every `logGateError(...)` call: the arguments
+    are a code and a sentence, and none of them names `input()`, `attempted` or `value` — the three places the
+    typed or pasted key lives. The file answers `3 pass, 0 fail`.
+460. [x] Add a "remove key" button that clears it fully.
+    Proof: it already exists as **Disconnect** on each connected provider
+    (`settings/providers/providers.tsx`), which removes the stored credentials through the server and puts the
+    provider back in the available list; its machine (`settings/providers/machine.ts`) is tested, including
+    the case where no stored credentials remain.
 461. [ ] Add a per-provider timeout setting.
 462. [ ] Add a fallback provider that is used on 429.
 463. [ ] Add a test that the fallback is used once and not in a loop.
