@@ -1,5 +1,15 @@
 import { describe, expect, test } from "bun:test"
-import { checkRunning, errorCode, expiringSoon, expiryParts, LOW_MS, normalizeKey, remaining } from "./display"
+import {
+  checkRunning,
+  cleanDeviceName,
+  errorCode,
+  expiringSoon,
+  expiryParts,
+  LOW_MS,
+  NAME_MAX,
+  normalizeKey,
+  remaining,
+} from "./display"
 
 const NOW = 1_700_000_000_000
 
@@ -57,6 +67,21 @@ describe("checkRunning", () => {
     expect(checkRunning("locked")).toBeUndefined()
     expect(checkRunning("waiting")).toBeUndefined()
     expect(checkRunning("ready")).toBeUndefined()
+  })
+})
+
+describe("cleanDeviceName", () => {
+  test("trims the ends and folds inner spaces and tabs", () => {
+    expect(cleanDeviceName("  Studio\t\t PC  ")).toBe("Studio PC")
+  })
+
+  test("cuts a long paste to the row width", () => {
+    expect(cleanDeviceName("x".repeat(NAME_MAX + 20))).toBe("x".repeat(NAME_MAX))
+  })
+
+  test("turns an empty or control-only draft into an empty name", () => {
+    expect(cleanDeviceName("   ")).toBe("")
+    expect(cleanDeviceName("\u0000\u0007")).toBe("")
   })
 })
 

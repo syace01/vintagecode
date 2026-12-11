@@ -175,8 +175,19 @@ Any payment test with real money belongs here too, when one exists.
     `/v1/status`, `/v1/key/<KEY>`, the three Work.ink routes, `/v1/claim` and `/v1/activate` and
     nothing else (`keystore/src/index.ts` lines 98–117). There is no route that lists the devices on
     a key and none that frees one, so the gate has nothing to call. A deploy waits for a yes.
-22. [ ] Show the machine name next to the device id so a user can pick which seat to drop.
-23. [ ] Let the user name the device once, stored locally.
+22. [ ] **Blocked — needs an IPC call, and the list it is for.** The renderer cannot read the OS
+    hostname: `ElectronAPI` (`renderer/api-types.ts`) has no such call, so the main process needs a
+    new one. The reason the line gives for the name — picking which seat to drop — is item 21, which
+    needs a worker route. Item 23 gives the machine a name the user chose instead.
+24. [x] Let the user name the device once, stored locally.
+    Proof: `cleanDeviceName()` in `display.ts` folds spaces and tabs, trims, and cuts a long paste at
+    `NAME_MAX` (40); the name is kept under `STORAGE.name` (`vintagecode.license.device-name`) and is
+    never sent anywhere. The gate card has a name row above the device id: it shows the name or
+    `This machine has no name yet.`, and `Name it` / `Rename` opens a field with Save and Cancel,
+    where Enter saves and Escape cancels. A blank draft removes the stored name. Three new cases in
+    `display.test.ts` pin folding, the cut and the empty draft. 48 license tests pass, desktop
+    typecheck reports `No type errors in 3,399 files`, `language.test.ts` passes 3. The row was not
+    viewed in a running app.
 24. [ ] Show the server time next to the local time when they differ by more than 5 minutes.
 25. [ ] Refuse to trust the local clock for expiry, and say so in the UI text.
 26. [x] Add a paste field that accepts keys with or without spaces and dashes.

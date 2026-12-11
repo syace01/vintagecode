@@ -53,6 +53,19 @@ export function expiryParts(exp: number): Expiry {
   }
 }
 
+// A device name is typed by the person who owns the machine and shown back to them, so it is kept
+// on one line, trimmed, and short enough for the row beside the device id.
+export const NAME_MAX = 40
+
+export function cleanDeviceName(raw: string): string {
+  return raw
+    .replace(/[\u0000-\u001f\u007f]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, NAME_MAX)
+    .trim()
+}
+
 // A day's notice is enough to finish one more gate before the key ends, and a countdown of a few
 // hours is not: under a day the chip offers a fresh key as well as showing the time left.
 export const WARN_MS = 24 * 3_600_000

@@ -29,9 +29,11 @@ import {
 } from "./config"
 import {
   checkRunning,
+  cleanDeviceName,
   errorCode,
   expiringSoon,
   expiryParts,
+  NAME_MAX,
   normalizeKey,
   remaining,
   type GatePhase,
@@ -80,6 +82,9 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
   const [canRetry, setCanRetry] = createSignal(false)
   const [pastDue, setPastDue] = createSignal(false)
   const [noSeats, setNoSeats] = createSignal(false)
+  const [deviceName, setDeviceName] = createSignal("")
+  const [draftName, setDraftName] = createSignal("")
+  const [editingName, setEditingName] = createSignal(false)
 
   let poll: ReturnType<typeof setInterval> | undefined
   let copiedTimer: ReturnType<typeof setTimeout> | undefined
@@ -204,7 +209,27 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
     copiedTimer = setTimeout(() => setCopied(false), 2000)
   }
 
+  // A name is only a label for this machine: it is stored here and never sent. A blank draft
+  // removes it, so the row goes back to the un-named wording instead of holding an empty string.
+  function saveName() {
+    const clean = cleanDeviceName(draftName())
+
+    if (clean) localStorage.setItem(STORAGE.name, clean)
+    else localStorage.removeItem(STORAGE.name)
+
+    setDeviceName(clean)
+    setEditingName(false)
+  }
+
+  function openName() {
+    setDraftName(deviceName())
+    setEditingName(true)
+  }
+
   onMount(async () => {
+    // The name lives on this machine only, so it is read before any network work.
+    setDeviceName(localStorage.getItem(STORAGE.name) ?? "")
+
     // Dev-only escape hatch for working on the app itself; compiled out of
     // production bundles because import.meta.env.DEV is false there.
     if (import.meta.env.DEV && import.meta.env.VITE_VINTAGECODE_LICENSE_BYPASS === "1") {
@@ -583,6 +608,45 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
                 </Show>
               </Show>
 
+              <div class="fc-gate-name-row">
+                <Show
+                  when={editingName()}
+                  fallback={
+                    <>
+                      <span class="fc-gate-device-name">
+                        {deviceName() || language.t("license.deviceName.none")}
+                      </span>
+                      <button class="fc-gate-link" onClick={openName}>
+                        {deviceName()
+                          ? language.t("license.deviceName.edit")
+                          : language.t("license.deviceName.add")}
+                      </button>
+                    </>
+                  }
+                >
+                  <input
+                    class="fc-gate-input fc-gate-name-input"
+                    value={draftName()}
+                    maxlength={NAME_MAX}
+                    spellcheck={false}
+                    autocomplete="off"
+                    autofocus
+                    placeholder={language.t("license.deviceName.placeholder")}
+                    onInput={(event) => setDraftName(event.currentTarget.value)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter") saveName()
+                      if (event.key === "Escape") setEditingName(false)
+                    }}
+                  />
+                  <button class="fc-gate-primary fc-gate-inline" onClick={saveName}>
+                    {language.t("license.deviceName.save")}
+                  </button>
+                  <button class="fc-gate-secondary fc-gate-inline" onClick={() => setEditingName(false)}>
+                    {language.t("license.deviceName.cancel")}
+                  </button>
+                </Show>
+              </div>
+
               <div class="fc-gate-device-row">
                 <span>{language.t("license.claimCode")}</span>
                 <span class="fc-gate-device">{device()}</span>
@@ -848,6 +912,29 @@ const CSS = `
   color: #f2a5ac;
   font-size: 13px;
   line-height: 1.5;
+}
+
+.fc-gate-name-row {
+  margin-top: 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 18px;
+  color: var(--text-weaker, #6d7681);
+  font-size: 11px;
+}
+
+.fc-gate-device-name {
+  color: var(--text-base, #e8eaed);
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fc-gate-name-input {
+  flex: 1;
+  min-width: 0;
 }
 
 .fc-gate-device-row {

@@ -41,6 +41,8 @@ export const STORAGE = {
   // When the last gate was started. Only the time, never the key or the token: the key waits on the
   // server, and the app asks for it again after a crash.
   pending: "vintagecode.license.pending",
+  // The name this machine is given by the person using it. It never leaves the machine.
+  name: "vintagecode.license.device-name",
 } as const
 
 // The embedded browser is not used; Work.ink opens in the system browser.
