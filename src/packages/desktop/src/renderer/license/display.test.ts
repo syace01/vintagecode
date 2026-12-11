@@ -1,0 +1,72 @@
+import { describe, expect, test } from "bun:test"
+import { LOW_MS, normalizeKey, remaining } from "./display"
+
+const NOW = 1_700_000_000_000
+
+describe("remaining", () => {
+  test("splits 23 h 41 m into hours and minutes", () => {
+    const exp = Math.floor(NOW / 1000) + 23 * 3600 + 41 * 60
+
+    expect(remaining(exp, NOW)).toEqual({ expired: false, low: false, hours: 23, minutes: 41 })
+  })
+
+  test("one second left is not expired and is low", () => {
+    const sound = remaining(Math.floor(NOW / 1000) + 1, NOW)
+
+    expect(sound.expired).toBe(false)
+    expect(sound.low).toBe(true)
+    expect(sound.hours).toBe(0)
+    expect(sound.minutes).toBe(0)
+  })
+
+  test("the exact end is expired", () => {
+    expect(remaining(Math.floor(NOW / 1000), NOW).expired).toBe(true)
+  })
+
+  test("a past lease shows nothing left", () => {
+    const past = remaining(Math.floor(NOW / 1000) - 3600, NOW)
+
+    expect(past).toEqual({ expired: true, low: false, hours: 0, minutes: 0 })
+  })
+
+  test("the low flag starts just under two hours", () => {
+    const base = Math.floor(NOW / 1000)
+
+    expect(remaining(base + LOW_MS / 1000 - 1, NOW).low).toBe(true)
+    expect(remaining(base + LOW_MS / 1000, NOW).low).toBe(false)
+  })
+
+  test("minutes roll over at the hour", () => {
+    const exp = Math.floor(NOW / 1000) + 3600 + 59 * 60 + 59
+
+    expect(remaining(exp, NOW)).toMatchObject({ hours: 1, minutes: 59 })
+  })
+})
+
+describe("normalizeKey", () => {
+  test("keeps a clean key as it is", () => {
+    expect(normalizeKey("VC-E4WEY-SPPJ9-S9TZA-T5Z5J")).toBe("VC-E4WEY-SPPJ9-S9TZA-T5Z5J")
+  })
+
+  test("fixes lower case", () => {
+    expect(normalizeKey("vc-e4wey-sppj9-s9tza-t5z5j")).toBe("VC-E4WEY-SPPJ9-S9TZA-T5Z5J")
+  })
+
+  test("turns spaces into dashes", () => {
+    expect(normalizeKey("  vc e4wey sppj9 s9tza t5z5j ")).toBe("VC-E4WEY-SPPJ9-S9TZA-T5Z5J")
+  })
+
+  test("accepts the long dash from a document", () => {
+    expect(normalizeKey("VC\u2014E4WEY\u2013SPPJ9\u2010S9TZA\u2212T5Z5J")).toBe(
+      "VC-E4WEY-SPPJ9-S9TZA-T5Z5J",
+    )
+  })
+
+  test("collapses repeated dashes and trims the ends", () => {
+    expect(normalizeKey("--vc--e4wey--sppj9--s9tza--t5z5j--")).toBe("VC-E4WEY-SPPJ9-S9TZA-T5Z5J")
+  })
+
+  test("an empty string stays empty", () => {
+    expect(normalizeKey("   ")).toBe("")
+  })
+})

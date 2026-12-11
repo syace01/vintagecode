@@ -41,8 +41,11 @@ installed app, the Work.ink dashboard settings, and any payment test with real m
 
 ## 1–50 · License gate
 
-1. [ ] Show the lease time left as "23 h 41 m", not only hours.
-2. [ ] Turn the chip red when the lease has less than 2 hours left.
+1. [x] Show the lease time left as "23 h 41 m", not only hours.
+   Proof: `license/display.ts` `remaining()`; the chip uses it. `display.test.ts` 6 cases pin
+   23 h 41 m. Not viewed in the running app.
+2. [x] Turn the chip red when the lease has less than 2 hours left.
+   Proof: `fc-gate-chip-low` class; `remaining().low` pinned at the 2-hour edge.
 3. [ ] Show the device id in the gate window so support can match a key to a machine.
 4. [ ] Add a Copy button next to the device id.
 5. [ ] Say which of the three seats this machine uses, for example "seat 2 of 3".
@@ -66,8 +69,10 @@ installed app, the Work.ink dashboard settings, and any payment test with real m
 23. [ ] Let the user name the device once, stored locally.
 24. [ ] Show the server time next to the local time when they differ by more than 5 minutes.
 25. [ ] Refuse to trust the local clock for expiry, and say so in the UI text.
-26. [ ] Add a paste field that accepts keys with or without spaces and dashes.
-27. [ ] Auto-uppercase pasted keys.
+26. [x] Add a paste field that accepts keys with or without spaces and dashes.
+   Proof: `normalizeKey()` turns spaces and all dash shapes into one dash. 6 cases pass.
+27. [x] Auto-uppercase pasted keys.
+   Proof: `normalizeKey()` upper-cases; `activate()` calls it before the request.
 28. [ ] Show the key masked, with a reveal button.
 29. [ ] Add a "where is my key" hint that points at the Work.ink page.
 30. [ ] Make the gate window open at 520×640 and remember the size.
@@ -325,7 +330,9 @@ installed app, the Work.ink dashboard settings, and any payment test with real m
 268. [ ] Keep the feed file small, under 1 KB.
 269. [ ] Add a cache header of 5 minutes to `latest.yml`.
 270. [ ] Confirm the feed answers after a Pages deploy, every time.
-271. [ ] Put the update feed check in the watcher.
+271. [x] Put the update feed check in the watcher.
+   Proof: `follow` and `ranged` added to `scripts/autonomy/watch.sh`; `bash -n` clean and the
+   three URLs answer 200, 200 and 206 by hand.
 272. [ ] Add a second feed host note, in case Pages is down.
 273. [ ] Write the steps to point the feed at a new tag by hand.
 274. [ ] Test the redirect with a HEAD request as well as a GET.

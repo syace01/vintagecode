@@ -30,6 +30,8 @@ export const dict = {
   "license.error.browser": "Could not open the browser. Open the license site manually and paste the key.",
   "license.foot": "Keys are free. Work.ink covers the server bill.",
   "license.chip": "{{plan}} · {{hours}}h left",
+  "license.chip.detail": "{{plan}} · {{hours}} h {{minutes}} m left",
+  "license.chip.low": "{{plan}} · {{minutes}} m left",
   "license.ladder.empty": "Complete a gate to start the clock.",
   "license.ladder.next": "Next checkpoint: {{hours}}h.",
   "license.ladder.max": "Top of the ladder: {{hours}}h per key.",

@@ -26,6 +26,7 @@ import {
   STATUS_URL,
   STORAGE,
 } from "./config"
+import { normalizeKey, remaining } from "./display"
 import { verifyLease, type Claims } from "./verify"
 
 type Phase = "checking" | "locked" | "waiting" | "activating" | "ready"
@@ -143,7 +144,7 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
   })
 
   async function activate(raw: string) {
-    const value = raw.trim()
+    const value = normalizeKey(raw)
 
     if (!value) {
       setError(language.t("license.error.empty"))
@@ -386,11 +387,26 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
       >
         <Show when={claims()}>
           {(value) => {
-            const hours = Math.max(0, Math.ceil((value().exp * 1000 - Date.now()) / 3_600_000))
+            const left = () => remaining(value().exp)
             return (
-              <div class="fc-gate-chip" title={`${value().kid.slice(0, 8)}`}>
+              <div
+                class="fc-gate-chip"
+                classList={{ "fc-gate-chip-low": left().low }}
+                title={`${value().kid.slice(0, 8)}`}
+              >
                 <span class="fc-gate-dot" />
-                <span>{language.t("license.chip", { plan: value().plan, hours })}</span>
+                <span>
+                  {left().low
+                    ? language.t("license.chip.low", {
+                        plan: value().plan,
+                        minutes: left().hours * 60 + left().minutes,
+                      })
+                    : language.t("license.chip.detail", {
+                        plan: value().plan,
+                        hours: left().hours,
+                        minutes: left().minutes,
+                      })}
+                </span>
                 <button onClick={signOut}>{language.t("license.signOut")}</button>
               </div>
             )
@@ -600,5 +616,15 @@ const CSS = `
   font-size: 11px;
   cursor: pointer;
   text-decoration: underline;
+}
+
+.fc-gate-chip-low {
+  border-color: #f2616d;
+  color: #f2a5ac;
+}
+
+.fc-gate-chip-low .fc-gate-dot {
+  background: #f2616d;
+  box-shadow: 0 0 12px #f2616d;
 }
 `

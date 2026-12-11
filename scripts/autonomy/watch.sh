@@ -32,6 +32,30 @@ run() {
   rm -f "$tmp"
 }
 
+# follow <name> <url>: follow redirects, pass only on 200
+follow() {
+  local code
+  code="$(curl -sL -o /dev/null -w '%{http_code}' --max-time 30 "$2" 2>/dev/null)"
+  if [ "$code" = "200" ]; then
+    say "PASS $1 (200)"
+  else
+    FAILS=$((FAILS + 1))
+    say "FAIL $1 ($code)"
+  fi
+}
+
+# ranged <name> <url>: pass on 200 or 206 with bytes, so a big file is not fetched
+ranged() {
+  local code
+  code="$(curl -sL -o /dev/null -r 0-1023 -w '%{http_code}' --max-time 45 "$2" 2>/dev/null)"
+  if [ "$code" = "206" ] || [ "$code" = "200" ]; then
+    say "PASS $1 ($code)"
+  else
+    FAILS=$((FAILS + 1))
+    say "FAIL $1 ($code)"
+  fi
+}
+
 # http <name> <url>: pass only on 200
 http() {
   local code
@@ -55,6 +79,9 @@ while [ "$(date +%s)" -lt "$END" ]; do
   run keystore-tests "$ROOT/keystore" bun test
   http license-health "https://vintagecode-license.vintagecode.workers.dev/health"
   http site "https://vintagecode.pages.dev"
+  http updates-manifest "https://vintagecode-updates.pages.dev/latest.yml"
+  follow release-latest "https://github.com/syace01/vintagecode/releases/latest"
+  ranged installer "https://vintagecode-updates.pages.dev/vintagecode-desktop-win-x64.exe"
   say "github actions: $(curl -s --max-time 20 \
     'https://api.github.com/repos/syace01/vintagecode/actions/runs?per_page=1' \
     | grep -o '"conclusion": *"[a-z_]*"' | head -1)"
