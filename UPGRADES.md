@@ -171,7 +171,10 @@ Any payment test with real money belongs here too, when one exists.
     support. `activate()` and `startFree()` clear the signal. 45 license tests pass, desktop typecheck
     reports `No type errors in 3,399 files`, `language.test.ts` passes 3. Not viewed in a running
     app.
-21. [ ] Offer a "free a seat" action that lists this account's devices.
+21. [ ] **Blocked — needs a worker route and a deploy.** The worker serves `/health`, `/version`,
+    `/v1/status`, `/v1/key/<KEY>`, the three Work.ink routes, `/v1/claim` and `/v1/activate` and
+    nothing else (`keystore/src/index.ts` lines 98–117). There is no route that lists the devices on
+    a key and none that frees one, so the gate has nothing to call. A deploy waits for a yes.
 22. [ ] Show the machine name next to the device id so a user can pick which seat to drop.
 23. [ ] Let the user name the device once, stored locally.
 24. [ ] Show the server time next to the local time when they differ by more than 5 minutes.
@@ -405,7 +408,16 @@ Any payment test with real money belongs here too, when one exists.
 
 ## 201–250 · Downloads and releases
 
-201. [ ] Write down the exact build command for the Windows installer in the README.
+201. [x] Write down the exact build command for the Windows installer in the README.
+    Proof: the README block was stale: it ran `script/sync-workspace.ts` (not part of the release
+    path), called `electron-vite build` by hand instead of `bun run build` (which also copies the
+    icons and metainfo, bundles the CLI and checks the bundles), and left out `OPENCODE_VERSION`,
+    so a build made from it could not match `latest.yml`. It now names the same two commands the
+    release script runs in step 2, read back from both files: `bun run build` and `bunx
+    electron-builder --win --x64 --publish never --config electron-builder.config.ts`, under
+    `OPENCODE_CHANNEL=prod` and `OPENCODE_VERSION`. It also says where the file lands. No build
+    was run this session, so the commands are matched against the script, not proven by a fresh
+    installer.
 202. [ ] Write the exact build commands for macOS and Linux, ready for the day Actions works.
 203. [ ] Add a `package.json` script that wraps the Windows build.
 204. [ ] Add a `--dry-run` build flag that skips code signing.
