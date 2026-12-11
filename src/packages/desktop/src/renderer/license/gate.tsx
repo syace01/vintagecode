@@ -32,6 +32,7 @@ import {
 import {
   canStartGate,
   checkedLabel,
+  clearOfflineFailure,
   checkRunning,
   cleanDeviceName,
   errorCode,
@@ -291,6 +292,20 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
     setDraftName(deviceName())
     setEditingName(true)
   }
+
+  onMount(() => {
+    // A network that comes back makes an offline line untrue. Clear it, so the card works again without a restart.
+    const online = () => {
+      const current = { code: code() || undefined, error: error() ?? "" }
+
+      if (clearOfflineFailure(current, errorCode("offline")) === current) return
+      setCode("")
+      setError("")
+    }
+
+    window.addEventListener("online", online)
+    onCleanup(() => window.removeEventListener("online", online))
+  })
 
   onMount(async () => {
     // The hidden `--gate-reset` launch clears the stored licence once, so a test can start from the

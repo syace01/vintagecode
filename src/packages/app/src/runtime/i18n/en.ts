@@ -50,7 +50,7 @@ export const dict = {
   "license.error.noLease": "The server did not return a lease.",
   "license.error.clock": "The clock on this computer is wrong. Set the correct date and time, then try again.",
   "license.error.verify": "The server returned a lease this build cannot verify. The public key does not match.",
-  "license.error.unreachable": "Could not reach the license server. Start it and try again.",
+  "license.error.unreachable": "Could not reach the key server. Check your internet connection, then try again.",
   "license.error.offline": "You are offline. Connect to the internet, then press Get a free key again.",
   "license.error.claimStatus": "The claim endpoint answered {{status}}. Is the license server running?",
   "license.error.timeout": "No key arrived. Finish the gate, then try again.",

@@ -1780,9 +1780,23 @@ Any payment test with real money belongs here too, when one exists.
     method, nothing when the logger throws, and a cut address: `5 pass, 0 fail` (with `fetch-timeout.test.ts`,
     `10 pass`). Desktop typecheck reports `No type errors in 3,454 files`.
 544. [ ] Add a "network is down" full-screen state.
-545. [ ] Add an auto-recover when the network returns.
-546. [ ] Add a test for the auto-recover.
-547. [ ] Add a plain message when the key server is down, not a stack trace.
+545. [x] Add an auto-recover when the network returns.
+    Proof: the gate listens for the window's `online` event (`gate.tsx`, in `onMount` with its own cleanup). The
+    network coming back clears a failure that only said "offline" — new `clearOfflineFailure` in `display.ts` —
+    so the card works again without a restart. Any other failure stays: a rejected key does not become good
+    because the cable is back.
+546. [x] Add a test for the auto-recover.
+    Proof: `display.test.ts` has three cases: an offline failure is cleared; a `no_seats` failure is returned
+    unchanged (the same object, so the card can tell nothing happened); a card with no failure is left alone.
+    `65 pass, 0 fail` with `verify.test.ts`. Desktop typecheck reports `No type errors in 3,454 files`.
+547. [x] Add a plain message when the key server is down, not a stack trace.
+    Proof: checked every place the gate shows a failure — twelve `setError` calls in `gate.tsx`, each one a
+    sentence from `license.error.*`: empty key, no seats, expired, revoked, bad request, bad lease, unknown key,
+    a status code, too many attempts, server problem, no lease, verify, unreachable, offline, claim status,
+    timeout and no browser. No stack trace reaches the card; the raw error goes to the log as a code instead.
+    One wording was wrong: `license.error.unreachable` said "Start it and try again", which asks a person to
+    start a server that runs elsewhere. It now says "Could not reach the key server. Check your internet
+    connection, then try again."
 548. [ ] Add an offline mode that keeps the app usable for 24 hours.
 549. [ ] Add a test for the offline grace end.
 550. [ ] Write a one-page recovery guide for support.

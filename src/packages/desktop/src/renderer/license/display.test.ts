@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test"
 import {
   canStartGate,
   checkedLabel,
+  clearOfflineFailure,
   checkRunning,
   STATUS_TTL_MS,
   statusFresh,
@@ -250,5 +251,28 @@ describe("normalizeKey", () => {
     // valid-looking key the server has never issued.
     expect(normalizeKey("E4WEY-SPPJ9")).toBe("E4WEY-SPPJ9")
     expect(normalizeKey("VC-E4WEY-SPPJ9")).toBe("VC-E4WEY-SPPJ9")
+  })
+})
+
+describe("clearOfflineFailure", () => {
+  const offline = errorCode("offline")
+
+  test("an offline failure is cleared when the network comes back", () => {
+    expect(clearOfflineFailure({ code: offline, error: "You are offline." }, offline)).toEqual({
+      code: undefined,
+      error: "",
+    })
+  })
+
+  test("another failure is left as it was", () => {
+    const state = { code: errorCode("no_seats"), error: "That key is active elsewhere." }
+
+    expect(clearOfflineFailure(state, offline)).toBe(state)
+  })
+
+  test("a card with no failure is left alone", () => {
+    const state = { error: "" }
+
+    expect(clearOfflineFailure(state, offline)).toBe(state)
   })
 })

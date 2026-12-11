@@ -23,6 +23,18 @@ export function remaining(exp: number, now = Date.now()): Remaining {
   }
 }
 
+/**
+ * The network comes back: a failure that only said "offline" is no longer true, so it is cleared and the card
+ * works again without a restart. Any other failure still stands — a rejected key does not become good because
+ * the cable is back.
+ */
+export function clearOfflineFailure(
+  state: { code?: string; error: string },
+  offlineCode: string,
+): { code?: string; error: string } {
+  return state.code === offlineCode ? { code: undefined, error: "" } : state
+}
+
 // Support asks for a short code, not the whole sentence. The server's own error word becomes the
 // code when it gave one (`no_seats` -> `E-NO_SEATS`), and a local step names its own when it did not.
 export function errorCode(word: string): string {
