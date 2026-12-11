@@ -614,8 +614,22 @@ Any payment test with real money belongs here too, when one exists.
     nothing; a started reset wins over the undo and a failure during the window lands on `failed`),
     13 tests pass in the file, desktop typecheck reports `No type errors in 3,399 files`. Not viewed in
     a running app, so the 5-second pill and the Undo link were not seen, and no real timer was run.
-303. [ ] Show what a reset does in one sentence above the confirm.
-304. [ ] Keep the reset log to the last 50 lines, in a local file.
+303. [x] Show what a reset does in one sentence above the confirm.
+    Proof: the confirmation's description is now one sentence — `VintageCode closes, changes your IP
+    with Cloudflare WARP or Tor, checks that free usage works and reopens, and saved drafts stay.`
+    (`usageReset.confirm.description` in `en.ts`). It sits in the dialog header, above the two
+    buttons, so the person reads what happens before the click. The old text was two sentences, and
+    the second one existed only to say that drafts survive, which the new sentence keeps. Desktop
+    typecheck reports `No type errors in 3,400 files`. Not viewed in a running app.
+304. [x] Keep the reset log to the last 50 lines, in a local file.
+    Proof: the log is `usage-reset.log` in the app's userData folder, which `resetUsage` clears at the
+    start of every run, so it already covers one run only. Reading it is now bounded by lines, not
+    bytes: new `log-tail.ts` `tailLines()` keeps the last 50 lines, and `UsageState.readLog()` uses it.
+    `log-tail.test.ts` has 4 cases: 81 lines give the last 50 starting at `line 31`, a short log stays
+    whole without its trailing newline, 60 CRLF lines keep the last 50, and a smaller count works.
+    `bun test ./src/main/usage-reset/log-tail.test.ts` answers `4 pass, 0 fail`; desktop typecheck
+    reports `No type errors in 3,400 files`. The dialog was not opened, so the copied text was not
+    read back from a run.
 305. [ ] Add a Copy log button for support.
 306. [ ] Add a test that a reset on a clean profile does no damage.
 307. [ ] Add a test that a reset with a dead saved route relaunches once.

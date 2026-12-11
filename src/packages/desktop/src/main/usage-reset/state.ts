@@ -5,6 +5,7 @@ import { connect } from "node:net"
 import { join } from "node:path"
 import { app } from "electron"
 import { Option, Schema } from "effect"
+import { tailLines } from "./log-tail"
 
 // The reset console is a separate process that outlives the app it closes. Three small files carry
 // its work across that gap: the route it settled on, the outcome the relaunched app should show,
@@ -158,11 +159,11 @@ export function readProgress(): UsageResetProgress | null {
   return Option.getOrUndefined(Schema.decodeUnknownOption(ProgressFile)(readText(paths.progress()))) ?? null
 }
 
-/** The tail of the run log, bounded so a long history cannot flood the renderer over IPC. */
-export function readLog(limit = 8_000): string {
+/** The tail of the run log: the last 50 lines, so a long history cannot flood the renderer. */
+export function readLog(lines = 50): string {
   if (!existsSync(paths.log())) return ""
 
-  return readText(paths.log()).slice(-limit)
+  return tailLines(readText(paths.log()), lines)
 }
 
 /** Called when the person copies the log: the next run starts a fresh one instead of growing forever. */
