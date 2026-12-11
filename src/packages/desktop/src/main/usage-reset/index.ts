@@ -91,6 +91,14 @@ export async function resetUsage(options: { automatic?: boolean } = {}): Promise
 }
 
 async function resetInPlace(cli: string): Promise<UsageResetResult> {
+  // The in-place path is the only one that knows its own time: the console measures itself and writes
+  // the number into its report.
+  const startedAt = Date.now()
+  const done = (result: { ip: string; previous?: string }): UsageResetResult =>
+    result.previous
+      ? { status: "done", ip: result.ip, previous: result.previous, durationMs: Date.now() - startedAt }
+      : { status: "done", ip: result.ip, durationMs: Date.now() - startedAt }
+
   await run(cli, ["connect"], 30_000).catch(() => undefined)
 
   const previous = await egressAddress()
@@ -102,7 +110,7 @@ async function resetInPlace(cli: string): Promise<UsageResetResult> {
 
   const rotated = await waitForAddress(previous, 12_000)
 
-  if (rotated) return previous ? { status: "done", ip: rotated, previous } : { status: "done", ip: rotated }
+  if (rotated) return done({ ip: rotated, previous })
 
   try {
     await run(cli, ["disconnect"], 15_000).catch(() => undefined)
@@ -121,7 +129,7 @@ async function resetInPlace(cli: string): Promise<UsageResetResult> {
 
   if (!ip) return { status: "failed", reason: "verify" }
 
-  return previous ? { status: "done", ip, previous } : { status: "done", ip }
+  return done({ ip, previous })
 }
 
 

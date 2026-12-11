@@ -1,3 +1,4 @@
+import { USAGE_RESET_COMMAND } from "@/shell/usage-reset/machine"
 import type { DesktopNativeKey } from "@/runtime/i18n/desktop-native"
 
 export type DesktopMenuPlatform = "macos" | "windows"
@@ -275,6 +276,7 @@ export const DESKTOP_MENU: DesktopMenu[] = [
       { type: "item", labelKey: "desktop.menu.documentation", href: "https://opencode.ai/v2/docs" },
       { type: "item", labelKey: "desktop.menu.supportForum", href: "https://discord.com/invite/opencode" },
       { type: "item", labelKey: "desktop.menu.exportLogs", command: "logs.export" },
+      { type: "item", labelKey: "desktop.menu.resetUsage", command: USAGE_RESET_COMMAND.id },
       { type: "separator" },
       {
         type: "item",

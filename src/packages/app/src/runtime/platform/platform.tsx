@@ -41,7 +41,7 @@ export type FatalRendererErrorLog = {
 export type UsageResetResult =
   | { status: "missing" }
   | { status: "started" }
-  | { status: "done"; ip: string; previous?: string }
+  | { status: "done"; ip: string; previous?: string; durationMs?: number }
   | { status: "failed"; reason: "managed" | "command" | "verify" | "busy"; detail?: string }
 
 /** What the reset console left on disk for the relaunched app to show once. */

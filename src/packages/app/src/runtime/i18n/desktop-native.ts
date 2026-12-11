@@ -254,6 +254,7 @@ export const DESKTOP_NATIVE_ENGLISH = {
   "desktop.menu.reloadWebview": "Reload Webview",
   "desktop.menu.restart": "Restart",
   "desktop.menu.exportLogs": "Export Logs…",
+  "desktop.menu.resetUsage": "Reset usage…",
   "desktop.menu.newSession": "New Session",
   "desktop.menu.openProject": "Open Project…",
   "desktop.menu.newWindow": "New Window",

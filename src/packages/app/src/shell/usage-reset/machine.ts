@@ -41,6 +41,9 @@ export type UsageResetEvent =
 
 export const IDLE_USAGE_RESET: UsageResetState = { status: "idle" }
 
+/** The command the Help menu fires. It carries no keybind: the chord is the pill's own listener. */
+export const USAGE_RESET_COMMAND = { id: "usage.reset" }
+
 export function transitionUsageReset(state: UsageResetState, event: UsageResetEvent): UsageResetState {
   switch (event.type) {
     case "reset.requested":

@@ -695,11 +695,29 @@ Any payment test with real money belongs here too, when one exists.
     else — a plain letter, a missing modifier and an extra Shift all decline — and `button.tsx` listens
     for it on `document` while it is mounted, then calls `request()`, which opens the confirmation and
     runs nothing. The chord is named in the button's tooltip (`Ctrl+Alt+R`, `⌘⌥R` on macOS). It is a
-    local listener, not a palette command, so Settings > Shortcuts does not list it yet. Proof: 5 new
-    cases in `machine.test.ts`, 14 tests pass in the file, desktop typecheck reports `No type errors in
-    3,400 files`. The key was not pressed in a running app.
-314. [ ] Put the reset behind the help menu, not the main bar.
-315. [ ] Measure the reset time and log it.
+    local listener, so Settings > Shortcuts does not list it. (Item 314 later added a palette entry
+    with no keybind; the chord is still the pill's own listener, so the two cannot fire together.)
+    Proof: 5 new cases in `machine.test.ts`, 14 tests pass in the file, desktop typecheck reports `No
+    type errors in 3,400 files`. The key was not pressed in a running app.
+314. [x] Put the reset behind the help menu, not the main bar.
+    **Partly: the help menu entry exists, the pill stays.** `DESKTOP_MENU` now has `Reset usage…` under
+    Help, next to `Export Logs…`, with `command: "usage.reset"` and the native label
+    `desktop.menu.resetUsage` in `desktop-native.ts`. The command is registered by the pill
+    (`command.register("usage-reset", …)`), so the menu item opens the same confirmation; the pill
+    answers the request through `request.ts`, one small channel instead of a second copy of the dialog.
+    I did not remove the pill from the corner: it is the only visible way in, and taking it out is a
+    product decision, not a code step. Proof: `desktop-menu.test.ts` requires every menu command to be
+    one its owner registers, and it passes with the new id (`27 pass, 0 fail` over both files);
+    desktop typecheck reports `No type errors in 3,401 files`. The menu item was not clicked in a
+    running app.
+315. [x] Measure the reset time and log it.
+    Proof: the console already measured itself (`durationMs` in its report). The in-place path on
+    macOS and Linux did not, so `resetInPlace()` now stamps its start and returns `durationMs` on the
+    `done` result, and `AppResetUsage` writes it into the report. When the next boot reads that report,
+    `AppGetUsageResetReport` writes one structured line under the `usage-reset` scope with `ok`, `via`,
+    `tries`, `durationMs` and `interrupted`. It carries no IP address on purpose. Desktop typecheck
+    reports `No type errors in 3,401 files`. No reset was run, so no line was read back from a real
+    log file.
 316. [ ] Cap the reset time at 5 seconds, then relaunch anyway.
 317. [x] Add a note that reset does not delete projects.
     Proof: the confirmation now has a second line under the last-reset line: `Your projects and your

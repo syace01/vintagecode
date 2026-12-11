@@ -2,6 +2,7 @@ import { expect, test } from "bun:test"
 import { terminalToggleCommand } from "@opencode/gui-plugins/terminal"
 import { settingsOpenCommand } from "@/settings/command"
 import { sidebarToggleCommand } from "@/shell/shell"
+import { USAGE_RESET_COMMAND } from "@/shell/usage-reset/machine"
 import { previousSessionCommand, nextSessionCommand } from "@/shell/titlebar/tab-strip"
 import { goBackCommand, goForwardCommand, newTabCommand } from "@/shell/titlebar/titlebar"
 import { exportLogsCommand } from "./desktop"
@@ -13,6 +14,7 @@ test("every desktop menu command is one its owner registers", () => {
     exportLogsCommand.id,
     newTabCommand.id,
     sidebarToggleCommand.id,
+    USAGE_RESET_COMMAND.id,
     goBackCommand.id,
     goForwardCommand.id,
     previousSessionCommand.id,

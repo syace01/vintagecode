@@ -4,7 +4,9 @@ import { Loader } from "@opencode/ui/loader"
 import { createEffect, createSignal, onCleanup, onMount, Show } from "solid-js"
 import { useLanguage } from "@/runtime/i18n/language"
 import { usePlatform } from "@/runtime/platform/platform"
+import { useCommand } from "@/shell/commands/command"
 import { UsageResetConfirmDialog, UsageResetDialog } from "./dialog"
+import { onUsageResetRequest } from "./request"
 import {
   IDLE_USAGE_RESET,
   isUsageResetBusy,
@@ -14,6 +16,7 @@ import {
   resetShortcut,
   resetTimeText,
   saveLastReset,
+  USAGE_RESET_COMMAND,
   transitionUsageReset,
   usageResetLabelKey,
   type UsageResetEvent,
@@ -28,6 +31,7 @@ import {
 export function UsageResetButton() {
   const platform = usePlatform()
   const language = useLanguage()
+  const command = useCommand()
   const dialog = useDialog()
   const [machine, setMachine] = createSignal<UsageResetState>(IDLE_USAGE_RESET)
   const [last, setLast] = createSignal(lastReset())
@@ -98,6 +102,18 @@ export function UsageResetButton() {
 
     dispatch({ type: "reset.requested" })
   }
+
+  // The Help menu item and the palette entry both land here, and each one asks before anything runs.
+  command.register("usage-reset", () => [
+    {
+      ...USAGE_RESET_COMMAND,
+      title: language.t("usageReset.button"),
+      category: language.t("command.category.settings"),
+      onSelect: () => request(),
+    },
+  ])
+
+  onCleanup(onUsageResetRequest(request))
 
   // A reset closes the window, so a confirmed press waits five seconds behind an Undo link. Nothing
   // has happened yet, so an undo costs nothing.

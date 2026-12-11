@@ -129,6 +129,7 @@ export const dict = {
   "command.config.reload.failed": "Couldn't reload configuration",
   "command.usage.view": "View usage",
   "command.usage.view.description": "See your OpenCode Go allowance and Console budgets",
+  "desktop.menu.resetUsage": "Reset usage",
   "usageReset.button": "Reset usage",
   "usageReset.credit": "made by VintageCode",
   "usageReset.tooltip": "Change your IP with Cloudflare WARP and restart VintageCode",

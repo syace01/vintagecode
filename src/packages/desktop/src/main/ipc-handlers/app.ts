@@ -82,13 +82,37 @@ export const appHandlers = AppRpcs.toLayer(
               if (result.status === "done") {
                 // macOS and Linux rotate in place; the relaunched app gets the same notice Windows
                 // gets from its console script.
-                UsageState.writeReport({ ok: true, ip: result.ip, previous: result.previous, via: "warp" })
+                UsageState.writeReport({
+                  ok: true,
+                  ip: result.ip,
+                  previous: result.previous,
+                  via: "warp",
+                  durationMs: result.durationMs,
+                })
                 setTimeout(lifecycle.relaunch, 1_200)
               }
             }),
           ),
         ),
-      AppGetUsageResetReport: () => Effect.sync(() => UsageState.takeReport()),
+      AppGetUsageResetReport: () =>
+        Effect.sync(() => UsageState.takeReport()).pipe(
+          // One line per reset in the run's own log, so a slow or failed reset leaves a trace. The
+          // addresses stay out of it on purpose: they are the person's, not ours.
+          Effect.tap((report) =>
+            report
+              ? scoped(
+                  "usage-reset",
+                  Effect.logInfo("reset finished", {
+                    ok: report.ok,
+                    via: report.via ?? "direct",
+                    tries: report.tries,
+                    durationMs: report.durationMs,
+                    interrupted: report.interrupted,
+                  }),
+                )
+              : Effect.void,
+          ),
+        ),
       AppGetUsageResetProgress: () => Effect.sync(() => UsageState.readProgress()),
       AppGetUsageResetLog: () => Effect.sync(() => UsageState.readLog()),
       AppClearUsageResetLog: () => Effect.sync(() => UsageState.clearLog()),
