@@ -38,6 +38,9 @@ export const GATE_PROVIDER = "workink"
 export const STORAGE = {
   device: "vintagecode.license.device",
   lease: "vintagecode.license.lease",
+  // When the last gate was started. Only the time, never the key or the token: the key waits on the
+  // server, and the app asks for it again after a crash.
+  pending: "vintagecode.license.pending",
 } as const
 
 // The embedded browser is not used; Work.ink opens in the system browser.

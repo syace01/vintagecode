@@ -120,6 +120,22 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
       poll = undefined
     }
     setElapsed(0)
+    // The wait is over, so the next start must not pick it up again.
+    localStorage.removeItem(STORAGE.pending)
+  }
+
+  // A gate that was started but whose key never reached this window. The key itself waits on the
+  // server; this only remembers when the wait began, and forgets it once the wait is past its
+  // deadline. Nothing secret is stored.
+  function pendingGate(): number {
+    const at = Number(localStorage.getItem(STORAGE.pending) ?? 0)
+
+    if (!Number.isFinite(at) || at <= 0 || Date.now() - at >= CLAIM_TIMEOUT_MS) {
+      localStorage.removeItem(STORAGE.pending)
+      return 0
+    }
+
+    return at
   }
 
   onCleanup(stopPoll)
@@ -153,6 +169,19 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
     const stored = localStorage.getItem(STORAGE.lease)
 
     if (!stored) {
+      // A gate finished before a crash left its key waiting on the server. Take it up again instead
+      // of sending the visitor through a second gate.
+      const at = pendingGate()
+
+      if (at > 0) {
+        setPhase("waiting")
+        setNotice(language.t("license.resumed"))
+        setElapsed(Math.floor((Date.now() - at) / 1000))
+        void refreshLadder()
+        watchForKey(at)
+        return
+      }
+
       setPhase("locked")
       void refreshLadder()
       return
@@ -263,6 +292,14 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
     }
 
     const startedAt = Date.now()
+    localStorage.setItem(STORAGE.pending, String(startedAt))
+    setElapsed(0)
+    watchForKey(startedAt)
+  }
+
+  // Polls /v1/claim from `startedAt` until the deadline. A fresh gate and a wait resumed after a
+  // restart share it, so both end the same way.
+  function watchForKey(startedAt: number) {
     const deadline = startedAt + CLAIM_TIMEOUT_MS
 
     poll = setInterval(async () => {

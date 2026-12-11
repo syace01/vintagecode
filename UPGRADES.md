@@ -105,7 +105,14 @@ Any payment test with real money belongs here too, when one exists.
     `id="key"`. Desktop typecheck: `No type errors in 3,399 files`. Not clicked in the running app.
     The same commit renames the copy button's class to `fc-gate-copyid`: it collided with the
     card's copy paragraph, which was taking the button's border and padding.
-12. [ ] Remember the last gate token for one attempt, so a crash does not waste it.
+12. [x] Remember the last gate token for one attempt, so a crash does not waste it.
+    Proof: the app never holds the gate token; the key waits on the server for the device. So the gate
+    stores only the start time in `STORAGE.pending`, set when the browser opens and removed by
+    `stopPoll()` (success, cancel, timeout). On mount with no lease, `pendingGate()` resumes
+    `watchForKey()` when the wait is under `CLAIM_TIMEOUT_MS` and shows `Picking up the gate you
+    finished…`; an older note is dropped. No secret is written. 25 tests pass in the two license test
+    files and desktop typecheck reports `No type errors in 3,399 files`. The resume path was not run
+    in a real app, so a crash mid-gate is unverified.
 13. [ ] Clear that saved token as soon as the server answers.
 14. [ ] Show a spinner with the step name: "checking key", "checking device".
 15. [ ] Block the Continue button while a check runs, and say why it is blocked.

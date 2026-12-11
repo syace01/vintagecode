@@ -7,6 +7,7 @@ export const dict = {
   "license.checking": "Checking this device…",
   "license.getKey": "Get a free key",
   "license.waiting": "Waiting…",
+  "license.resumed": "Picking up the gate you finished…",
   "license.waiting.progress": "Waiting for Work.ink… {{seconds}}s",
   "license.cancel": "Cancel",
   "license.haveKey": "I already have a key",
