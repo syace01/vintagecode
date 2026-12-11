@@ -33,6 +33,7 @@ import { LogCommand } from "@/shell/log-viewer/command"
 import { NetworkBanner } from "@/shell/status/network-banner"
 import { PaletteHint } from "@/shell/hints/palette-hint"
 import { SampleProjectCommand } from "@/shell/sample-project/command"
+import { WhatThisDoesCommand } from "@/shell/what-this-does/command"
 import { windowDragEnabled } from "@/session/header/drag-area"
 
 type SidebarPose = { closed: number; peek: number | undefined }
@@ -335,6 +336,7 @@ export default function Layout(props: ParentProps) {
       <NetworkBanner />
       <PaletteHint />
       <SampleProjectCommand />
+      <WhatThisDoesCommand />
       <KeyTimeCommand />
       <LogCommand />
       <ToastRegion />

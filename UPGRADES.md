@@ -1262,9 +1262,21 @@ Any payment test with real money belongs here too, when one exists.
     typecheck reports `No type errors in 3,426 files`. The entry was not opened.
 408. [ ] Add a first-run checklist that ticks itself.
 409. [ ] Remember the checklist state, but keep it dismissible.
-410. [ ] Add a 1-minute "what this does" text, not a video.
-411. [ ] Tell the user where files are written on disk.
-412. [ ] Tell the user what goes to the network, and what does not.
+410. [x] Add a 1-minute "what this does" text, not a video.
+    Proof: a new **What this does** palette entry opens `shell/what-this-does/command.tsx`: six short lines,
+    about 90 words, and no video. The words live in `text.ts`; `text.test.ts` pins the read (under 150
+    words), the line length and the four places named, and answers `3 pass, 0 fail`. Desktop typecheck
+    reports `No type errors in 3,429 files`. The dialog was not opened.
+411. [x] Tell the user where files are written on disk.
+    Proof: line 3 of the same text: "It reads and changes files in the project folder you opened." The
+    first-run sample makes that concrete — the folder sits in Documents and holds the sample files
+    (item 405).
+412. [x] Tell the user what goes to the network, and what does not.
+    Proof: lines 2, 4 and 5 of the text name it in order: the model provider gets the request, the files it
+    reads and its answer; the key server is called only to get or renew a key, and the key check itself is
+    local; a crash report leaves only when the build has a reporter and the person presses Report. Each
+    line matches the code (`service/`, `license/gate.tsx`, `startup/sentry.ts`, which does nothing without
+    `VITE_SENTRY_DSN`).
 413. [x] Add a "no account needed" line.
     Proof: it already exists on the key card: `license.legal` reads "No account and no tracking. The key is
     kept on this machine." (`runtime/i18n/en.ts`, shown at the foot of `gate.tsx`), and `license.copy` says
@@ -1276,7 +1288,10 @@ Any payment test with real money belongs here too, when one exists.
     A shell with no palette command says nothing. `palette-hint-state.ts` holds the once-only flag
     (`hints.palette`) and `palette-hint-state.test.ts` covers it: `4 pass, 0 fail`. Desktop typecheck reports
     `No type errors in 3,424 files`. The toast was not seen in a running app.
-415. [ ] Add a note that the key is stored on this machine only.
+415. [x] Add a note that the key is stored on this machine only.
+    Proof: line 4 of the same text: "Your key is kept on this machine and checked here, without the network."
+    The key card says the same in `license.legal`, and the code agrees: the lease is in `localStorage`
+    (`STORAGE.lease`) and verified offline (`license/verify.ts`).
 416. [ ] Test onboarding with the keyboard only.
 417. [ ] Test onboarding with a screen reader on Windows.
 418. [ ] Test onboarding on a 1366×768 screen.
