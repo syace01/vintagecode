@@ -23,11 +23,15 @@ item by starting a new one: mark it blocked and move on.
 
 ## Open
 
-- [ ] **Blocked — GitHub billing.** Actions cannot run: "your account is locked due to a
-      billing issue". Fix at <https://github.com/settings/billing>, then run the `release`
-      workflow. This makes the public downloads for Windows, macOS and Linux.
-- [ ] **Blocked — R2.** Cloudflare needs R2 switched on in the dashboard before the
-      installer can be hosted and linked from the site.
+- [x] Public download for Windows: release `v2.2.8` created with the installer asset
+      (266,157,987 bytes, `application/octet-stream`). Proven: `releases/latest` answers
+      `302` to the tag, the asset answers `200` and the first bytes are `MZ`.
+      URL: <https://github.com/syace01/vintagecode/releases/download/v2.2.8/VintageCode-Setup-2.2.8-win-x64.exe>
+- [ ] **Blocked — macOS and Linux builds.** They come from the `release` workflow, and
+      Actions cannot run: "your account is locked due to a billing issue". Fix at
+      <https://github.com/settings/billing>.
+- [x] **R2 no longer needed.** GitHub Releases hosts the installer, so the 254 MB file has
+      a public link without R2 or Cloudflare Pages.
 - [ ] Set `WORKINK_LINK_ID` from the Work.ink dashboard (Key System → link). Optional.
       It stops a token from a different link from minting a key.
 - [ ] Gate inside the real app: install `VintageCode-Setup.exe`, finish one gate, and
