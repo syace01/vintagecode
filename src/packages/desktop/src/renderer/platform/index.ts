@@ -4,7 +4,7 @@ import { setPinchZoomEnabled, setZoomLevel, webviewZoom, zoomLevel } from "../wi
 import { windowFullscreen } from "../window/fullscreen"
 import { DragCancelEvent } from "../../shared/ipc-transport"
 import { createPluginBridge } from "../plugins"
-import { LICENSE_KID, STORAGE } from "../license/config"
+import { LICENSE_KID, LICENSE_URL, STORAGE } from "../license/config"
 import { licenseStatus } from "../license/status"
 import { createDesktopFiles } from "./files"
 import { createDesktopMenuAction } from "./menu"
@@ -26,6 +26,20 @@ export function createDesktopPlatform(api: ElectronAPI, windowState: DesktopWind
     // The id of the key that signs the lease, printed in About so a report can name the key
     // build the user runs. It is public: the same id answers at `/health` on the key server.
     licenseKid: LICENSE_KID,
+    // The About panel asks this when it opens. A timeout keeps a dead network from leaving the dot
+    // spinning, and any failure answers false: a dot must never throw into the panel.
+    licenseServerCheck: async () => {
+      try {
+        const response = await fetch(`${LICENSE_URL}/health`, {
+          cache: "no-store",
+          signal: AbortSignal.timeout(5_000),
+        })
+
+        return response.ok
+      } catch {
+        return false
+      }
+    },
     windowID: windowState.id,
     ...createDesktopFiles(api, os),
     ...createDesktopStorage(api),

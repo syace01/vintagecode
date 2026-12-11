@@ -87,6 +87,10 @@ type PlatformBase = {
    *  the lease offline with the matching public key). Shown in About so support can name it. */
   licenseKid?: string
 
+  /** Whether the key server answers now, for the About panel's health dot (desktop only). Answers
+   *  false rather than throwing when the network is gone. */
+  licenseServerCheck?(): Promise<boolean>
+
   /** Open a web or mail URL in the default system application */
   openExternal(url: string): void
 

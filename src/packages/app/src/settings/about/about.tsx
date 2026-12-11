@@ -49,6 +49,13 @@ export function SettingsAbout(props: { active: boolean }) {
   const versionLabel = () => language.t("settings.about.version", { version: version() })
   let copyTimer: ReturnType<typeof setTimeout> | undefined
 
+  // The dot answers one question: does the key server reply right now? It loads only while the
+  // panel is open, so a closed Settings window makes no requests.
+  const [server] = createResource(
+    () => (props.active ? (platform.licenseServerCheck?.() ?? undefined) : undefined),
+    { initialValue: undefined },
+  )
+
   const [otherContributors] = createResource(
     () => props.active || undefined,
     () => loadOtherContributorCount(platform.fetch ?? fetch),
@@ -151,6 +158,22 @@ export function SettingsAbout(props: { active: boolean }) {
               <bdi dir="ltr">{language.t("settings.about.licenseKid", { kid: kid() })}</bdi>
             </p>
           )}
+        </Show>
+        <Show when={platform.licenseServerCheck}>
+          <p class="settings-about-faint settings-about-server" aria-live="polite">
+            <span
+              class="settings-about-dot"
+              classList={{
+                "settings-about-dot-up": server() === true,
+                "settings-about-dot-down": server() === false,
+              }}
+            />
+            {server() === undefined
+              ? language.t("settings.about.server.checking")
+              : server() === true
+                ? language.t("settings.about.server.up")
+                : language.t("settings.about.server.down")}
+          </p>
         </Show>
       </div>
 

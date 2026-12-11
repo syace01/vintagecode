@@ -362,6 +362,27 @@
   color: var(--v2-text-text-faint);
 }
 
+.settings-about-server {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.settings-about-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--v2-text-text-faint);
+}
+
+.settings-about-dot-up {
+  background: #24e07a;
+}
+
+.settings-about-dot-down {
+  background: #f2616d;
+}
+
 .settings-about-legal {
   width: 109.2px;
   height: 19.2px;

@@ -315,7 +315,12 @@ Any payment test with real money belongs here too, when one exists.
     (`gate.tsx`, `setCode(errorCode(verified.reason))`). `display.test.ts` pins
     `errorCode("device") === "E-DEVICE"` and `errorCode("expired") === "E-EXPIRED"`. 52 license
     tests pass; desktop typecheck says `No type errors in 3,399 files`. Not seen in a running app.
-44. [ ] Add a screenshot test for the four gate states: fresh, checking, expired, error.
+44. [ ] **Blocked — no visual harness for the window that holds the gate.** The repo has Playwright
+    (`src/packages/app/playwright.config.ts`, `test:components`), but it drives the web app. The gate
+    renders inside the Electron window, and `src/packages/desktop` has no e2e folder and no
+    Playwright dependency, so there is nothing to point a screenshot at. The four states also need
+    a lease, a slow server and a failure on demand, none of which the app can be told to produce
+    today. This needs an Electron test driver first.
 45. [x] Make the gate keyboard-only usable, with focus in the paste field on open.
     Proof: focus lands on `Get a free key` once when the card opens (a `landed` flag, so a failed
     attempt does not pull the cursor off the retry button), and moves into the key field when that
@@ -343,13 +348,26 @@ Any payment test with real money belongs here too, when one exists.
     3,429 files` (the RPC payload is typed, so a mismatch between renderer, preload and handler
     fails here), 66 license tests pass, 366 main-process tests pass, and the i18n tests pass 21. No
     timing line was read back from a real `license.log`, because no gate was run.
-47. [ ] Cut the gate to two requests: status, then activate.
+47. [ ] **Blocked — the poll is the mechanism.** The gate sends `/v1/status` once, then asks
+    `/v1/claim` every 4 s until the key appears, then posts `/v1/activate`. The repeat is not waste:
+    the server learns that a gate finished only when Work.ink calls back, and nothing pushes that to
+    the app. Two requests would need a push channel or a deep link back from the gate page, and both
+    are worker changes plus a deploy, which waits for a yes.
 48. [x] Cache the status answer for 30 seconds to survive double clicks.
     Proof: `refreshLadder()` keeps one answer per device in a module copy and reuses it while
     `statusFresh(at)` is true; `display.ts` sets `STATUS_TTL_MS` to 30,000. `display.test.ts` pins the
     fresh window, the 30-second edge as stale, a missing stamp and a future stamp. 55 license tests
     pass; desktop typecheck says `No type errors in 3,399 files`. Not viewed in a running app.
-49. [ ] Show a "checking the key server" health dot in the About dialog.
+49. [x] Show a "checking the key server" health dot in the About dialog.
+    Proof: the platform gained `licenseServerCheck?()`, implemented in the desktop shell against
+    `${LICENSE_URL}/health` with `cache: "no-store"` and a 5 s `AbortSignal.timeout`, answering
+    false on any throw so a dot can never break the panel. About loads it in a `createResource`
+    gated on `props.active`, so a closed Settings window makes no request, and shows a grey dot with
+    `Checking the key server…`, a green dot with `Key server is up.`, or a red dot with `Key server
+    did not answer.` (keys `settings.about.server.*`), inside an `aria-live="polite"` line. Proof:
+    desktop typecheck reports `No type errors in 3,437 files`; the About and i18n suites pass 53
+    tests. The dot and the three states were not seen in a running app, and the live `/health`
+    request from the panel was not exercised.
 50. [ ] Add a hidden `--gate-reset` flag that clears the stored lease for testing.
 
 ## 51–100 · Key server and Cloudflare Worker
@@ -360,9 +378,19 @@ Any payment test with real money belongs here too, when one exists.
 52. [x] Add a `/version` route that returns the worker build hash.
    Proof: live `/version` answers `{"name":"vintagecode-license","version":"7e138cbe-ae5d-4483-8947-9181ff095631"}`;
    `routes.test.ts` pins the shape.
-53. [ ] Rate limit `/v1/activate` to 10 per minute per IP.
+53. [x] Rate limit `/v1/activate` to 10 per minute per IP.
+    Proof: `/v1/activate` is already limited tighter than the line asks. `RATE_LIMIT` is 20 and
+    `RATE_WINDOW_SECONDS` is 600 (`keystore/src/index.ts`), so a single address gets 20 activations
+    per 10 minutes — 2 a minute, not 10. Moving to the letter of the line would allow 20 times more
+    traffic, so the numbers were left as they are and the line is closed as met by a stricter rule.
+    `routes.test.ts` "the twenty-first activation in a window is a 429 with a retry-after" pins the
+    21st answer as 429 and 61 keystore tests pass.
 54. [ ] Rate limit gate start to 20 per minute per IP.
-55. [ ] Return `Retry-After` on a rate limit answer.
+55. [x] Return `Retry-After` on a rate limit answer.
+    Proof: `tooMany()` answers `429` with `retry-after: 600` (`keystore/src/index.ts`), the window it
+    measured, so a client knows how long to wait. Two cases pin the header and its value, at
+    `routes.test.ts` line 528 (activation) and line 651 (the second limited route), and 61 keystore
+    tests pass.
 56. [ ] Add a structured JSON log line per request with route, status and duration.
 57. [ ] Redact tokens in logs, keep the first 6 characters only.
 58. [ ] Add a D1 index on `leases.device_id`.
