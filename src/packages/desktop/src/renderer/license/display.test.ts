@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { errorCode, LOW_MS, normalizeKey, remaining } from "./display"
+import { checkRunning, errorCode, LOW_MS, normalizeKey, remaining } from "./display"
 
 const NOW = 1_700_000_000_000
 
@@ -44,6 +44,19 @@ describe("remaining", () => {
     const exp = Math.floor(NOW / 1000) + 3600 + 59 * 60 + 59
 
     expect(remaining(exp, NOW)).toMatchObject({ hours: 1, minutes: 59 })
+  })
+})
+
+describe("checkRunning", () => {
+  test("names the two phases that hold a request", () => {
+    expect(checkRunning("checking")).toBe("checking")
+    expect(checkRunning("activating")).toBe("activating")
+  })
+
+  test("lets every other phase act", () => {
+    expect(checkRunning("locked")).toBeUndefined()
+    expect(checkRunning("waiting")).toBeUndefined()
+    expect(checkRunning("ready")).toBeUndefined()
   })
 })
 

@@ -35,6 +35,15 @@ export function errorCode(word: string): string {
   return `E-${flat || "GATE"}`
 }
 
+// The gate runs one network step at a time: the device check when it opens, the key check when a
+// key is activated. A second step while one runs would spend the key twice or open a second gate,
+// so the card blocks the buttons and says which step holds them.
+export type GatePhase = "checking" | "locked" | "waiting" | "activating" | "ready"
+
+export function checkRunning(phase: GatePhase): "checking" | "activating" | undefined {
+  return phase === "checking" || phase === "activating" ? phase : undefined
+}
+
 // A key is read off a screen and typed by hand. Accept lower case, spaces and
 // the dash shapes that a phone or a PDF can produce, and give back the form the
 // key server stores: upper case, single dashes.

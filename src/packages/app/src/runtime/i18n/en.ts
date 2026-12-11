@@ -16,6 +16,7 @@ export const dict = {
   "license.activate": "Activate",
   "license.retry": "Try again",
   "license.activating": "Checking the key…",
+  "license.blocked": "A key check is running. This unlocks when it ends.",
   "license.error.empty": "Paste the key first.",
   "license.error.noSeats": "That key is already active on another device. Deactivate it there, or get a new key.",
   "license.error.expired": "That key has expired. Get a fresh one from Work.ink.",

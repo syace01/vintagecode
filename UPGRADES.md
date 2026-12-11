@@ -125,7 +125,17 @@ Any payment test with real money belongs here too, when one exists.
     Proof: `gate.tsx` has `fc-gate-spinner`, a 0.8 s turning ring, beside `Checking this device…`
     in the checking phase and beside the activating notice (`Checking the key…`). Desktop typecheck:
     `No type errors in 3,399 files`. Not viewed in the running app, so the animation is unverified.
-15. [ ] Block the Continue button while a check runs, and say why it is blocked.
+15. [x] Block the Continue button while a check runs, and say why it is blocked.
+   Proof: the gate has no button called Continue. The two actions that start a network step are
+   `Get a free key` and `Activate`, and both now follow one rule, `checkRunning(phase)` in
+   `display.ts`, which names the phases that hold a request (`checking`, `activating`). While one
+   runs, both buttons are disabled, the Enter key in the key field no longer calls `activate()` a
+   second time while the first call is in flight, and a line under the form says `A key check is
+   running. This unlocks when it ends.` (key `license.blocked` in `en.ts`). It is shown only while
+   a check runs; the earlier `Checking the key…` notice is unchanged. Proof: `checkRunning` has 2
+   cases in `display.test.ts`, 41 tests pass in the license tests, desktop typecheck reports `No
+   type errors in 3,399 files`, and the i18n tests pass 21. Not viewed in the running app, so the
+   disabled look and the new line were not seen.
 16. [ ] Show the key expiry date in local time.
 17. [ ] Warn one day before the key expires.
 18. [ ] Show a "past due" screen when the lease is expired, with the gate link.

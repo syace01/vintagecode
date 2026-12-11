@@ -27,10 +27,10 @@ import {
   STATUS_URL,
   STORAGE,
 } from "./config"
-import { errorCode, normalizeKey, remaining } from "./display"
+import { checkRunning, errorCode, normalizeKey, remaining, type GatePhase } from "./display"
 import { verifyLease, type Claims } from "./verify"
 
-type Phase = "checking" | "locked" | "waiting" | "activating" | "ready"
+type Phase = GatePhase
 
 type Ladder = {
   checkpoints: number
@@ -74,6 +74,10 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
   let poll: ReturnType<typeof setInterval> | undefined
   let copiedTimer: ReturnType<typeof setTimeout> | undefined
   let attempted = ""
+
+  // One network step at a time. While one runs, nothing that would start a second can be pressed,
+  // and the card says which step holds the buttons.
+  const busy = () => checkRunning(phase()) !== undefined
 
   function applyLadder(data: Partial<Ladder>) {
     if (typeof data.checkpoints !== "number" || typeof data.tierMax !== "number") return
@@ -455,7 +459,8 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
                   <button
                     class="fc-gate-primary"
                     onClick={() => void startFree()}
-                    disabled={phase() === "waiting"}
+                    disabled={phase() === "waiting" || busy()}
+                    title={busy() ? language.t("license.blocked") : undefined}
                   >
                     {phase() === "waiting"
                       ? elapsed() > 0
@@ -487,17 +492,25 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
                       placeholder={language.t("license.placeholder")}
                       onInput={(event) => setInput(event.currentTarget.value)}
                       onKeyDown={(event) => {
-                        if (event.key === "Enter") void activate(input())
+                        // Enter in the field must obey the same block as the button beside it, or a
+                        // second activate spends the key while the first one is still in flight.
+                        if (event.key !== "Enter" || busy()) return
+                        void activate(input())
                       }}
                     />
                     <button
                       class="fc-gate-primary fc-gate-inline"
                       onClick={() => void activate(input())}
-                      disabled={phase() === "activating"}
+                      disabled={busy()}
+                      title={busy() ? language.t("license.blocked") : undefined}
                     >
                       {language.t("license.activate")}
                     </button>
                   </div>
+                </Show>
+
+                <Show when={busy()}>
+                  <p class="fc-gate-note fc-gate-blocked">{language.t("license.blocked")}</p>
                 </Show>
 
                 <Show when={notice()}>
@@ -757,6 +770,12 @@ const CSS = `
 }
 
 .fc-gate-retry { margin-top: 10px; }
+
+.fc-gate-blocked {
+  margin-top: 10px;
+  color: var(--text-weaker, #6d7681);
+  font-size: 12px;
+}
 
 .fc-gate-code {
   font-family: var(--font-family-mono, ui-monospace, monospace);
