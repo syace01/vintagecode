@@ -134,7 +134,7 @@ Any payment test with real money belongs here too, when one exists.
    running. This unlocks when it ends.` (key `license.blocked` in `en.ts`). It is shown only while
    a check runs; the earlier `Checking the key…` notice is unchanged. Proof: `checkRunning` has 2
    cases in `display.test.ts`, 41 tests pass in the license tests, desktop typecheck reports `No
-   type errors in 3,399 files`, and the i18n tests pass 21. Not viewed in the running app, so the
+   type errors in 3,399 files`, and `language.test.ts` passes 3. Not viewed in the running app, so the
    disabled look and the new line were not seen.
 16. [ ] Show the key expiry date in local time.
 17. [ ] Warn one day before the key expires.
