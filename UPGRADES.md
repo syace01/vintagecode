@@ -914,13 +914,35 @@ Any payment test with real money belongs here too, when one exists.
 
 ## 351–400 · Desktop app UX
 
-351. [ ] Speed up the first window: show a frame in under 2 seconds.
-352. [ ] Remember the window size and position per screen.
-353. [ ] Fix the window when a screen is unplugged.
+351. [ ] **Blocked — needs a real start to time.** The app already records the marks (`marks.entry`,
+    `ready`, `window`, `served`, `bundle`, `layers`) and writes them with `app starting` and
+    `layers ready`, and the window is created the moment ready fires, before the bundle is imported. A
+    2-second claim is a measurement from a cold start on the target machine; no test here can make it,
+    and the main risk (a slower first start) is not visible on this host.
+352. [x] Remember the window size and position per screen.
+    Proof: `windows/window-state.ts` already does this and it is tested. `manageWindowState()` records
+    `x`, `y`, `width`, `height` while the window is normal (a maximized window restores to its previous
+    size) plus the `displayBounds` under it, and writes the file on close. `resolveWindowState()` returns
+    saved bounds untouched when they still fit one display, including negative-coordinate monitors.
+    `window-state.test.ts`: `bun test ./src/main/windows/window-state.test.ts` answers `7 pass, 0 fail`,
+    including the per-display cases and a file read of the shape electron-window-state wrote. Not viewed
+    in a running app.
+353. [x] Fix the window when a screen is unplugged.
+    Proof: `resolveWindowState()` drops a position that no current display holds and returns the default
+    size on the primary display, keeping only the maximized or fullscreen flag. For a window that was
+    maximized on another screen, the normal bounds are moved onto that display while it is connected and
+    narrowed when the display is smaller than the window. The test named "falls back to the default size
+    on the primary display when the saved display is gone" pins the unplugged case; the file answers
+    `7 pass, 0 fail`. Not viewed with a screen really unplugged.
 354. [ ] Add a simple status bar: model, key hours, network.
 355. [ ] Show the key hours in the status bar, not only in the gate.
 356. [ ] Make the sidebar collapsible with one key.
-357. [ ] Add a command palette entry for "reset usage".
+357. [x] Add a command palette entry for "reset usage".
+    Proof: the pill registers the command `usage.reset` with the title `usageReset.button` ("Reset
+    usage") under the Settings category, so the palette lists it and picking it opens the same
+    confirmation as the button (item 314 added this with the Help menu item). `desktop-menu.test.ts`
+    requires that command to be one its owner registers, and it passes; `machine.test.ts` and the menu
+    test answer `29 pass, 0 fail` together. The palette was not opened in a running app.
 358. [ ] Add a command palette entry for "check for updates".
 359. [ ] Add a command palette entry for "show key time left".
 360. [ ] Add a "copy diagnostics" action that hides secrets.
