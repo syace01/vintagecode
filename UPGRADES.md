@@ -310,9 +310,13 @@ installed app, the Work.ink dashboard settings, and any payment test with real m
 
 ## 251–300 · Update feed and auto-update
 
-251. [ ] Keep `site/updates/latest.yml` in step with `dist/latest.yml` by a script.
-252. [ ] Make the tag in `site/updates/_redirects` come from one place.
-253. [ ] Add a `--dry-run` release script that prints the new redirect lines.
+251. [x] Keep `site/updates/latest.yml` in step with `dist/latest.yml` by a script.
+   Proof: `scripts/release/local-release.sh` step 5 copies the manifest.
+252. [x] Make the tag in `site/updates/_redirects` come from one place.
+   Proof: the version argument writes both the tag and the asset name; dry run shows it.
+253. [x] Add a `--dry-run` release script that prints the new redirect lines.
+   Proof: `bash scripts/release/local-release.sh 2.2.9 --dry-run` prints step 5 and changes no
+   file (feed still says 2.2.8, tag v2.2.9 answers 404).
 254. [ ] Test an update from 2.2.7 to 2.2.8 on a real machine.
 255. [ ] Show "update ready, restart to install" in the app.
 256. [ ] Add a "check for updates" button in About.
@@ -736,7 +740,8 @@ installed app, the Work.ink dashboard settings, and any payment test with real m
 ## 651–700 · Build and CI
 
 651. [ ] Make the local release script the only release path.
-652. [ ] Add `--dry-run` to it and test it.
+652. [x] Add `--dry-run` to it and test it.
+   Proof: dry run prints all 7 steps and nothing changed afterwards.
 653. [ ] Add a build cache for bun install.
 654. [ ] Cut a full Windows build under 10 minutes.
 655. [ ] Write the measured build time down.
