@@ -1904,8 +1904,17 @@ Any payment test with real money belongs here too, when one exists.
 568. [x] Add a test for a 400-hour lease.
     Proof: `verify.test.ts`, "the lease ceiling": a 400-hour lease answers `lifetime`, and a 47-hour lease still
     opens. The file answers `24 pass, 0 fail`; desktop typecheck reports `No type errors in 3,456 files`.
-569. [ ] Keep the device id out of any URL.
-570. [ ] Add a redaction rule for the device id in logs.
+569. [ ] **Blocked — the device id is in the gate's URLs by design.** `GATE_START(device())` and
+    `CLAIM_URL(device())` put it in the query, and the key server reads it there; taking it out means changing the
+    worker's routes and the gate together, and the worker (`keystore/`) is being edited by another person right
+    now. Next step: accept the id in a header or a POST body, keep the old query route one release.
+570. [x] Add a redaction rule for the device id in logs.
+    Proof: `runtime/redact.ts` has a fifth rule, `vc-…` with six or more hex characters, which hides a device id as
+    `vc-***` everywhere `redactSecrets` runs (the log view, an error line, a pasted report). It runs before the
+    long-hex rule, or the id would be hidden as `<hex>` with no hint of what it was. It does not raise the paste
+    warning in the composer: `holdsSecret` takes device ids out first, so a person can still paste one to ask for
+    support. `redact.test.ts` answers `9 pass, 0 fail`; desktop typecheck reports `No type errors in 3,456 files`.
+    The first run caught the ordering: the long-hex rule was eating the id before the device rule saw it.
 571. [ ] Hash the device id in D1, keep the plain id only when needed.
 572. [ ] Add a test that the hash is stable.
 573. [ ] Add a note on what the device hash is for.

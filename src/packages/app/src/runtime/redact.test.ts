@@ -20,6 +20,17 @@ describe("redacting a secret", () => {
     expect(redactSecrets("a".repeat(40))).toBe("<hex>")
   })
 
+  test("a device id is hidden, because it names one machine", () => {
+    expect(redactSecrets("device vc-0123456789abcdef0123456789abcdef ready")).toBe("device vc-*** ready")
+    // The license key shape starts with VC- in capitals and has groups, so it keeps its own rule.
+    expect(redactSecrets("key VC-ABCDE-FGHIJ-KLMNO")).toBe("key VC-***")
+  })
+
+  test("a device id does not raise the paste warning", () => {
+    // A person may paste a device id on purpose to ask for support; it is not a key.
+    expect(holdsSecret("my device is vc-0123456789abcdef0123456789abcdef")).toBe(false)
+  })
+
   test("plain words and short hex stay as they are", () => {
     const line = "route http://127.0.0.1:40000 started in 120 ms"
 
