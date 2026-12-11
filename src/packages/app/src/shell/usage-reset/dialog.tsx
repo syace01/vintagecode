@@ -37,7 +37,10 @@ export function UsageResetConfirmDialog(props: { last?: number; onConfirm: () =>
         />
       </DialogHeader>
       <DialogBody>
-        <p class="m-0 px-4 text-[12px] leading-4 text-v2-text-text-faint">{lastText()}</p>
+        <div class="flex flex-col gap-1 px-4 text-[12px] leading-4 text-v2-text-text-faint">
+          <p class="m-0">{lastText()}</p>
+          <p class="m-0">{language.t("usageReset.confirm.safe")}</p>
+        </div>
       </DialogBody>
       <DialogFooter>
         <Button variant="ghost" autofocus onClick={() => dialog.close()}>

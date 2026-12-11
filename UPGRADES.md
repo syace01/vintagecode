@@ -691,8 +691,18 @@ Any payment test with real money belongs here too, when one exists.
 314. [ ] Put the reset behind the help menu, not the main bar.
 315. [ ] Measure the reset time and log it.
 316. [ ] Cap the reset time at 5 seconds, then relaunch anyway.
-317. [ ] Add a note that reset does not delete projects.
-318. [ ] Add a note that reset does not change the key.
+317. [x] Add a note that reset does not delete projects.
+    Proof: the confirmation now has a second line under the last-reset line: `Your projects and your
+    key are not touched.` (key `usageReset.confirm.safe` in `en.ts`, shown in `UsageResetConfirmDialog`).
+    It is true of the code: the console clears the four browser caches and the opencode login only
+    (checks 306 and 308 in `scripts/check-reset.ts`), and project folders live outside the app profile.
+    Desktop typecheck reports `No type errors in 3,400 files`. Not viewed in a running app. It is one
+    line for 317 and 318, because both facts belong in the same sentence.
+318. [x] Add a note that reset does not change the key.
+    Proof: the same confirmation line — `Your projects and your key are not touched.` — names the key.
+    The lease is stored in the app profile's storage, and check 308 refuses any delete that names
+    `Local Storage`, `IndexedDB`, `Preferences` or `license`, so the reset leaves the key alone. Desktop
+    typecheck reports `No type errors in 3,400 files`. Not viewed in a running app.
 319. [ ] Add a "reset everything" option that clears settings too, with a second confirm.
 320. [ ] Show the saved route before the reset, so the user knows what goes.
 321. [ ] Add a fallback route list of 3 good routes.
