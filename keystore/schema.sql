@@ -23,8 +23,10 @@ CREATE TABLE IF NOT EXISTS keys (
   expires_at INTEGER NOT NULL
 );
 
--- Three devices per key. The hwid is the app's full device id (`vc-` plus 32 hex), not a prefix:
--- gate.tsx sends `device()` on /v1/activate, and the lease is signed over that exact string.
+-- Three devices per key. `hwid` is a keyed hash of the app's device id (`vh-` plus 32 hex), written by
+-- src/device.ts: the table answers "has this machine taken a seat on this key" without holding any machine's id.
+-- A row written before that change still holds the bare id (`vc-` plus 32 hex); activate and the seat release
+-- accept both shapes, so a returning device keeps its seat.
 CREATE TABLE IF NOT EXISTS devices (
   key TEXT NOT NULL,
   hwid TEXT NOT NULL,

@@ -46,6 +46,7 @@ bunx wrangler secret put LICENSE_KID
 bunx wrangler secret put PUBLIC_BASE_URL             # this worker's host, no trailing slash — must resolve
 bunx wrangler secret put WORKINK_API_KEY             # Work.ink → For Developers → API Keys
 bunx wrangler secret put WORKINK_LINK_ID             # optional, from the Work.ink dashboard
+bunx wrangler secret put HWID_SALT                   # optional; salts the device hash (see below)
 bunx wrangler deploy
 ```
 
@@ -55,6 +56,13 @@ Schema changes are additive and use `IF NOT EXISTS`, so an existing database is 
 the same `d1 execute` line again. The `throttle` table came in with the activation limiter; a deploy
 that skips it still serves, because the limiter fails open, but the route stays unlimited until the
 statement runs.
+
+**Device ids in D1:** the `devices` table holds a keyed hash of the app's device id (`vh-` plus 32 hex), not
+the id. The hash answers the one question the server asks — has this machine taken a seat on this key — and
+a copy of the table says nothing about which machines use the app. Sixteen bytes is far past any collision
+for a shop this size, and HMAC with `HWID_SALT` means the id cannot be worked out from a row. The lease
+still carries the id itself: it is signed, and only the machine that sent it reads it. Rows written before
+this change hold the bare id; activate and the seat release accept both, so nobody loses a seat.
 
 **Regions:** Cloudflare runs the worker in every region by itself; there is no region to pick and no
 second deployment. D1 is one primary database with replicas that Cloudflare manages.

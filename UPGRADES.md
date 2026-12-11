@@ -2005,8 +2005,15 @@ Any payment test with real money belongs here too, when one exists.
     warning in the composer: `holdsSecret` takes device ids out first, so a person can still paste one to ask for
     support. `redact.test.ts` answers `9 pass, 0 fail`; desktop typecheck reports `No type errors in 3,456 files`.
     The first run caught the ordering: the long-hex rule was eating the id before the device rule saw it.
-571. [ ] Hash the device id in D1, keep the plain id only when needed.
-572. [ ] Add a test that the hash is stable.
+571. [x] Hash the device id in D1, keep the plain id only when needed.
+    Proof: new `keystore/src/device.ts` writes `vh-` plus 32 hex of HMAC-SHA256 over the id with `HWID_SALT`. `/v1/activate`
+    stores the hash, and both the seat check and the seat release look for the hash or the bare id — so a machine that
+    already holds a seat keeps it after the change instead of taking a second one. The signed lease still carries the id
+    itself, because only the machine that sent it reads the lease. Whole worker: `101 pass, 0 fail`.
+572. [x] Add a test that the hash is stable.
+    Proof: `keystore/test/device.test.ts`, 6 cases: the same id gives the same hash; two ids give two hashes; another salt
+    gives another hash; the shape is `vh-` plus 32 hex; neither half of the id appears in the hash; the hash is 35
+    characters, like the id, so the seat routes keep their shape check. All pass.
 573. [x] Add a note on what the device hash is for.
     Proof: `keystore/README.md` has a "Device ids in D1" note: what the hash answers, why 16 bytes is enough, why
     HMAC with `HWID_SALT` keeps the id unreadable in a copied table, that the signed lease still carries the id,

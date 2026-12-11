@@ -9,6 +9,7 @@
 // CORS headers; the gate pages are ordinary browser redirects.
 
 import { readJsonBody } from "./body"
+import { deviceHash } from "./device"
 import { ladder, nextStep, parseTiers, TIERS } from "./ladder"
 import { signLease } from "./lease"
 import { redactToken } from "./log"
@@ -39,6 +40,7 @@ type Env = {
   KEY_DAYS: string
   TIERS?: string
   DRY_TOKEN?: string
+  HWID_SALT?: string
 }
 
 type Gate = { uid: string; checkpoints: number; updated_at: number }
@@ -286,8 +288,16 @@ async function dropSeat(rawKey: string, rawDevice: string, request: Request, env
   // The app writes lower-case hex, but a person copying the id by hand may not.
   if (!deviceIDShape.test(hwid)) return json({ error: "device" }, 400)
 
-  const result = await env.DB.prepare("DELETE FROM devices WHERE key = ? AND hwid = ?").bind(key, hwid).run()
-  const removed = Number((result as { meta?: { changes?: number } }).meta?.changes ?? 0)
+  // Both shapes, one statement each: a row written before the hash change still holds the id itself, and that seat
+  // has to free too.
+  const shapes = [await deviceHash(hwid, env.HWID_SALT ?? ""), hwid]
+  let removed = 0
+
+  for (const shape of shapes) {
+    const result = await env.DB.prepare("DELETE FROM devices WHERE key = ? AND hwid = ?").bind(key, shape).run()
+
+    removed += Number((result as { meta?: { changes?: number } }).meta?.changes ?? 0)
+  }
 
   // Nothing removed means the id never held a seat on this key. Saying so is clearer than `removed: 0`.
   if (!removed) return json({ error: "no_seat" }, 404)
@@ -476,8 +486,12 @@ async function activate(request: Request, url: URL, env: Env) {
 
   if (row.expires_at <= now) return json({ error: "expired" }, 403)
 
+  // D1 holds the hash, never the id. A row written before this change still holds the id, so both shapes count as
+  // this machine: a returning device keeps its seat and does not spend a second one.
+  const stored = await deviceHash(hwid, env.HWID_SALT ?? "")
+  const seen = (value: string) => value === stored || value === hwid
   const devices = await env.DB.prepare("SELECT hwid FROM devices WHERE key = ?").bind(key).all<{ hwid: string }>()
-  const known = devices.results.some((device) => device.hwid === hwid)
+  const known = devices.results.some((device) => seen(device.hwid))
 
   if (!known) {
     // One statement decides the seat: the count and the insert cannot interleave with another
@@ -486,14 +500,14 @@ async function activate(request: Request, url: URL, env: Env) {
     const claimed = await env.DB.prepare(
       "INSERT OR IGNORE INTO devices (key, hwid, first_seen) SELECT ?, ?, ? WHERE (SELECT COUNT(*) FROM devices WHERE key = ?) < ?",
     )
-      .bind(key, hwid, now, key, limit)
+      .bind(key, stored, now, key, limit)
       .run()
     const inserted = Number((claimed as { meta?: { changes?: number } }).meta?.changes ?? 0)
 
     if (inserted === 0) {
       const after = await env.DB.prepare("SELECT hwid FROM devices WHERE key = ?").bind(key).all<{ hwid: string }>()
 
-      if (!after.results.some((device) => device.hwid === hwid)) return json({ error: "no_seats" }, 403)
+      if (!after.results.some((device) => seen(device.hwid))) return json({ error: "no_seats" }, 403)
     }
   }
 

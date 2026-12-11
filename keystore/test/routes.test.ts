@@ -537,7 +537,9 @@ describe("delete a seat", () => {
     const response = await post("/v1/activate", { key: key.key, hwid: incoming }, { keys: [key], devices })
 
     expect(response.status).toBe(200)
-    expect(devices.map((row) => row.hwid)).toContain(incoming)
+    // The table holds the keyed hash now, not the id: the seat is taken and the machine's name is not stored.
+    expect(devices).toHaveLength(3)
+    expect(devices.map((row) => row.hwid)).toContainEqual(expect.stringMatching(/^vh-[a-f0-9]{32}$/))
   })
 
   test("a seat that is not there is a named 404, not a silent success", async () => {
@@ -580,7 +582,9 @@ describe("delete a seat", () => {
     const response = await post("/v1/activate", { key: key.key, hwid: upper }, { keys: [key], devices })
 
     expect(response.status).toBe(200)
-    expect(devices.map((row) => row.hwid)).toEqual([upper.toLowerCase()])
+    // One row, and its id is already folded into a hash: a second activation from any case finds the same row.
+    expect(devices).toHaveLength(1)
+    expect(devices[0]!.hwid).toMatch(/^vh-[a-f0-9]{32}$/)
   })
 
   test("a read method is a 405 with delete named", async () => {
