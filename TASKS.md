@@ -78,15 +78,24 @@ item by starting a new one: mark it blocked and move on.
       `sed` fires because `ASSET_BASE=VintageCode-Setup` matches the filename already in
       `_redirects`. Proven: reading step 5 against the current `_redirects` (v2.2.8) —
       `releases/download/v2.2.8` and `VintageCode-Setup-2.2.8-win-x64` are the two patterns
-      replaced. Proven by the dry run Goal A asks for: `bash scripts/release/local-release.sh
-      2.3.0 --dry-run` exits 0 and prints the three uploads with their exact dist sizes
-      (264,891,203 / 278,427 / 359 bytes, the bytes `dist/latest.yml` says are 2.3.0), the
-      `v2.2.8` tag step 5 would rewrite, both deploy commands, and the three codes step 7
-      expects. Nothing was built, uploaded or deployed.
+      replaced. The dry run Goal A asks for ran as `bash scripts/release/local-release.sh
+      2.3.0 --dry-run` and exits 0: it prints the three uploads with their dist sizes (the
+      exe is 264,891,203 bytes, the size `dist/latest.yml` gives for 2.3.0; the blockmap is
+      278,427 and `latest.yml` 359, both measured by `stat`), the `v2.2.8` tag that step 5
+      would rewrite, both deploy commands and the three codes step 7 expects. It writes
+      nothing and runs no `sed`, so the bash rewrite still rests on that reading. The PS
+      mirror of the same seven steps has its own run: `local-release.test.ps1` executes the
+      2.2.8 -> 2.2.9 bump on fixture repos and checks both rewritten lines. Proof: `21
+      passed, 0 failed`, exit 0. That test was red before this: it searched the whole output
+      for the old asset name, and step 5 prints every changed line on purpose, so the
+      `before:` line matched it. It now reads the two `after :` lines and fails when fewer
+      than two are printed.
 - [ ] **Publish 2.3.0, or drop it.** `dist/` holds a finished 2.3.0 installer and its
       `latest.yml`, but the live feed still serves 2.2.8. Blocked: a release is a deploy,
-      so it waits for a yes. One command does it: `bash scripts/release/local-release.sh
-      2.3.0 --skip-build`. Until then the dry run above is the only proof of the path.
+      so it waits for a yes. One command does it, and `--skip-build` is correct because
+      `dist/latest.yml` already says 2.3.0: `bash scripts/release/local-release.sh 2.3.0
+      --skip-build`. Until then the dry run above and `local-release.test.ps1` are the only
+      proof of the path.
 - [ ] Set `WORKINK_LINK_ID` from the Work.ink dashboard (Key System → link). Optional.
       It stops a token from a different link from minting a key.
 - [ ] Gate inside the real app: install `VintageCode-Setup.exe`, finish one gate, and

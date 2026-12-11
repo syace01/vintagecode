@@ -129,8 +129,14 @@ try {
     }
     Test-Contains 'bump: latest.yml version noted' $r.Text 'latest.yml says 2.2.8'
 
-    # The old tag must not survive anywhere in the predicted output.
-    if ($r.Text -match 'VintageCode-Setup-2\.2\.8-win-x64') {
+    # The old tag must not survive in the predicted lines. Only the 'after :' lines are the
+    # prediction; the 'before:' lines print the old tag on purpose, so scanning the whole
+    # output would fail on a correct rewrite.
+    $afterLines = @($r.Text -split "`n" | Where-Object { $_ -match 'after :' })
+    $staleLines = @($afterLines | Where-Object { $_ -match 'VintageCode-Setup-2\.2\.8-win-x64' })
+    if ($afterLines.Count -ne 2) {
+        No 'bump: no stale 2.2.8 asset name' "$($afterLines.Count) predicted line(s) printed, want 2"
+    } elseif ($staleLines.Count -gt 0) {
         No 'bump: no stale 2.2.8 asset name' 'the predicted _redirects still contains a 2.2.8 asset'
     } else {
         Ok 'bump: no stale 2.2.8 asset name'
