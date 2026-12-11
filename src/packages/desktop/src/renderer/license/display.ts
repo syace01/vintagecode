@@ -23,6 +23,18 @@ export function remaining(exp: number, now = Date.now()): Remaining {
   }
 }
 
+// Support asks for a short code, not the whole sentence. The server's own error word becomes the
+// code when it gave one (`no_seats` -> `E-NO_SEATS`), and a local step names its own when it did not.
+export function errorCode(word: string): string {
+  const flat = word
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "")
+
+  return `E-${flat || "GATE"}`
+}
+
 // A key is read off a screen and typed by hand. Accept lower case, spaces and
 // the dash shapes that a phone or a PDF can produce, and give back the form the
 // key server stores: upper case, single dashes.

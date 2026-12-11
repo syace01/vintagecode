@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { LOW_MS, normalizeKey, remaining } from "./display"
+import { errorCode, LOW_MS, normalizeKey, remaining } from "./display"
 
 const NOW = 1_700_000_000_000
 
@@ -44,6 +44,22 @@ describe("remaining", () => {
     const exp = Math.floor(NOW / 1000) + 3600 + 59 * 60 + 59
 
     expect(remaining(exp, NOW)).toMatchObject({ hours: 1, minutes: 59 })
+  })
+})
+
+describe("errorCode", () => {
+  test("keeps the server's word and adds the prefix", () => {
+    expect(errorCode("no_seats")).toBe("E-NO_SEATS")
+    expect(errorCode("invalid_key")).toBe("E-INVALID_KEY")
+  })
+
+  test("turns a phrase into one code", () => {
+    expect(errorCode(" Bad Request ")).toBe("E-BAD_REQUEST")
+  })
+
+  test("never answers a bare prefix", () => {
+    expect(errorCode("")).toBe("E-GATE")
+    expect(errorCode("  ")).toBe("E-GATE")
   })
 })
 

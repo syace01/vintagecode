@@ -26,7 +26,7 @@ import {
   STATUS_URL,
   STORAGE,
 } from "./config"
-import { normalizeKey, remaining } from "./display"
+import { errorCode, normalizeKey, remaining } from "./display"
 import { verifyLease, type Claims } from "./verify"
 
 type Phase = "checking" | "locked" | "waiting" | "activating" | "ready"
@@ -62,6 +62,7 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
   const [claims, setClaims] = createSignal<Claims>()
   const [input, setInput] = createSignal("")
   const [error, setError] = createSignal<string | undefined>("")
+  const [code, setCode] = createSignal("")
   const [notice, setNotice] = createSignal<string | undefined>("")
   const [showKey, setShowKey] = createSignal(false)
   const [elapsed, setElapsed] = createSignal(0)
@@ -170,6 +171,7 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
     const value = normalizeKey(raw)
 
     if (!value) {
+      setCode(errorCode("empty_key"))
       setError(language.t("license.error.empty"))
       return
     }
@@ -195,6 +197,7 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
         const key = ERRORS[data.error ?? ""]
         setPhase("locked")
         setNotice("")
+        setCode(errorCode(data.error ?? `http_${response.status}`))
         setError(key ? language.t(key) : language.t("license.error.generic", { status: response.status }))
         return
       }
@@ -202,6 +205,7 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
       if (!data.lease) {
         setPhase("locked")
         setNotice("")
+        setCode(errorCode("no_lease"))
         setError(language.t("license.error.noLease"))
         return
       }
@@ -211,6 +215,7 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
       if (!verified.ok) {
         setPhase("locked")
         setNotice("")
+        setCode(errorCode("verify"))
         setError(`${language.t("license.error.verify")} (${verified.reason})`)
         return
       }
@@ -224,6 +229,7 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
       setNotice("")
       // The key is still in the input, so the same call can be made again without a paste.
       setCanRetry(true)
+      setCode(errorCode("network"))
       setError(language.t("license.error.unreachable"))
     }
   }
@@ -238,6 +244,7 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
 
     if (!opened) {
       setPhase("locked")
+      setCode(errorCode("browser"))
       setError(language.t("license.error.browser"))
       return
     }
@@ -249,6 +256,7 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
       if (Date.now() > deadline) {
         stopPoll()
         setPhase("locked")
+        setCode(errorCode("timeout"))
         setError(language.t("license.error.timeout") ?? "")
         return
       }
@@ -275,6 +283,7 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
 
           stopPoll()
           setPhase("locked")
+          setCode(errorCode(`claim_${response.status}`))
           setError(language.t("license.error.claimStatus", { status: response.status }) ?? "")
           return
         }
@@ -417,7 +426,9 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
                 </Show>
 
                 <Show when={error()}>
-                  <p class="fc-gate-error">{error()}</p>
+                  <p class="fc-gate-error">
+                    {error()} <span class="fc-gate-code">{code()}</span>
+                  </p>
                 </Show>
 
                 <Show when={canRetry()}>
@@ -629,6 +640,12 @@ const CSS = `
 }
 
 .fc-gate-retry { margin-top: 10px; }
+
+.fc-gate-code {
+  font-family: var(--font-family-mono, ui-monospace, monospace);
+  color: #f2a5ac;
+  white-space: nowrap;
+}
 
 .fc-gate-error {
   margin: 16px 0 0;

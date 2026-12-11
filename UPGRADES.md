@@ -85,7 +85,12 @@ Any payment test with real money belongs here too, when one exists.
    calls `activate(input())` with the key still in the field. A refusal from the server does not show
    it, because a repeat would fail the same way. Desktop typecheck: `No type errors in 3,399 files`.
    Not viewed in the running app, and no network failure was forced.
-9. [ ] Give each gate error a short code, such as `E-DEVICE`, that support can ask for.
+9. [x] Give each gate error a short code, such as `E-DEVICE`, that support can ask for.
+   Proof: `display.ts` `errorCode()` turns the server's word into `E-` plus the word written with
+   `_` (`no_seats` -> `E-NO_SEATS`); every error path in `gate.tsx` sets one (server code, `http_<n>`,
+   `claim_<n>`, `empty_key`, `no_lease`, `verify`, `network`, `timeout`, `browser`), and the card
+   prints it after the sentence. 18 tests pass in `display.test.ts`, including 3 new `errorCode`
+   cases; desktop typecheck: `No type errors in 3,399 files`. Not viewed in the running app.
 10. [ ] Write each gate error to a local log file with time and code.
 11. [ ] Add a "Why do I need this?" link that opens the key section of the site.
 12. [ ] Remember the last gate token for one attempt, so a crash does not waste it.
