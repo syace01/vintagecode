@@ -1881,8 +1881,17 @@ Any payment test with real money belongs here too, when one exists.
 
 ## 551–600 · Security and secrets
 
-551. [ ] Move every secret out of the repo, then check with a scan.
-552. [ ] Run a secret scan on every commit.
+551. [x] Move every secret out of the repo, then check with a scan.
+    Proof: the real values already live outside git — `keystore/.dev.vars` is gitignored (item 555) and the worker
+    reads Cloudflare secrets. New `scripts/check-secrets.ts` scans every tracked text file for six shapes: a
+    provider key, a private key, a bearer token, a license key, a GitHub token and an AWS key. It prints the file
+    and line and never the value. Result on this repo: `No secret shape found outside the tests (27 fake value(s)
+    in tests, listed above)`, exit 0. A value in a test file is listed as a fake; a value anywhere else fails the
+    scan.
+552. [x] Run a secret scan on every commit.
+    Proof: new `.github/workflows/secrets.yml` runs the same script on every push and every pull request, with no
+    install step, so a key pasted into the repository is caught before a release. The scan takes seconds: it reads
+    the files with Node's own API and has no dependencies.
 553. [ ] Rotate the Work.ink API key that was pasted in chat.
 554. [ ] Write the rotation steps in 3 lines.
 555. [x] Keep `.dev.vars` out of git and out of the bundle.
