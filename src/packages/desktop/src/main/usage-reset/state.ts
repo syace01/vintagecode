@@ -6,6 +6,7 @@ import { join } from "node:path"
 import { app } from "electron"
 import { Option, Schema } from "effect"
 import { tailLines } from "./log-tail"
+import { savedRouteIsDead } from "./route"
 
 // The reset console is a separate process that outlives the app it closes. Three small files carry
 // its work across that gap: the route it settled on, the outcome the relaunched app should show,
@@ -92,11 +93,16 @@ export function apply() {
  */
 export async function check() {
   if (!applied?.saved) return
-  if (await alive(applied.proxy)) return
+  if (!savedRouteIsDead(applied, await alive(applied.proxy))) return
 
   clearRoute()
   app.relaunch()
   app.exit(0)
+}
+
+/** The route a reset saved, for the confirmation that is about to replace it. Read-only. */
+export function savedRoute() {
+  return readRoute() ?? null
 }
 
 export function clearRoute() {

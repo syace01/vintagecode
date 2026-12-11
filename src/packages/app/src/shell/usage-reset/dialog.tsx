@@ -16,6 +16,20 @@ type OpenState = Extract<UsageResetState, { status: "missing" | "failed" | "repo
 export function UsageResetConfirmDialog(props: { last?: number; onConfirm: () => void }) {
   const dialog = useDialog()
   const language = useLanguage()
+  const platform = usePlatform()
+  const [route, setRoute] = createSignal<string | undefined>()
+
+  // The saved route is what this reset replaces, so it is named before the press, not after.
+  onMount(async () => {
+    const saved = await platform.getUsageResetRoute?.().catch(() => undefined)
+
+    setRoute(saved?.proxy)
+  })
+
+  const routeText = () =>
+    route()
+      ? language.t("usageReset.confirm.route", { route: route() ?? "" })
+      : language.t("usageReset.confirm.noRoute")
 
   // The person decides here, so the last reset is named here too, not only in the button tooltip.
   const lastText = () => {
@@ -39,6 +53,7 @@ export function UsageResetConfirmDialog(props: { last?: number; onConfirm: () =>
       <DialogBody>
         <div class="flex flex-col gap-1 px-4 text-[12px] leading-4 text-v2-text-text-faint">
           <p class="m-0">{lastText()}</p>
+          <p class="m-0 break-all">{routeText()}</p>
           <p class="m-0">{language.t("usageReset.confirm.safe")}</p>
         </div>
       </DialogBody>

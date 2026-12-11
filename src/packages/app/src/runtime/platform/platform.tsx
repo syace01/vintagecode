@@ -44,6 +44,13 @@ export type UsageResetResult =
   | { status: "done"; ip: string; previous?: string; durationMs?: number }
   | { status: "failed"; reason: "managed" | "command" | "verify" | "busy"; detail?: string }
 
+/** The route a reset saved. The confirmation names it, so the person knows what a reset replaces. */
+export type UsageResetRoute = {
+  proxy: string
+  via?: string
+  at?: number
+}
+
 /** What the reset console left on disk for the relaunched app to show once. */
 export type UsageResetReport = {
   ok: boolean
@@ -183,6 +190,7 @@ type PlatformBase = {
   getUsageResetReport?(): Promise<UsageResetReport | null>
 
   /** Where the reset console is right now, while it works (desktop only) */
+  getUsageResetRoute?(): Promise<UsageResetRoute | null>
   getUsageResetProgress?(): Promise<UsageResetProgress | null>
 
   /** The tail of the reset console's log, for one-click reporting (desktop only) */

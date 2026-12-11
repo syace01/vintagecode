@@ -13,6 +13,7 @@ export {
   type UsageResetProgress,
   type UsageResetReport,
   type UsageResetResult,
+  type UsageResetRoute,
 } from "./runtime/platform/platform"
 
 export { ServerConnection, useServers } from "./runtime/server/registry"

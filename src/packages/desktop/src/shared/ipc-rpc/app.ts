@@ -107,6 +107,18 @@ export const AppGetUsageResetReport = Rpc.make("AppGetUsageResetReport", {
   ),
 })
 
+// The route a reset saved, if any. The confirmation names it before the press, so the person knows
+// which route the reset is about to replace.
+export const AppGetUsageResetRoute = Rpc.make("AppGetUsageResetRoute", {
+  success: Schema.NullOr(
+    Schema.Struct({
+      proxy: Schema.String,
+      via: Schema.optionalKey(Schema.String),
+      at: Schema.optionalKey(Schema.Number),
+    }),
+  ),
+})
+
 // While the console holds the app closed it writes its stage to disk. The renderer polls this and
 // the last boot reads it to say where the run went, instead of only whether it worked.
 export const AppGetUsageResetProgress = Rpc.make("AppGetUsageResetProgress", {
@@ -164,6 +176,7 @@ export const AppRpcs = RpcGroup.make(
   AppRelaunch,
   AppResetUsage,
   AppGetUsageResetReport,
+  AppGetUsageResetRoute,
   AppGetUsageResetProgress,
   AppGetUsageResetLog,
   AppClearUsageResetLog,

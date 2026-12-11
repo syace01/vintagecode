@@ -196,6 +196,20 @@ const checks: Array<[string, () => boolean]> = [
       !removals.some((line) => /LiteralPath\s+\$stateDirectory\s*\)?\s*$/.test(line))
     )
   }],
+  ["321 the three routes are tried in order", () => {
+    // WARP first, tor when WARP refuses, then a direct connection: three named routes, and the
+    // relaunch comes after all of them.
+    const warp = script.indexOf("Phase 'rotating the tunnel'")
+    const tor = script.indexOf("Phase 'warp is stuck - trying tor instead'")
+    const relaunch = script.indexOf("Phase 'relaunching VintageCode'")
+
+    return (
+      warp > 0 &&
+      tor > warp &&
+      relaunch > tor &&
+      script.includes("if ($viaTor) { 'tor' } elseif ($proxy) { 'warp' } else { '' }")
+    )
+  }],
   ["307 a dead saved route still relaunches once", () => {
     // One relaunch command in the whole script, so a dead route cannot start the app twice.
     return (

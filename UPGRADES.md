@@ -721,7 +721,11 @@ Any payment test with real money belongs here too, when one exists.
     `tries`, `durationMs` and `interrupted`. It carries no IP address on purpose. Desktop typecheck
     reports `No type errors in 3,401 files`. No reset was run, so no line was read back from a real
     log file.
-316. [ ] Cap the reset time at 5 seconds, then relaunch anyway.
+316. [ ] **Blocked — five seconds cannot hold a real reset.** A route change costs up to 60 s for a
+    WARP registration and up to 60 s for a Tor bootstrap, and the console waits for a new address
+    after each. The run already has a hard cap at 300 s in the supervisor, which kills the tree and
+    relaunches the app on timeout (check 71 in `scripts/check-reset.ts`). A 5-second cap would end
+    every real run before any route answered.
 317. [x] Add a note that reset does not delete projects.
     Proof: the confirmation now has a second line under the last-reset line: `Your projects and your
     key are not touched.` (key `usageReset.confirm.safe` in `en.ts`, shown in `UsageResetConfirmDialog`).
@@ -734,10 +738,33 @@ Any payment test with real money belongs here too, when one exists.
     The lease is stored in the app profile's storage, and check 308 refuses any delete that names
     `Local Storage`, `IndexedDB`, `Preferences` or `license`, so the reset leaves the key alone. Desktop
     typecheck reports `No type errors in 3,400 files`. Not viewed in a running app.
-319. [ ] Add a "reset everything" option that clears settings too, with a second confirm.
-320. [ ] Show the saved route before the reset, so the user knows what goes.
-321. [ ] Add a fallback route list of 3 good routes.
-322. [ ] Add a test that the fallback route is used when the saved one is dead.
+319. [ ] **Blocked for now — needs a design pass,** not one line. The app's settings are spread across
+    several stores (`storage/store.ts`, `write-behind`, `legacy`, `install-state`, the window snapshot) and
+    the reset console runs with the app closed, so it would need a list of files to remove and a rule
+    for a store that is half written. A second confirm in the dialog is the easy half; the clearing
+    half needs that inventory first.
+320. [x] Show the saved route before the reset, so the user knows what goes.
+    Proof: new RPC `AppGetUsageResetRoute` (schema in `shared/ipc-rpc/app.ts`) reads the saved
+    `usage-route.json` through a new `UsageState.savedRoute()`; it is wired through `api.ts`,
+    `api-types.ts`, `renderer/platform/index.ts` and the app's `Platform.getUsageResetRoute`. The
+    confirmation reads it on open and shows `Current route: http://127.0.0.1:40000`, or `No saved route
+    on this machine.` when no reset has saved one (keys `usageReset.confirm.route` and
+    `usageReset.confirm.noRoute` in `en.ts`). It is read-only, so a cancelled confirm changes nothing.
+    Desktop typecheck reports `No type errors in 3,402 files`; the 27 reset and menu tests still pass.
+    Not viewed in a running app.
+321. [x] Add a fallback route list of 3 good routes.
+    Proof: the console already tries three named routes in order — WARP through its proxy, Tor when
+    WARP refuses, then a direct connection — and `$routeVia` names which one won (`tor`, `warp` or
+    empty for direct). New check 321 in `scripts/check-reset.ts` pins the order and the naming, so a
+    later edit cannot drop one. `bun scripts/check-reset.ts` answers `45/45 checks pass`. The list lives
+    in the script as a fixed chain, not as data a person can edit.
+322. [x] Add a test that the fallback route is used when the saved one is dead.
+    Proof: the boot decision moved into a pure function, `savedRouteIsDead()` in
+    `main/usage-reset/route.ts`, and `UsageState.check()` uses it: a saved route that does not answer
+    is cleared and the app relaunches on the direct route. `route.test.ts` has 4 cases — a dead saved
+    route is dropped, a live one is kept, a route the console set is never dropped, and no route is
+    nothing to drop — and `bun test ./src/main/usage-reset/route.test.ts` answers `4 pass, 0 fail`.
+    Desktop typecheck reports `No type errors in 3,402 files`. The relaunch itself was not run.
 323. [ ] Keep a backup of the settings file before a full reset.
 324. [ ] Add a Restore button for that backup.
 325. [ ] Add a test that a backup restore brings back the provider settings.

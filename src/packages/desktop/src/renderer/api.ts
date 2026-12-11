@@ -84,6 +84,7 @@ export const api: ElectronAPI = {
   relaunch: () => send("AppRelaunch"),
   resetUsage: () => invoke("AppResetUsage"),
   getUsageResetReport: () => invoke("AppGetUsageResetReport"),
+  getUsageResetRoute: () => invoke("AppGetUsageResetRoute"),
   getUsageResetProgress: () => invoke("AppGetUsageResetProgress"),
   getUsageResetLog: () => invoke("AppGetUsageResetLog"),
   clearUsageResetLog: () => invoke("AppClearUsageResetLog"),

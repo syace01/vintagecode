@@ -34,6 +34,7 @@ export function createDesktopPlatform(api: ElectronAPI, windowState: DesktopWind
     restart: async () => api.relaunch(),
     resetUsage: () => api.resetUsage(),
     getUsageResetReport: () => api.getUsageResetReport(),
+    getUsageResetRoute: () => api.getUsageResetRoute(),
     getUsageResetProgress: () => api.getUsageResetProgress(),
     getUsageResetLog: () => api.getUsageResetLog(),
     clearUsageResetLog: () => api.clearUsageResetLog(),

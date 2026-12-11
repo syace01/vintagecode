@@ -157,6 +157,8 @@ export const dict = {
   "usageReset.confirm.title": "Reset usage now?",
   "usageReset.confirm.description":
     "VintageCode closes, changes your IP with Cloudflare WARP or Tor, checks that free usage works and reopens, and saved drafts stay.",
+  "usageReset.confirm.route": "Current route: {{route}}",
+  "usageReset.confirm.noRoute": "No saved route on this machine.",
   "usageReset.confirm.safe": "Your projects and your key are not touched.",
   "usageReset.confirm.action": "Reset now",
   "usageReset.report.ok.title": "Usage reset complete",

@@ -113,6 +113,7 @@ export const appHandlers = AppRpcs.toLayer(
               : Effect.void,
           ),
         ),
+      AppGetUsageResetRoute: () => Effect.sync(() => UsageState.savedRoute()),
       AppGetUsageResetProgress: () => Effect.sync(() => UsageState.readProgress()),
       AppGetUsageResetLog: () => Effect.sync(() => UsageState.readLog()),
       AppClearUsageResetLog: () => Effect.sync(() => UsageState.clearLog()),
