@@ -1875,8 +1875,19 @@ Any payment test with real money belongs here too, when one exists.
 552. [ ] Run a secret scan on every commit.
 553. [ ] Rotate the Work.ink API key that was pasted in chat.
 554. [ ] Write the rotation steps in 3 lines.
-555. [ ] Keep `.dev.vars` out of git and out of the bundle.
-556. [ ] Add a test that the bundle has no `dev.vars` content.
+555. [x] Keep `.dev.vars` out of git and out of the bundle.
+    Proof: `git check-ignore -v keystore/.dev.vars` answers `keystore/.gitignore:3:.dev.vars`, and
+    `git ls-files | grep -c dev.vars` answers 0 — the file exists on this machine (for local runs) and git does
+    not track it. The app bundle cannot reach it either: the build packs `out/**/*` and `resources/**/*` from
+    `src/packages/desktop`, and the keystore is a separate worker outside that folder.
+556. [x] Add a test that the bundle has no `dev.vars` content.
+    Proof: new case in `electron-builder.config.test.ts`, "the app bundle cannot hold a .dev.vars file": for
+    dev, beta and prod it reads the real packaging config and fails if any file pattern names `dev.vars` or
+    `keystore`, and it asserts the two folders the bundle really packs. It also checks that no `.dev.vars` exists
+    in the desktop package itself. That case passes. Note found while writing it: four older cases in the same
+    file fail now, because they still expect the old `ai.opencode.desktop` brand (channel identity for dev,
+    beta and prod, and the prod macOS icon) — a stale test from the rename to VintageCode, not a change from
+    here. It needs its own fix, with the real config values.
 557. [ ] Pin the public key and the kid in one file with a comment.
 558. [ ] Add a test that the pinned key matches the worker's answer.
 559. [ ] Sign the lease payload with a key id, so rotation is safe.

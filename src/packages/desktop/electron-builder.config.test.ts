@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test"
-import { statSync } from "node:fs"
+import { existsSync, statSync } from "node:fs"
 import { cp, mkdtemp, rm } from "node:fs/promises"
 import { createRequire } from "node:module"
 import os from "node:os"
@@ -222,4 +222,21 @@ test("the trimmed Zip.js package can still export compressed logs", async () => 
   } finally {
     await rm(dir, { recursive: true, force: true })
   }
+})
+
+// The keystore's local development file holds the signing key and the Work.ink API key. It is gitignored and it
+// lives outside this package, so the bundler cannot reach it: the packaged files start at `out/` and `resources/`,
+// and no `.dev.vars` exists in this package at all. Both halves are checked, because either one alone could drift.
+test("the app bundle cannot hold a .dev.vars file", () => {
+  const app = fileURLToPath(new URL(".", import.meta.url))
+
+  for (const channel of ["dev", "beta", "prod"]) {
+    const files = (load(channel).files ?? []) as string[]
+
+    expect(files.some((pattern) => pattern.includes("dev.vars") || pattern.includes("keystore"))).toBe(false)
+    expect(files).toContain("out/**/*")
+    expect(files).toContain("resources/**/*")
+  }
+
+  expect(existsSync(path.join(app, ".dev.vars"))).toBe(false)
 })
