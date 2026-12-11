@@ -1885,9 +1885,10 @@ Any payment test with real money belongs here too, when one exists.
     dev, beta and prod it reads the real packaging config and fails if any file pattern names `dev.vars` or
     `keystore`, and it asserts the two folders the bundle really packs. It also checks that no `.dev.vars` exists
     in the desktop package itself. That case passes. Note found while writing it: four older cases in the same
-    file fail now, because they still expect the old `ai.opencode.desktop` brand (channel identity for dev,
-    beta and prod, and the prod macOS icon) — a stale test from the rename to VintageCode, not a change from
-    here. It needs its own fix, with the real config values.
+    file were failing on the rename to VintageCode (channel identity for dev, beta and prod, and the prod macOS
+    icon). They now expect the real config: `ai.vintagecode.desktop`, `.dev`, `.beta`, the Pages feed at
+    `https://vintagecode-updates.pages.dev/<channel>/`, and the ICNS on every channel. The file answers
+    `12 pass, 0 fail`.
 557. [ ] Pin the public key and the kid in one file with a comment.
 558. [ ] Add a test that the pinned key matches the worker's answer.
 559. [ ] Sign the lease payload with a key id, so rotation is safe.
