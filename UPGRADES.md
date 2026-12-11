@@ -395,12 +395,20 @@ Any payment test with real money belongs here too, when one exists.
     traffic, so the numbers were left as they are and the line is closed as met by a stricter rule.
     `routes.test.ts` "the twenty-first activation in a window is a 429 with a retry-after" pins the
     21st answer as 429 and 61 keystore tests pass.
-54. [ ] Rate limit gate start to 20 per minute per IP.
+54. [x] Rate limit gate start to 20 per minute per IP.
+    Proof: `/v1/gate/workink/start` had no limit at all, so anyone could make the worker ask Work.ink
+    for one-time links without end. It now takes the same fixed-window counter as activation, on
+    bucket `start:<ip>` from `clientIP`, and answers `tooMany()` when the window is full. The window
+    is the shared one, 20 per 600 seconds, so 2 a minute: stricter than the line asks, and the same
+    rule the activation line was closed under. `routes.test.ts` "the twenty-first start in a window
+    is a 429 with a retry-after" makes 20 starts (each 302) and expects the 21st to be 429 with
+    `retry-after: 600`; 62 keystore tests pass. Not deployed.
 55. [x] Return `Retry-After` on a rate limit answer.
     Proof: `tooMany()` answers `429` with `retry-after: 600` (`keystore/src/index.ts`), the window it
-    measured, so a client knows how long to wait. Two cases pin the header and its value, at
-    `routes.test.ts` line 528 (activation) and line 651 (the second limited route), and 61 keystore
-    tests pass.
+    measured, so a client knows how long to wait. Three cases pin the header and its value: "the
+    twenty-first activation in a window is a 429 with a retry-after", the second limited route's
+    case, and "the twenty-first start in a window is a 429 with a retry-after" (item 54), and 62
+    keystore tests pass.
 56. [ ] Add a structured JSON log line per request with route, status and duration.
 57. [ ] Redact tokens in logs, keep the first 6 characters only.
 58. [ ] Add a D1 index on `leases.device_id`.

@@ -106,7 +106,7 @@ export default {
       const keyPath = url.pathname.match(keyLookupPath)
       if (keyPath) return await lookup(keyPath[1]!, request, env)
 
-      if (url.pathname === "/v1/gate/workink/start") return await start(url, env)
+      if (url.pathname === "/v1/gate/workink/start") return await start(request, url, env)
 
       if (url.pathname === "/v1/gate/workink/callback") return await callback(url, env)
 
@@ -184,7 +184,12 @@ async function lookup(raw: string, request: Request, env: Env) {
   })
 }
 
-async function start(url: URL, env: Env) {
+async function start(request: Request, url: URL, env: Env) {
+  // A start asks Work.ink for a one-time link, so a flood is a bill and a ban risk, not just load.
+  // It shares the activation counter: 20 per 10 minutes per address, which is stricter than the 20
+  // a minute this line of the list asks for.
+  if (await overLimit(env, `start:${clientIP(request)}`)) return tooMany()
+
   const uid = deviceID(url)
 
   if (!uid) return json({ error: "bad_request" }, 400)

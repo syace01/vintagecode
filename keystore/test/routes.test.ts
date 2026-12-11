@@ -724,6 +724,36 @@ describe("gate start", () => {
   })
 })
 
+describe("gate start throttle", () => {
+  test("the twenty-first start in a window is a 429 with a retry-after", async () => {
+    // The one outbound hop is stubbed with a constant answer, so the twenty allowed starts stay
+    // offline; this test is about the counter, not the destination.
+    globalThis.fetch = (async () =>
+      new Response(JSON.stringify({ sr: "stub-sr" }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      })) as typeof fetch
+
+    const tables = { throttle: [] }
+    const settings = {
+      WORKINK_LINK: "https://work.ink/33YT/vintagecode",
+      WORKINK_API_BASE: "https://work.ink",
+      PUBLIC_BASE_URL: "https://license.test",
+    }
+
+    for (let attempt = 1; attempt <= 20; attempt += 1) {
+      const response = await call("/v1/gate/workink/start?uid=vc-device-1", tables, settings)
+      expect({ attempt, status: response.status }).toEqual({ attempt, status: 302 })
+    }
+
+    const blocked = await call("/v1/gate/workink/start?uid=vc-device-1", tables, settings)
+
+    expect(blocked.status).toBe(429)
+    expect(await blocked.json()).toMatchObject({ error: "too_many" })
+    expect(blocked.headers.get("retry-after")).toBe("600")
+  })
+})
+
 describe("throttle sweep", () => {
   test("a dead window is swept on the first hit of a live one", async () => {
     const current = Math.floor(Date.now() / (600 * 1000))
