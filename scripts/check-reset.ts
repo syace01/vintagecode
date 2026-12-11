@@ -61,6 +61,45 @@ writeFileSync(
   ].join("\n"),
 )
 
+// Builds the console script for another restart target, so a path with spaces, an accent or a long user
+// name can be tried without touching the fixture above.
+function consoleFor(restart: { executable: string; args: string[]; directory: string }) {
+  return consoleScript({
+    cli: "C:\\warp-cli.exe",
+    probe: "C:\\probe.exe",
+    restart,
+    port: 40000,
+    automatic: false,
+    needsInstall: true,
+    pid: 4242,
+    stateDirectory: "C:\\Users\\sample\\AppData\\Roaming\\VintageCode",
+  })
+}
+
+// Writes a script and asks PowerShell to parse it. A quoting fault shows up here, not at reset time.
+function parses(source: string, name: string) {
+  const file = join(work, `${name}.ps1`)
+  const runner = join(work, `${name}-parse.ps1`)
+
+  writeFileSync(file, source)
+  writeFileSync(
+    runner,
+    [
+      "$errors = $null",
+      `$null = [System.Management.Automation.Language.Parser]::ParseFile(${JSON.stringify(file)}, [ref]$null, [ref]$errors)`,
+      "if ($errors.Count -gt 0) { exit 1 }",
+      "exit 0",
+    ].join("\n"),
+  )
+
+  try {
+    execFileSync("powershell.exe", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", runner], { stdio: "ignore" })
+    return true
+  } catch {
+    return false
+  }
+}
+
 const checks: Array<[string, () => boolean]> = [
   ["41 parses without a syntax error", () => {
     try {
@@ -195,6 +234,57 @@ const checks: Array<[string, () => boolean]> = [
       recursive.every((line) => line.includes("-ErrorAction SilentlyContinue")) &&
       !removals.some((line) => /LiteralPath\s+\$stateDirectory\s*\)?\s*$/.test(line))
     )
+  }],
+  ["342 a portable build relaunches too", () => {
+    // A portable build has no install folder: the app relaunches the executable it is running from, and
+    // the console keeps that folder as the working directory.
+    const portable = consoleFor({
+      executable: "C:\\Users\\sample\\AppData\\Local\\Temp\\VintageCode\\VintageCode.exe",
+      args: [],
+      directory: "C:\\Users\\sample\\AppData\\Local\\Temp\\VintageCode",
+    })
+
+    return (
+      resetSource.includes("app.isPackaged") &&
+      resetSource.includes("process.execPath") &&
+      resetSource.includes("dirname(process.execPath)") &&
+      portable.includes("'C:\\Users\\sample\\AppData\\Local\\Temp\\VintageCode\\VintageCode.exe'") &&
+      portable.includes("$restartCwd = 'C:\\Users\\sample\\AppData\\Local\\Temp\\VintageCode'") &&
+      parses(portable, "portable")
+    )
+  }],
+  ["345 dates and numbers do not depend on the system locale", () => {
+    // Every stamp uses an explicit sortable format or epoch milliseconds, and no parse is left culture
+    // sensitive, so a German or Turkish Windows reads the same values.
+    const stamps = [...script.matchAll(/Get-Date\)\.ToString\(([^)]*)\)/g)].map((match) => match[1])
+
+    return (
+      script.includes("[int64]((Get-Date).ToUniversalTime() - [datetime]'1970-01-01T00:00:00Z').TotalMilliseconds") &&
+      script.includes("Get-Date -Format 'yyyyMMdd-HHmmss'") &&
+      stamps.every((format) => format.includes("'s'") || format.includes("'yyyy"))
+    )
+  }],
+  ["346 a path with spaces and an accent still parses", () => {
+    const accented = consoleFor({
+      executable: "C:\\Users\\J\u00f6rg M\u00fcller\\AppData\\Local\\Programs\\VintageCode\\VintageCode.exe",
+      args: ["--reset"],
+      directory: "C:\\Users\\J\u00f6rg M\u00fcller\\AppData\\Local\\Programs\\VintageCode",
+    })
+
+    return (
+      accented.includes("'C:\\Users\\J\u00f6rg M\u00fcller\\AppData\\Local\\Programs\\VintageCode\\VintageCode.exe'") &&
+      parses(accented, "accented")
+    )
+  }],
+  ["347 a very long user name still parses", () => {
+    const user = "a".repeat(60)
+    const long = consoleFor({
+      executable: `C:\\Users\\${user}\\AppData\\Local\\Programs\\VintageCode\\VintageCode.exe`,
+      args: [],
+      directory: `C:\\Users\\${user}\\AppData\\Local\\Programs\\VintageCode`,
+    })
+
+    return long.includes(`C:\\Users\\${user}\\AppData`) && parses(long, "long-name")
   }],
   ["341 the relaunch uses the same install path", () => {
     // The same executable and working folder reach both the console's launch and the supervisor's own

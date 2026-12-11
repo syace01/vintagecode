@@ -856,12 +856,40 @@ Any payment test with real money belongs here too, when one exists.
     name the same executable (`C:\app.exe`) and folder (`C:\dir`) from the one `restart` option. The
     first run failed at `45/46` because the variable is `$restartExe`, not `$restartExecutable`; the
     check was fixed, not the script. `bun scripts/check-reset.ts` now answers `46/46 checks pass`, exit 0.
-342. [ ] Add a test that a portable build relaunches too.
-343. [ ] Add a silent mode that skips the toast when the app restarts.
-344. [ ] Make the reset toast readable at 150 percent zoom.
-345. [ ] Make the reset work with a non-English system locale.
-346. [ ] Add a test with a path that has spaces and an accent.
-347. [ ] Add a test with a very long user name.
+342. [x] Add a test that a portable build relaunches too.
+    Proof: new check 342 in `scripts/check-reset.ts`. A portable build has no install folder, so the app
+    relaunches the executable it runs from (`restartCommand()` uses `process.execPath` and
+    `dirname(process.execPath)` when packaged). The check builds a console script for a folder under
+    `%TEMP%`, requires that exact executable and `$restartCwd` to appear, and runs PowerShell's parser
+    on the result. `bun scripts/check-reset.ts` answers `50/50 checks pass`, exit 0.
+343. [x] Add a silent mode that skips the toast when the app restarts.
+    **Done for automatic resets, which is where the noise came from.** A report that carries
+    `automatic: true` no longer opens the reset dialog on the next boot: the prompt's own notice already
+    said the reset ran. A manual reset still shows its report, because the person asked for it. A
+    user-chosen switch would need a setting, which this line did not ask for. Proof: `UsageResetOutcome`
+    gained `automatic`, the machine returns to idle for an automatic report, and a new case in
+    `machine.test.ts` pins both sides — 16 tests pass in the file, desktop typecheck reports `No type
+    errors in 3,406 files`. Not viewed in a running app.
+344. [ ] **Blocked — needs a visual check.** The reset notice is a dialog, and its text sizes are plain
+    pixels that the window zoom scales with the page, so 150 percent should grow it. Whether it stays
+    readable is a judgement only a looked-at window can settle; no test in this repo measures text size.
+345. [x] Make the reset work with a non-English system locale.
+    Proof: new check 345 in `scripts/check-reset.ts` pins the rule the script already follows: every date
+    written to disk or the log uses epoch milliseconds or an explicit format (`Get-Date -Format
+    'yyyyMMdd-HHmmss'` and `.ToString('s')`), never a culture pattern, and the number casts are
+    PowerShell's own, which do not read the system locale. `bun scripts/check-reset.ts`: `50/50 checks
+    pass`. Limit: no run was done on a machine with a foreign locale; the check rules out the known
+    breakers and the parser reads the same script.
+346. [x] Add a test with a path that has spaces and an accent.
+    Proof: check 346 builds the console script for `C:\Users\J\u00f6rg M\u00fcller\AppData\Local\Programs\
+    VintageCode\VintageCode.exe` with a `--reset` argument, requires that path as one single-quoted
+    literal, and parses the generated script with PowerShell. `bun scripts/check-reset.ts`: `50/50 checks
+    pass`. The accent is written as an escape in the source so the file stays ASCII.
+347. [x] Add a test with a very long user name.
+    Proof: check 347 builds the console script for a 60-character user name under `C:\Users\`, requires
+    the path to appear, and parses the result with PowerShell. Check 60 still measures the main fixture's
+    size, so the long name is the only change in this run. `bun scripts/check-reset.ts`: `50/50 checks
+    pass`.
 348. [ ] Keep the reset code in one file, no copies.
 349. [ ] Add a short design note on why the route is saved at all.
 350. [ ] Remove dead code left from the old reset path.

@@ -8,6 +8,7 @@ export type UsageResetOutcome = {
   via?: string
   durationMs?: number
   tries?: number
+  automatic?: boolean
   interrupted?: string
 }
 
@@ -87,8 +88,11 @@ export function transitionUsageReset(state: UsageResetState, event: UsageResetEv
 
     case "reset.reported":
       // The report is consumed on the first boot after the reset. A run in flight owns the dialog,
-      // so a stale report cannot interrupt it.
-      return state.status === "idle" ? { status: "reported", outcome: event.outcome } : state
+      // so a stale report cannot interrupt it. An automatic reset already said what it did in the
+      // prompt's own notice, so it stays silent: no dialog the person did not ask for.
+      if (state.status !== "idle") return state
+
+      return event.outcome.automatic ? state : { status: "reported", outcome: event.outcome }
 
     case "dialog.dismissed":
       return isUsageResetDialogOpen(state) || state.status === "confirming" ? IDLE_USAGE_RESET : state

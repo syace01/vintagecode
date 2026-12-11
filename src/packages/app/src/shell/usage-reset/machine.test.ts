@@ -130,6 +130,22 @@ describe("usage reset", () => {
     expect(failed).toEqual({ status: "failed", reason: "busy" })
   })
 
+  test("an automatic reset comes back quietly", () => {
+    const silent = transitionUsageReset(IDLE_USAGE_RESET, {
+      type: "reset.reported",
+      outcome: { ok: true, ip: "203.0.113.9", via: "warp", automatic: true },
+    })
+
+    // The prompt's own notice already said the reset ran, so the boot does not stop the person.
+    expect(silent).toEqual(IDLE_USAGE_RESET)
+
+    const manual = transitionUsageReset(IDLE_USAGE_RESET, {
+      type: "reset.reported",
+      outcome: { ok: true, ip: "203.0.113.9", via: "warp", automatic: false },
+    })
+    expect(manual).toMatchObject({ status: "reported" })
+  })
+
   test("a second reset after a finished one asks again", () => {
     const reported = transitionUsageReset(IDLE_USAGE_RESET, {
       type: "reset.reported",
