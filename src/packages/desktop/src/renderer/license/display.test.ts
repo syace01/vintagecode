@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test"
 import {
+  canStartGate,
   checkedLabel,
   checkRunning,
   STATUS_TTL_MS,
@@ -57,6 +58,17 @@ describe("remaining", () => {
     const exp = Math.floor(NOW / 1000) + 3600 + 59 * 60 + 59
 
     expect(remaining(exp, NOW)).toMatchObject({ hours: 1, minutes: 59 })
+  })
+})
+
+describe("canStartGate", () => {
+  test("a certain offline stops the gate", () => {
+    expect(canStartGate(false)).toBe(false)
+  })
+
+  test("online and unknown both let it start", () => {
+    expect(canStartGate(true)).toBe(true)
+    expect(canStartGate(undefined)).toBe(true)
   })
 })
 

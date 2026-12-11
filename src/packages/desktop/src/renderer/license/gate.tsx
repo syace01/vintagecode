@@ -28,6 +28,7 @@ import {
   STORAGE,
 } from "./config"
 import {
+  canStartGate,
   checkedLabel,
   checkRunning,
   cleanDeviceName,
@@ -389,6 +390,16 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
   }
 
   async function startFree() {
+    // A gate that cannot reach the network mints nothing, and the browser page it opens only
+    // shows a network error. Say so on the card instead, and leave the phase alone so the button
+    // is there to press once the network is back.
+    if (!canStartGate(typeof navigator === "undefined" ? undefined : navigator.onLine)) {
+      setCode(errorCode("offline"))
+      setError(language.t("license.error.offline"))
+      report()
+      return
+    }
+
     stopPoll()
     setPastDue(false)
     setNoSeats(false)

@@ -101,6 +101,14 @@ export function expiringSoon(exp: number, now = Date.now()): boolean {
   return end > now && end - now < WARN_MS
 }
 
+// The gate opens a browser page and the key arrives by a poll, so both need a network. The
+// browser's onLine flag is a hint, not a fact: a captive portal still reports online, and a
+// platform can report offline while a request would work. So only a certain "offline" stops the
+// gate, and the button works again once the flag flips back.
+export function canStartGate(onLine: boolean | undefined): boolean {
+  return onLine !== false
+}
+
 // The gate runs one network step at a time: the device check when it opens, the key check when a
 // key is activated. A second step while one runs would spend the key twice or open a second gate,
 // so the card blocks the buttons and says which step holds them.

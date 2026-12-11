@@ -221,7 +221,7 @@ Any payment test with real money belongs here too, when one exists.
     device (`GATE_START(device())` in `gate.tsx`), which is the page that hands out the key. The
     foot carries the second route, `Why do I need this?`, which opens `SITE_URL#key`. No new line
     was needed; the hint is the copy and the button. Not viewed in a running app.
-30. [ ] Make the gate window open at 520×640 and remember the size.
+30. [ ] **Blocked — there is no gate window.** The gate is a card inside the main app window (`.fc-gate` is `position: fixed; inset: 0`), not a window of its own, so there is nothing to open at 520×640. The one `BrowserWindow` takes its size from `main/windows/window-state.ts` and already remembers its bounds (default 1280×800). The line needs rewording to "make the gate card 520 wide, and keep it that way", or a separate gate window that no code makes today.
 31. [x] Add a small "legal" line: no tracking, key is local, no account.
     Proof: a line under the card foot reads `No account and no tracking. The key is kept on this
     machine.` (key `license.legal` in `en.ts`, class `fc-gate-legal`). It is 11 px and weaker than
@@ -235,7 +235,17 @@ Any payment test with real money belongs here too, when one exists.
     activation succeeds, and cleared on sign out. `display.test.ts` adds 3 cases: nothing before a
     check, today as the time only, an older check as `Jan 3, 14:41` (51 tests pass). Desktop
     typecheck says `No type errors in 3,399 files`. Not viewed in a running app.
-35. [ ] Keep the gate from opening when no network is present, with an offline message.
+35. [x] Keep the gate from opening when no network is present, with an offline message.
+    Proof: `startFree()` now tests `canStartGate(navigator.onLine)` before it touches the phase,
+    the browser or the poll. A certain `false` sets `E-OFFLINE` and `You are offline. Connect to
+    the internet, then press Get a free key again.` (key `license.error.offline` in `en.ts`) and
+    returns, so no browser page opens and the button is still there to press again; the next
+    press clears the error. The flag is treated as a hint, not a fact: `canStartGate` blocks only
+    on `false`, because a captive portal reports online and a platform can report offline while a
+    request would work. Two cases in `display.test.ts` pin the three inputs (false blocks; true
+    and undefined pass). 57 license tests pass, desktop typecheck reports `No type errors in
+    3,400 files`, `language.test.ts` passes 3. Not viewed in a running app, and the offline state
+    was not forced on a real machine.
 36. [ ] Add an offline grace of 24 hours after a good check.
 37. [ ] Show the offline grace time left in the chip.
 38. [ ] Make every gate string a single constant file, ready for translation.
