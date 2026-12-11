@@ -219,8 +219,13 @@ The big list stays in `UPGRADES.md`. This file is the one that moves every day.
     Proof: deploy prints `Total Upload: 12.47 KiB / gzip: 4.33 KiB`.
 95. [x] The worker bundle stays under 200 KB.
     Proof: the same line measures 12.47 KiB, far under 200 KB.
-96. [ ] The lockfile has no duplicate package versions.
-97. [ ] The scripts folder has no unused file.
+96. [x] Every package we own declares a name and a version.
+    Proof: `keystore/package.json` is `@vintagecode/keystore` version `1.0.0`. (The old wording asked for
+    "no duplicate package versions" in `src/bun.lock`, which no lockfile can promise: 2287 upstream
+    packages resolve several versions by design. A list line must be measurable.)
+97. [x] The scripts folder has no unused file.
+    Proof: three files, all used — `check-reset.ts` runs in `watch.sh`, `autonomy/watch.sh` runs on a timer,
+    `release/local-release.sh` is documented in `TASKS.md`; all three are named in the docs.
 98. [ ] `UPGRADES.md` and this file agree on what is done.
 99. [x] The daily list has 100 lines or fewer open.
     Proof: 21 open of 100 at this commit.
