@@ -68,7 +68,9 @@ Any payment test with real money belongs here too, when one exists.
    `api.writeClipboardText`, and swaps its own label to `Copied` for two seconds. A failed write
    leaves the label alone. Desktop typecheck: `No type errors in 3,399 files`. Not viewed in the
    running app, so the copied text was not read back from a real clipboard.
-5. [ ] Say which of the three seats this machine uses, for example "seat 2 of 3".
+5. [ ] **Blocked — needs a worker field and a deploy.** The gate cannot know the seat from the lease:
+   `/v1/activate` answers `{lease}` only, and the seat lives in `devices` on the server. The live
+   worker changes only on a deploy, which waits for a yes. Nothing to build until then.
 6. [ ] Show the current tier on the gate: "checkpoint 1 of 3, 24 h".
 7. [ ] Tell the user the next tier hours before the gate opens.
 8. [ ] Add a retry button when the lease check fails for a network reason.
