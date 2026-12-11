@@ -5,44 +5,59 @@ Type `/mission` in the chat, paste one goal below, set effort 5, and start.
 A judge model then writes the next prompt for the agent each time a turn ends, until the
 goal is met or the work needs you.
 
-The judge stops on a real blocker instead of guessing. That is why the two items at the
+The judge stops on a real blocker instead of guessing. That is why the three items at the
 bottom stay open until you act.
 
-## Goal A — get the fixed gate proven (paste this)
+## State on 2026-12-11
+
+- Public download works: release `v2.2.8` has the installer, and `releases/latest`
+  answers `302` to the tag.
+- Update feed works: `https://vintagecode-updates.pages.dev/latest.yml` answers `200`,
+  and the file URL behind it answers `302` then `206` with real bytes.
+- The site says Windows is ready and the other platforms are soon.
+- Still blocked by a person: the billing lock, and one real key gate inside the app.
+
+## Goal A — one command makes a release, no GitHub Actions (paste this)
 
 ```
-Prove the fixed license gate end to end and keep the repo green.
+Make a repeatable release path that does not depend on GitHub Actions.
 
 Done when all of these are true and shown with real output:
-1. Desktop typecheck has 0 errors (cd src/packages/desktop && bun run typecheck).
-2. These tests pass: src/renderer/license/verify.test.ts, the reset machine test in
+1. One script at scripts/release/local-release.sh (bash) or a bun script does the whole
+   job: build the Windows installer for a version, create the GitHub release if the tag has
+   none, upload the installer, the .blockmap and latest.yml as assets, write the new tag
+   into site/updates/_redirects and site/updates/latest.yml, deploy both Cloudflare Pages
+   projects (vintagecode and vintagecode-updates), then check with curl that
+   releases/latest answers 302, latest.yml answers 200, and the installer answers 206.
+2. It reads the GitHub token from git credential fill. It never prints the token.
+3. It has a --dry-run flag that prints each step and changes nothing.
+4. Run it with --dry-run and show the output. Do not publish a second version.
+5. README or TASKS.md says how to use it, in 10 lines or less.
+Do not change the live key server or the D1 data.
+If a step needs a person (GitHub billing, a key gate click), stop and say so.
+```
+
+## Goal B — keep the repo green, close what is open (paste this)
+
+```
+Work through every open, unblocked item in TASKS.md and keep the checks green.
+
+Done when all of these are true and shown with real output:
+1. Desktop typecheck has 0 errors: cd src/packages/desktop && bun run typecheck
+2. These pass: src/renderer/license/verify.test.ts, the reset machine test in
    src/packages/app, and all of keystore/.
-3. A fresh gate is completed against the live key server, and the lease that comes back
-   verifies in the app with the full device id. Show the status, claim, activate and
-   verify steps.
-4. TASKS.md is up to date, and each closed item says what proved it.
-Do not skip a failing check. Do not change the live D1 data except for one test device.
-If a step needs a person (GitHub billing, Cloudflare R2), stop and say so.
-```
-
-## Goal B — autonomous cleanup, longer run (paste this)
-
-```
-Work through every open, unblocked item in TASKS.md and raise code health.
-
-Done when all of these are true and shown with real output:
-1. Every unblocked item in TASKS.md is done, ticked, and says what proved it.
-2. Desktop typecheck has 0 errors and every test file that covers changed code passes.
-3. Each change is one commit on main with a message that says why.
-4. Blocked items are listed with the exact action the owner must take.
+3. Every change is one commit on main whose message says why, pushed to main.
+4. TASKS.md is true, and each closed item says what proved it.
 Stop instead of inventing work when only blocked items remain.
 ```
 
 ## What stays blocked
 
-- **GitHub billing** — Actions cannot run, so no public Windows, macOS or Linux download
-  exists. Fix: <https://github.com/settings/billing>, then run the `release` workflow.
-- **Cloudflare R2** — off in the dashboard, so the 254 MB installer has no public link.
+- **GitHub billing** — Actions cannot run, so macOS and Linux builds do not exist. Fix:
+  <https://github.com/settings/billing>, then run the `release` workflow.
+- **One real key gate inside the installed app** — it needs a person to click the Work.ink
+  link. Until then, the fixed gate is checked by tests and by the live key server only.
+- **`WORKINK_LINK_ID`** — comes from the Work.ink dashboard (Key System → link). Optional.
 
 ## Why not a skill that types "continue"
 

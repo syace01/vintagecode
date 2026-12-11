@@ -1,0 +1,8 @@
+version: 2.2.8
+files:
+  - url: vintagecode-desktop-win-x64.exe
+    sha512: vr11Lx/6A6+q75FxWbjLkWNFLeLS3RtjlavqknHpLTIRwvsEDkezajKVyS+1vh3OAeyZT20tLOx0Dgbi7T7ClA==
+    size: 266157987
+path: vintagecode-desktop-win-x64.exe
+sha512: vr11Lx/6A6+q75FxWbjLkWNFLeLS3RtjlavqknHpLTIRwvsEDkezajKVyS+1vh3OAeyZT20tLOx0Dgbi7T7ClA==
+releaseDate: '2026-12-10T23:30:51.853Z'

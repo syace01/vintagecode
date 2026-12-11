@@ -32,6 +32,13 @@ item by starting a new one: mark it blocked and move on.
       <https://github.com/settings/billing>.
 - [x] **R2 no longer needed.** GitHub Releases hosts the installer, so the 254 MB file has
       a public link without R2 or Cloudflare Pages.
+- [x] **Update feed live.** The built installer reads updates from
+      `https://vintagecode-updates.pages.dev/`. That host did not exist (DNS `000`). It is
+      now a Pages project that serves `latest.yml` and redirects the app file to the
+      release. Proven: `latest.yml` answers `200`, the file URL answers `302` then `206`
+      with bytes. Source of truth: `site/updates/`.
+- [ ] Each new release must edit the tag in `site/updates/_redirects` by hand until a
+      release script does it. Goal A in `MISSION.md` covers that.
 - [ ] Set `WORKINK_LINK_ID` from the Work.ink dashboard (Key System → link). Optional.
       It stops a token from a different link from minting a key.
 - [ ] Gate inside the real app: install `VintageCode-Setup.exe`, finish one gate, and

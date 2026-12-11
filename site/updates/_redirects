@@ -1,0 +1,4 @@
+/latest.yml                               /latest.yml 200
+/vintagecode-desktop-win-x64.exe          https://github.com/syace01/vintagecode/releases/download/v2.2.8/VintageCode-Setup-2.2.8-win-x64.exe 302
+/vintagecode-desktop-win-x64.exe.blockmap https://github.com/syace01/vintagecode/releases/download/v2.2.8/VintageCode-Setup-2.2.8-win-x64.exe.blockmap 302
+/*                                        https://vintagecode.pages.dev/:splat 302
