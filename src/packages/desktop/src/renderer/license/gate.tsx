@@ -431,7 +431,6 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
         return
       }
 
-      reportTiming("key_received")
       localStorage.setItem(STORAGE.lease, data.lease)
       // The key is now a lease on this device, so there is nothing left to resume.
       localStorage.removeItem(STORAGE.pending)
@@ -439,10 +438,15 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
       setClaims(verified.claims)
       setNotice("")
       setPhase("ready")
+      // After the lease is stored, not before: a full or disabled storage throws, and the line must
+      // then say the gate failed rather than that it handed over a key.
+      reportTiming("key_received")
     } catch {
       setPhase("locked")
       setNotice("")
-      reportTiming("network")
+      // `failed`, not `network`: this catch also covers a 200 that does not parse and a lease that
+      // cannot be stored, and the log should not blame the network for a full disk.
+      reportTiming("failed")
       // The last key this card tried is kept, so the same call can be made again without a paste.
       setCanRetry(true)
       setCode(errorCode("network"))

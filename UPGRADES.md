@@ -333,10 +333,14 @@ Any payment test with real money belongs here too, when one exists.
     `license.log` as the error lines. The renderer gets `api.logGateTiming(...)`. `gate.tsx` anchors
     the wait in `watchForKey()`, so a gate resumed after a restart reports the whole wait rather
     than the part since the restart, and reports once at every end: `key_received`,
-    `refused_<status>`, `no_lease`, `verify_<reason>`, `network`, `timeout`, `claim_<status>` and
+    `refused_<status>`, `no_lease`, `verify_<reason>`, `failed`, `timeout`, `claim_<status>` and
     `cancelled`. A pasted key has no wait, so it logs nothing, and a failed log call is swallowed,
-    so a timing line can never hold up a gate. Proof: desktop typecheck reports `No type errors in
-    3,425 files` (the RPC payload is typed, so a mismatch between renderer, preload and handler
+    so a timing line can never hold up a gate. A review found two faults in the first version: the
+    success line was written before the lease reached storage, so a full or disabled storage would
+    log `key_received` for a gate that did not open, and the catch called itself `network` although
+    it also covers a 200 that does not parse and a store that throws. The line now comes after the
+    phase is set, and the catch says `failed`. Proof: desktop typecheck reports `No type errors in
+    3,429 files` (the RPC payload is typed, so a mismatch between renderer, preload and handler
     fails here), 66 license tests pass, 366 main-process tests pass, and the i18n tests pass 21. No
     timing line was read back from a real `license.log`, because no gate was run.
 47. [ ] Cut the gate to two requests: status, then activate.
