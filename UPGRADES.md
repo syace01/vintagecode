@@ -277,7 +277,17 @@ Any payment test with real money belongs here too, when one exists.
     clears it. Checks: 62 license tests pass, desktop typecheck reports `No type errors in 3,405
     files`, and the i18n tests pass 21. Not viewed in a running app, and no expired lease was
     staged to see the chip.
-38. [ ] Make every gate string a single constant file, ready for translation.
+38. [x] Make every gate string a single constant file, ready for translation.
+    Proof: the strings already live in the app's one English dictionary (`en.ts`, 67 `license.*`
+    keys) and the gate holds none of its own, which is why no second constant file was made: a file
+    beside the gate would be a copy the translator never sees, since `language.t()` reads only the
+    dictionary. What was missing was a guard, so `strings.test.ts` now reads `gate.tsx` and `en.ts`
+    as text: it fails when a key the gate asks for is not in the dictionary, when a key is not a
+    `license.` key, or when a sentence is passed straight to `setError`/`setNotice`. It finds 58
+    distinct keys in the gate, and the full license suite is 65 tests, 0 fail. Proven to bite:
+    renaming `license.blocked` to `license.blockedX` in `en.ts` makes the case fail with
+    `["license.blocked"]` (exit 1), and the file was restored after. Desktop typecheck reports `No
+    type errors in 3,412 files`. No gate screen was viewed, as before.
 39. [x] Add a test that the gate rejects a lease signed for another device.
    Proof: `verify.test.ts` "rejects a lease minted for another device" and "checks the full device id,
    not a shortened form" both return `{ok:false, reason:"device"}`. 20 tests pass.
