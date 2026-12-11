@@ -293,6 +293,15 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
   }
 
   onMount(async () => {
+    // The hidden `--gate-reset` launch clears the stored licence once, so a test can start from the
+    // first-run card: the lease, the pending-gate note and the last check time, and nothing else.
+    // The device name and id are left alone, because they belong to the machine, not to a key.
+    if (props.api.getWindowBootstrap().gateResetRequested) {
+      localStorage.removeItem(STORAGE.lease)
+      localStorage.removeItem(STORAGE.pending)
+      localStorage.removeItem(STORAGE.checkedAt)
+    }
+
     // The name lives on this machine only, so it is read before any network work.
     setDeviceName(localStorage.getItem(STORAGE.name) ?? "")
     // The last good check is local as well, so the chip can show it before any network answer.

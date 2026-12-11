@@ -368,7 +368,15 @@ Any payment test with real money belongs here too, when one exists.
     desktop typecheck reports `No type errors in 3,437 files`; the About and i18n suites pass 53
     tests. The dot and the three states were not seen in a running app, and the live `/health`
     request from the panel was not exercised.
-50. [ ] Add a hidden `--gate-reset` flag that clears the stored lease for testing.
+50. [x] Add a hidden `--gate-reset` flag that clears the stored lease for testing.
+    Proof: `shared/gate-reset-flag.ts` reads the flag on its own, with no value, so `--reset` and
+    `--gate-reset=1` do not match. `windowBootstrap` carries it as `gateResetRequested`, and the gate
+    clears `STORAGE.lease`, `STORAGE.pending` and `STORAGE.checkedAt` on mount before it reads them,
+    leaving the device name and id alone because they belong to the machine. It is not in the help
+    text or on a menu. `gate-reset-flag.test.ts` pins the flag, the near misses and the empty
+    arguments (3 tests); 66 license tests and 367 main-process tests pass, and desktop typecheck says
+    `No type errors in 3,442 files`. The app was not launched with the flag, so the cleared card
+    was not seen.
 
 ## 51–100 · Key server and Cloudflare Worker
 

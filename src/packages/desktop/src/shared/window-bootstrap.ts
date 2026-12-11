@@ -7,6 +7,8 @@ export type WindowBootstrap = {
   packaged?: boolean
   /** This boot was started with `--reset`: the shell opens the reset confirmation, and nothing else. */
   resetRequested?: boolean
+  /** This boot was started with the hidden `--gate-reset`: the gate clears the stored licence once. */
+  gateResetRequested?: boolean
 }
 
 const prefix = "--opencode-window="
