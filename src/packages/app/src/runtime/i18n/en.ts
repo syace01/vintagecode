@@ -251,6 +251,7 @@ export const dict = {
   "palette.search.placeholder": "Search files, commands, and sessions",
   "palette.search.placeholder.home": "Search commands and sessions",
   "palette.empty": "No results found",
+  "palette.empty.hint": "No command matches. Try a shorter word, or clear the box to see every command.",
   "palette.group.commands": "Commands",
   "palette.group.files": "Files",
   "palette.group.recentSessions": "Recent sessions",

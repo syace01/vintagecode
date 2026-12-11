@@ -100,7 +100,7 @@ export function CommandPaletteView(props: {
               ? language.t("common.loading")
               : search.failed()
                 ? language.t("common.requestFailed")
-                : language.t("palette.empty")
+                : language.t("palette.empty.hint")
           }
           onActive={props.highlight}
           onSelect={props.select}

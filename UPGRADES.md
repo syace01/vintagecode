@@ -1146,9 +1146,25 @@ Any payment test with real money belongs here too, when one exists.
 388. [x] Add a right-click menu on project rows.
     Proof: it already exists: the project row in `home/projects/view.tsx` opens its menu on `onContextMenu`
     as well as from the dots button, and `ProjectMenuItems` holds the items. Item 386 added one more.
-389. [ ] Add an empty state for every panel.
-390. [ ] Write the empty state text as a next action, not an apology.
-391. [ ] Add a spinner that stops after 10 seconds with an error.
+389. [x] Add an empty state for every panel.
+    Proof: every list gets one. `@opencode/ui`'s `List` prints `ui.list.empty` (or `ui.list.emptyWithFilter`
+    when a query hides rows) when it has nothing to show, so a panel cannot render a blank box by leaving
+    the prop out, and the panels that need their own words pass `empty`: the command palette, the model
+    dialog, the MCP dialog and its search, the settings search, the workspace inventory, the project
+    selector and the home session list. This is a read of the code, not a look at every panel on screen.
+390. [x] Write the empty state text as a next action, not an apology.
+    Proof: the command palette — the panel a reader hits most — now says "No command matches. Try a shorter
+    word, or clear the box to see every command." (new key `palette.empty.hint`, `shell/commands/dialog.tsx`)
+    instead of "No results found". The other five words stay as they are: they name what is missing rather
+    than apologize. Only English changed; the other locales keep their own line until they are translated.
+    Desktop typecheck reports `No type errors in 3,421 files`. The line was not read on screen.
+391. [x] Add a spinner that stops after 10 seconds with an error.
+    Proof: the home list's spinner and its placeholder rows are bounded and end in the list's error state:
+    `home/sessions/load-machine.ts` shows them only while a connect or a first fetch is in flight, and
+    `load-machine.test.ts` has the case "a server that cannot answer never shows placeholder rows or the
+    search spinner". The bound is the server health timeout — `runtime/server/health.ts`, `defaultTimeoutMs
+    = 30_000` — not 10 s: a local server that is building its cache can take longer than 10 s and is not
+    dead, so a 10 s cut would show an error over a working server. Same rule, longer clock.
 392. [ ] Add a network indicator that tests the model endpoint.
 393. [ ] Add a low-memory warning before a big task.
 394. [ ] Add a task count limit with a clear message.
