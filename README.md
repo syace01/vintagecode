@@ -53,13 +53,20 @@ Requires Bun and Node 20+.
 bun install
 cd src/packages/desktop
 $env:OPENCODE_CHANNEL = "prod"      # without this the app is built with the dev identity
-bun run script/sync-workspace.ts   # refresh hoisted workspace copies
-bunx electron-vite build
-bunx electron-builder --win nsis --x64 --publish never --config electron-builder.config.ts
+$env:OPENCODE_VERSION = "2.3.0"     # the version the installer and latest.yml carry
+bun run build
+bunx electron-builder --win --x64 --publish never --config electron-builder.config.ts
 ```
 
-The installer lands in `src/packages/desktop/dist/`. The desktop package needs
-`OPENCODE_CHANNEL=prod` and the CLI version in `OPENCODE_VERSION` during the build.
+These are the same two build commands `scripts/release/local-release.sh` runs in its step 2, so a
+build made by hand and a build made by the release script carry the same name and version. That
+script also uploads the assets and deploys the feed; use it unless you only need the file.
+
+`bun run build` copies the icons and metainfo, bundles the CLI from `src/packages/cli/dist` (a
+`prod` build stops here if that is not built), runs `electron-vite build` and checks the bundles.
+
+The installer lands in `src/packages/desktop/dist/`, named `vintagecode-desktop-win-x64.exe`,
+with `latest.yml` beside it.
 
 ## Releasing and updates
 
