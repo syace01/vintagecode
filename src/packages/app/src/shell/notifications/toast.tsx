@@ -1,6 +1,6 @@
 import { Icon, type IconProps } from "@opencode/ui/icon"
-import { Toast, showToast, type ToastOptions } from "@opencode/ui/toast"
-import { createEffect, type JSX } from "solid-js"
+import { Toast, showToast, toaster, type ToastOptions } from "@opencode/ui/toast"
+import { createEffect, onCleanup, onMount, type JSX } from "solid-js"
 import { Predicate } from "effect"
 import { useLanguage } from "@/runtime/i18n/language"
 import {
@@ -47,6 +47,18 @@ export function ToastRegion() {
         notice === "failed" ? "usageAutoContinue.failed.description" : "usageAutoContinue.resumed.description",
       ),
     })
+  })
+
+  // Escape closes whatever toast is in front, so a message never waits out its timer or a hunt for a close button.
+  onMount(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented) return
+
+      toaster.dismiss()
+    }
+
+    window.addEventListener("keydown", onKey)
+    onCleanup(() => window.removeEventListener("keydown", onKey))
   })
 
   return <Toast.Region />
