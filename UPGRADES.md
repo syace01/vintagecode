@@ -1692,8 +1692,17 @@ Any payment test with real money belongs here too, when one exists.
     5,000-character message is cut to 2,001 with an ellipsis; an error event with only a message uses the
     message; a bare event writes nothing; and the returned function removes both listeners and stops the log.
     `8 pass, 0 fail`; desktop typecheck reports `No type errors in 3,447 files`.
-527. [ ] Catch a crashed renderer and reload it once.
-528. [ ] Add a test for a single reload, not a loop.
+527. [x] Catch a crashed renderer and reload it once.
+    Proof: new `main/windows/crash-reload.ts` answers whether a gone renderer gets one quiet reload. It is
+    wired into the existing `render-process-gone` handler in `main/windows/recovery.ts`: the crash is logged,
+    the window reloads once, and the recovery dialog stays closed for that crash. A `clean-exit` or a `killed`
+    process never reloads, because a reload cannot fix either.
+528. [x] Add a test for a single reload, not a loop.
+    Proof: `crash-reload.test.ts`: the first crash reloads once; a crash straight after the reload answers false,
+    so the dialog opens instead; a crash a minute later counts as a new incident and reloads again; the window
+    is measured from the last reload; a clean exit and a kill answer false. `39 pass, 0 fail` with
+    `recovery-machine.test.ts`; desktop typecheck reports `No type errors in 3,448 files`. Not tried against a
+    real crashed renderer.
 529. [ ] Add a memory watchdog that warns above 2 GB.
 530. [ ] Add a test for the warning threshold.
 531. [ ] **Partly done already.** The button exists ("Export logs" on the error screen and `logs.export` in the

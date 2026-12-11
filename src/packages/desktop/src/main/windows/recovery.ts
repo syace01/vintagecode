@@ -11,6 +11,7 @@ import {
   type RecoveryErrorKind,
   type RecoveryIncident,
 } from "./recovery-machine"
+import { createCrashReload } from "./crash-reload"
 import { safeWindowURL } from "./state"
 
 const ACTION_LABELS = {
@@ -44,6 +45,13 @@ export const windowRecovery = Effect.gen(function* () {
     },
   ) {
     const isDevToolsOpen = () => !win.isDestroyed() && win.webContents.isDevToolsOpened()
+
+    // One quiet reload per minute: a crash that comes straight back gets the dialog instead, so no loop.
+    const quietReload = createCrashReload({
+      reload: () => {
+        if (!win.isDestroyed()) win.webContents.reload()
+      },
+    })
 
     const recovery = createRecoveryDriver({
       reveal: options.reveal,
@@ -123,6 +131,7 @@ export const windowRecovery = Effect.gen(function* () {
           Effect.logError("renderer process gone", { window: name, currentURL: safeWindowURL(win), details }),
         ),
       )
+      if (quietReload({ reason: details.reason })) return
       recovery.dispatch({ type: "process.gone", reason: details.reason, exitCode: details.exitCode })
     })
     win.on("unresponsive", () => {
