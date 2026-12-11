@@ -53,6 +53,17 @@ export function expiryParts(exp: number): Expiry {
   }
 }
 
+// A status answer is good for 30 seconds: a double click, or a gate resumed after a restart, must
+// not spend a second round trip, and the ladder itself changes at most once a day.
+export const STATUS_TTL_MS = 30_000
+
+export function statusFresh(at: number, now = Date.now()): boolean {
+  if (!Number.isFinite(at) || at <= 0) return false
+
+  const age = now - at
+  return age >= 0 && age < STATUS_TTL_MS
+}
+
 // The chip can say when the lease last checked out. A time from today needs no day; an older one
 // does, so a key that has not been checked for a week does not look fresh.
 export function checkedLabel(at: number, now = Date.now()): string {

@@ -2,6 +2,8 @@ import { describe, expect, test } from "bun:test"
 import {
   checkedLabel,
   checkRunning,
+  STATUS_TTL_MS,
+  statusFresh,
   cleanDeviceName,
   errorCode,
   expiringSoon,
@@ -98,6 +100,23 @@ describe("expiringSoon", () => {
     expect(expiringSoon((NOW + LOW_MS - 1) / 1000, NOW)).toBe(true)
     expect(expiringSoon(NOW / 1000, NOW)).toBe(false)
     expect(expiringSoon((NOW - 1000) / 1000, NOW)).toBe(false)
+  })
+})
+
+describe("statusFresh", () => {
+  test("an answer is used for 30 seconds", () => {
+    expect(statusFresh(1000, 1000)).toBe(true)
+    expect(statusFresh(1000, 1000 + STATUS_TTL_MS - 1)).toBe(true)
+  })
+
+  test("the 30-second edge is stale", () => {
+    expect(statusFresh(1000, 1000 + STATUS_TTL_MS)).toBe(false)
+  })
+
+  test("a missing stamp, or one from the future, is not fresh", () => {
+    expect(statusFresh(0, 1000)).toBe(false)
+    expect(statusFresh(Number.NaN, 1000)).toBe(false)
+    expect(statusFresh(2000, 1000)).toBe(false)
   })
 })
 

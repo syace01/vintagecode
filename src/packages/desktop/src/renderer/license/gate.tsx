@@ -37,6 +37,7 @@ import {
   NAME_MAX,
   normalizeKey,
   remaining,
+  statusFresh,
   type GatePhase,
 } from "./display"
 import { verifyLease, type Claims } from "./verify"
@@ -67,6 +68,10 @@ const ERRORS: Record<string, string> = {
 // dependency having a bad day. A gate the user already completed must not be thrown away because of
 // one of those, so the poll keeps trying until its deadline instead of stopping on the first one.
 const TRANSIENT = new Set([429, 500, 502, 503, 504])
+
+// A double click, or a gate resumed after a restart, can ask for the ladder twice in a row. The
+// answer changes at most once a day, so a 30-second copy is safe and saves a round trip.
+let statusCache: { uid: string; at: number; data: Partial<Ladder> } | undefined
 
 export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) {
   const language = useLanguage()
@@ -126,10 +131,19 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
   }
 
   async function refreshLadder() {
+    const uid = device()
+
+    if (statusCache && statusCache.uid === uid && statusFresh(statusCache.at)) {
+      applyLadder(statusCache.data)
+      return
+    }
+
     try {
-      const response = await fetch(STATUS_URL(device()))
+      const response = await fetch(STATUS_URL(uid))
       if (!response.ok) return
-      applyLadder((await response.json()) as Partial<Ladder>)
+      const data = (await response.json()) as Partial<Ladder>
+      statusCache = { uid, at: Date.now(), data }
+      applyLadder(data)
     } catch {
       // The ladder is informational; a dropped fetch must not block the gate.
     }
