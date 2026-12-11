@@ -73,6 +73,9 @@ const keyLookupPath = /^\/v1\/key\/([A-Za-z0-9-]{4,64})$/
 // The seat list sits under the key lookup: `/v1/key/<key>/devices`. The key is the credential, the
 // same one `/v1/key/<key>` takes, so the list needs nothing else.
 const seatPath = /^\/v1\/key\/([A-Za-z0-9-]{4,64})\/devices$/
+// One seat by device id, so a person can free the machine they no longer use. Guarded by the key
+// alone: it is the same credential the seat list takes.
+const seatDropPath = /^\/v1\/key\/([A-Za-z0-9-]{4,64})\/devices\/([A-Za-z0-9-]{1,64})$/
 
 // The app writes `vc-` and 32 hex characters for a device id, 35 in all, and that is the only shape
 // it has ever written. A lease bound to anything else is one the app cannot check.
@@ -80,6 +83,7 @@ const deviceIDShape = /^vc-[a-f0-9]{32}$/
 
 function allowedMethods(pathname: string) {
   if (routes[pathname]) return routes[pathname]
+  if (seatDropPath.test(pathname)) return ["DELETE"]
   if (keyLookupPath.test(pathname) || seatPath.test(pathname)) return ["GET"]
   return undefined
 }
@@ -118,6 +122,7 @@ export default {
 // itself cannot end up in a log line.
 function routeName(pathname: string, method: string) {
   if (method === "OPTIONS") return "preflight"
+  if (seatDropPath.test(pathname)) return "/v1/key/devices/delete"
   if (seatPath.test(pathname)) return "/v1/key/devices"
   if (keyLookupPath.test(pathname)) return "/v1/key"
   if (routes[pathname]) return pathname
@@ -147,6 +152,9 @@ async function dispatch(request: Request, url: URL, env: Env): Promise<Response>
     }
 
     if (url.pathname === "/v1/status") return await status(url, env)
+
+    const seatDrop = url.pathname.match(seatDropPath)
+    if (seatDrop) return await dropSeat(seatDrop[1]!, seatDrop[2]!, request, env)
 
     const seatKey = url.pathname.match(seatPath)
     if (seatKey) return await seats(seatKey[1]!, request, env)
@@ -260,6 +268,31 @@ async function seats(raw: string, request: Request, env: Env) {
   const devices = [...(rows.results ?? [])].sort((a, b) => a.first_seen - b.first_seen)
 
   return json({ key, limit, devices })
+}
+
+// Frees one seat, so the next machine can take it. A key that is expired still frees, because the
+// person may be moving to another machine before they buy again, and deleting a row costs nothing.
+async function dropSeat(rawKey: string, rawDevice: string, request: Request, env: Env) {
+  // A write, so it counts against the activation budget: deleting seats in a loop is not a read.
+  if (await overLimit(env, `activate:${clientIP(request)}`)) return tooMany()
+
+  const key = rawKey.trim().toUpperCase()
+  const row = await env.DB.prepare("SELECT key FROM keys WHERE key = ?").bind(key).first<{ key: string }>()
+
+  if (!row) return json({ error: "invalid_key" }, 404)
+
+  const hwid = rawDevice.trim().toLowerCase()
+
+  // The app writes lower-case hex, but a person copying the id by hand may not.
+  if (!deviceIDShape.test(hwid)) return json({ error: "device" }, 400)
+
+  const result = await env.DB.prepare("DELETE FROM devices WHERE key = ? AND hwid = ?").bind(key, hwid).run()
+  const removed = Number((result as { meta?: { changes?: number } }).meta?.changes ?? 0)
+
+  // Nothing removed means the id never held a seat on this key. Saying so is clearer than `removed: 0`.
+  if (!removed) return json({ error: "no_seat" }, 404)
+
+  return json({ key, removed })
 }
 
 async function start(request: Request, url: URL, env: Env) {
@@ -394,7 +427,9 @@ async function activate(request: Request, url: URL, env: Env) {
   if (typeof body?.key !== "string" || typeof body?.hwid !== "string") return json({ error: "bad_request" }, 400)
 
   const key = body.key.trim().toUpperCase()
-  const hwid = body.hwid.trim()
+  // One canonical form for the device id. The app sends lower case, and folding here means a seat
+  // taken by a client that did not cannot sit beside it as a second row for the same machine.
+  const hwid = body.hwid.trim().toLowerCase()
 
   if (!key || key.length > 64 || !hwid || hwid.length > 128) return json({ error: "bad_request" }, 400)
 

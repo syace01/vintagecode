@@ -479,8 +479,23 @@ Any payment test with real money belongs here too, when one exists.
     `routes.test.ts` cover those, plus one that a mistyped setting reports 3 and still lets three
     seats through while the fourth gets `no_seats`. 79 keystore tests pass. Not deployed, so the live
     worker does not serve the route yet.
-69. [ ] Add a delete route for one seat, guarded by the key.
-70. [ ] Cap seats per key at `KEY_DEVICE_LIMIT` with a clear `no_seats` answer.
+69. [x] Add a delete route for one seat, guarded by the key.
+    Proof: `DELETE /v1/key/<key>/devices/<id>` frees one seat. It is guarded by the key alone, the
+    same credential the seat list takes, and counts against the activation budget because it writes.
+    An unknown key is 404 `invalid_key`; an id that is not the app's shape is 400 `E-DEVICE`, so a
+    typo cannot delete the wrong row; an id that holds no seat is 404 `no_seat` with `E-NO_SEAT`
+    rather than a silent success; a read method is 405 with `allow: DELETE`. The seat then shows as
+    free: a case fills three seats, gets 403 on a fourth, drops one, and gets 200 for the same
+    fourth device. Both ends fold the id to lower case and activate now stores it folded, so an
+    upper-case client id cannot hold a second seat beside the folded one; two cases pin that. Seven
+    cases in all, and 95 keystore tests pass. Not deployed.
+70. [x] Cap seats per key at `KEY_DEVICE_LIMIT` with a clear `no_seats` answer.
+    Proof: already true before this pass and re-checked now. `activate` makes the count and the
+    insert one statement, so the limit holds under a race, and answers `{ error: "no_seats" }` with
+    `code: "E-NO_SEATS"` when the seat is full. The cap comes from `seatLimit(env)`, which falls back
+    to 3 on a missing or mistyped value. "a fourth device is refused with no_seats" pins the answer
+    and that no row was added; "the reported limit is the one activate enforces" pins the fallback.
+    95 keystore tests pass.
 71. [ ] Sign leases with a 24-hour window and refuse a skew over 5 minutes.
 72. [ ] Add a key id to the signed payload so a key can be revoked.
 73. [ ] Add a revoked-keys table and check it on activate.

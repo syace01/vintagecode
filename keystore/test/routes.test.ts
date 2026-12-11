@@ -71,6 +71,16 @@ function makeDB(tables: {
             return { meta: { changes: 0 } }
           }
 
+          if (query.includes("DELETE FROM devices")) {
+            const [key, hwid] = values
+            const before = devices.length
+            let i = devices.length
+            while (i--) {
+              if (devices[i].key === key && devices[i].hwid === hwid) devices.splice(i, 1)
+            }
+            return { meta: { changes: before - devices.length } }
+          }
+
           if (query.includes("DELETE FROM pending")) {
             const index = pending.findIndex((row) => row.uid === values[0])
             if (index >= 0) pending.splice(index, 1)
@@ -493,6 +503,91 @@ describe("seat list", () => {
 
     expect(response.status).toBe(405)
     expect(response.headers.get("allow")).toBe("GET")
+  })
+})
+
+describe("delete a seat", () => {
+  const first = { key: key.key, hwid: `vc-${"1".repeat(32)}`, first_seen: now - 5_000 }
+  const second = { key: key.key, hwid: `vc-${"2".repeat(32)}`, first_seen: now - 1_000 }
+
+  const drop = (hwid: string, tables: Parameters<typeof makeDB>[0], extra: Record<string, unknown> = {}) =>
+    worker.fetch(
+      new Request(`https://license.test/v1/key/${key.key}/devices/${hwid}`, { method: "DELETE" }),
+      env(tables, extra),
+    )
+
+  test("frees the named seat and leaves the other one", async () => {
+    const devices: Row[] = [first, second]
+    const response = await drop(first.hwid, { keys: [key], devices })
+
+    expect(response.status).toBe(200)
+    expect(await response.json()).toMatchObject({ key: key.key, removed: 1 })
+    expect(devices.map((row) => row.hwid)).toEqual([second.hwid])
+  })
+
+  test("the freed seat can be taken by a new machine", async () => {
+    const devices: Row[] = [first, second, { key: key.key, hwid: `vc-${"3".repeat(32)}`, first_seen: now }]
+    const incoming = `vc-${"4".repeat(32)}`
+
+    const full = await post("/v1/activate", { key: key.key, hwid: incoming }, { keys: [key], devices })
+    expect(full.status).toBe(403)
+
+    await drop(second.hwid, { keys: [key], devices })
+
+    const response = await post("/v1/activate", { key: key.key, hwid: incoming }, { keys: [key], devices })
+
+    expect(response.status).toBe(200)
+    expect(devices.map((row) => row.hwid)).toContain(incoming)
+  })
+
+  test("a seat that is not there is a named 404, not a silent success", async () => {
+    const response = await drop(`vc-${"9".repeat(32)}`, { keys: [key], devices: [first] })
+
+    expect(response.status).toBe(404)
+    expect(await response.json()).toMatchObject({ error: "no_seat", code: "E-NO_SEAT" })
+  })
+
+  test("an unknown key is a 404", async () => {
+    const response = await worker.fetch(
+      new Request(`https://license.test/v1/key/VC-ZZZZZ-ZZZZZ-ZZZZZ-ZZZZZ/devices/${first.hwid}`, { method: "DELETE" }),
+      env({ keys: [key], devices: [first] }),
+    )
+
+    expect(response.status).toBe(404)
+    expect(await response.json()).toMatchObject({ error: "invalid_key" })
+  })
+
+  test("an id that is not the app's shape is a 400, so a typo cannot delete a seat", async () => {
+    const response = await drop("vc-1", { keys: [key], devices: [first] })
+
+    expect(response.status).toBe(400)
+    expect(await response.json()).toMatchObject({ error: "device", code: "E-DEVICE" })
+  })
+
+  test("the id may be sent in any case, because both ends fold it", async () => {
+    const stored = `vc-${"ab".repeat(16)}`
+    const devices: Row[] = [{ ...first, hwid: stored }, second]
+    const response = await drop(`vc-${"AB".repeat(16)}`, { keys: [key], devices })
+
+    expect(response.status).toBe(200)
+    expect(devices.map((row) => row.hwid)).toEqual([second.hwid])
+  })
+
+  test("an upper-case id is stored folded, so it cannot take a second seat", async () => {
+    const devices: Row[] = []
+    const upper = `vc-${"AB".repeat(16)}`
+
+    const response = await post("/v1/activate", { key: key.key, hwid: upper }, { keys: [key], devices })
+
+    expect(response.status).toBe(200)
+    expect(devices.map((row) => row.hwid)).toEqual([upper.toLowerCase()])
+  })
+
+  test("a read method is a 405 with delete named", async () => {
+    const response = await call(`/v1/key/${key.key}/devices/${first.hwid}`, { keys: [key] })
+
+    expect(response.status).toBe(405)
+    expect(response.headers.get("allow")).toBe("DELETE")
   })
 })
 
