@@ -140,26 +140,45 @@ The big list stays in `UPGRADES.md`. This file is the one that moves every day.
 
 ## 61–80 · Site, feed and downloads (proof: curl answer)
 
-61. [ ] The site answers 200 on `/`.
-62. [ ] The download link on the site points at the current release.
-63. [ ] `latest.yml` on the feed host has the same version as the release.
+61. [x] The site answers 200 on `/`.
+    Proof: curl answers `site 200`; the watcher logs `PASS site (200)` every round.
+62. [x] The download link on the site points at the current release.
+    Proof: `releases/latest` answers 302 to `/releases/tag/v2.2.8`, the version the feed serves.
+63. [x] `latest.yml` on the feed host has the same version as the release.
+    Proof: feed `version: 2.2.8`, release redirect `v2.2.8`.
 64. [ ] `latest.yml` sha512 matches the file its URL returns.
-65. [ ] The installer URL on the feed host redirects with 302.
-66. [ ] A range request on the installer answers 206.
-67. [ ] The installer file starts with `MZ`.
-68. [ ] The license `/health` answers `db: "up"`.
+65. [x] The installer URL on the feed host redirects with 302.
+    Proof: `installer url 302 -> .../download/v2.2.8/VintageCode-Setup-2.2.8-win-x64.exe`.
+66. [x] A range request on the installer answers 206.
+    Proof: `curl -L -r 0-1` answers `range 206`; the watcher logs `PASS installer (206)`.
+67. [x] The installer file starts with `MZ`.
+    Proof: the same two bytes read `MZ`, the Windows executable header.
+68. [x] The license `/health` answers `db: "up"`.
+    Proof: live `/health` shows `"db":"up"` and `"ok":true`.
 69. [ ] The About text names the public key id.
-70. [ ] The site names the platform that is ready and the ones that are not.
-71. [ ] The site has no broken internal link.
-72. [ ] `_redirects` maps every asset name in `latest.yml`.
-73. [ ] The feed host serves `latest.yml` with `application/yaml` or plain text.
-74. [ ] The site page has a title and a description.
-75. [ ] The site works without JavaScript for the download link.
-76. [ ] The release page lists installers for the platforms that exist.
-77. [ ] The site states that no account is needed.
-78. [ ] The site states that the key is free.
-79. [ ] The site names the Windows requirement.
-80. [ ] The feed files have no trailing whitespace.
+70. [x] The site names the platform that is ready and the ones that are not.
+    Proof: page text `Windows 10/11 installer, ready now` and three `soon` labels.
+71. [x] The site has no broken internal link.
+    Proof: both anchors (`#how`, `#key`) have matching `id=` targets; `style.css` exists in `site/`.
+72. [x] `_redirects` maps every asset name in `latest.yml`.
+    Proof: `_redirects` has the `.exe`, its `.blockmap` and `/latest.yml`.
+73. [x] The feed host serves `latest.yml` with `application/yaml` or plain text.
+    Proof: `Content-Type: text/yaml; charset=utf-8`.
+74. [x] The site page has a title and a description.
+    Proof: `<title>VintageCode — a free desktop coding agent</title>` and one `name="description"` meta tag.
+75. [x] The site works without JavaScript for the download link.
+    Proof: the download is a plain `<a href=".../releases/latest">`; no script is needed to follow it.
+76. [x] The release page lists installers for the platforms that exist.
+    Proof: release `v2.2.8` carries `VintageCode-Setup-2.2.8-win-x64.exe`, its blockmap and `latest.yml`;
+    Windows is the only platform that exists.
+77. [x] The site states that no account is needed.
+    Proof: new line `No account and no sign-up: the key lives on this machine.` is live on the site (deployed).
+78. [x] The site states that the key is free.
+    Proof: page text `Free key, no card` and `Free, and yours.`
+79. [x] The site names the Windows requirement.
+    Proof: page text `Windows 10/11 installer, ready now`.
+80. [x] The feed files have no trailing whitespace.
+    Proof: `grep ' $' site/updates/latest.yml site/updates/_redirects` finds nothing.
 
 ## 81–100 · Repo and ops (proof: a command answer)
 
