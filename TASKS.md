@@ -5,6 +5,26 @@
     bash scripts/release/local-release.sh 2.2.9 --dry-run   # print every step, change nothing
     bash scripts/release/local-release.sh 2.2.9             # build, publish, deploy, check
 
+Same dry run with no bash on the host (Windows, plain PowerShell):
+
+    powershell -ExecutionPolicy Bypass -File scripts/release/local-release.ps1 2.2.9
+
+It mirrors the seven steps and performs every read-only check the real run performs: the
+`git credential fill` lookup (found or not, never printed), the installer size and the
+`latest.yml` version in `dist/`, the tag lookup on the API, the three asset files, the two
+`sed` rewrites applied in memory and diffed line by line, and the three public URL codes.
+It writes nothing. What it cannot prove: that `electron-builder` builds, that uploads are
+accepted, that `wrangler` deploys. Add `-NoNet` to drop steps 1, 3 and 7.
+
+That script's own test runs it against fixture repos in `%TEMP%`, no network and no mocks:
+
+    powershell -ExecutionPolicy Bypass -File scripts/release/local-release.test.ps1
+
+Seven cases: the 2.2.8 -> 2.2.9 bump rewrites exactly two lines and leaves no stale asset
+name, an already-current file reports no change, a missing download route fails instead of
+shipping a feed that 404s, a missing `_redirects` fails, a bad version and an unknown flag
+exit 1 and 2, and no version at all is refused.
+
 It builds the installer, makes the release if the tag has none, uploads the installer, the
 blockmap and `latest.yml`, points `site/updates` at the new tag, deploys both Pages
 projects, then checks the three public URLs. The token comes from `git credential fill`
@@ -26,7 +46,7 @@ item by starting a new one: mark it blocked and move on.
 - [x] Work.ink gate: real gate gave 24 hours, token refused on replay, ladder `24 → 36 → 42`.
 - [x] Key pass: signature checks against the public key, expires in 24 hours.
 - [x] Seats: three devices per key, the fourth gets `403`.
-- [x] Tests: 6 key-server tests, 8 reset-machine tests, desktop typecheck clean.
+- [x] Tests: 34 key-server tests, 9 reset-machine tests, app typecheck clean.
 - [x] App-side lease check: 5 tests against a standard Ed25519 signer. It accepts a good
       lease and rejects another device, a changed payload, a foreign key and an expired
       lease.
@@ -52,8 +72,15 @@ item by starting a new one: mark it blocked and move on.
       now a Pages project that serves `latest.yml` and redirects the app file to the
       release. Proven: `latest.yml` answers `200`, the file URL answers `302` then `206`
       with bytes. Source of truth: `site/updates/`.
-- [ ] Each new release must edit the tag in `site/updates/_redirects` by hand until a
-      release script does it. Goal A in `MISSION.md` covers that.
+- [x] No more hand-editing the tag in `site/updates/_redirects`. `local-release.sh` step 5
+      rewrites the tag in both release URLs and the `VintageCode-Setup-<version>-win-x64`
+      asset name, then copies `dist/latest.yml` over `site/updates/latest.yml`. The second
+      `sed` fires because `ASSET_BASE=VintageCode-Setup` matches the filename already in
+      `_redirects`. Proven: reading step 5 against the current `_redirects` (v2.2.8) —
+      `releases/download/v2.2.8` and `VintageCode-Setup-2.2.8-win-x64` are the two patterns
+      replaced. The remaining open item is the dry run itself, under Goal A — run it with
+      `local-release.sh`; the `local-release.ps1` lane above shows the same rewrites without
+      bash and does not replace the `bash` run Goal A asks for.
 - [ ] Set `WORKINK_LINK_ID` from the Work.ink dashboard (Key System → link). Optional.
       It stops a token from a different link from minting a key.
 - [ ] Gate inside the real app: install `VintageCode-Setup.exe`, finish one gate, and

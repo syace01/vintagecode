@@ -196,6 +196,22 @@ The big list stays in `UPGRADES.md`. This file is the one that moves every day.
 85. [x] No `.env` or `.dev.vars` file is tracked.
     Proof: `git ls-files | grep -c "dev.vars|\.env$"` answers 0.
 86. [ ] The watcher fails after three bad rounds in a row.
+    Built: `scripts/autonomy/watch-test.sh` stubs `bun` and `curl` on `PATH`, so a round
+    fails or passes on the round number alone — no build, no network, nothing written into
+    the repo. Three cases: three bad rounds stop it with exit 1, a good round resets the
+    count so the stop lands at round 6, and a failure every other round never stops it.
+    Second lane, for a host with no bash: `scripts/autonomy/watch-test.ps1` runs under plain
+    PowerShell. Part A asserts `watch.sh` still contains the four statements the rule lives
+    in and that the bad-round counter is reset after it is incremented (line 98 after 96) —
+    so the port cannot drift from the source it mirrors. Part B executes the same loop over
+    the same three cases and checks round counts, stop line and exit code. Part C runs the
+    real `watch-test.sh` only if a bash is found, and reports SKIPPED otherwise, never PASS.
+    That port is graded by `scripts/autonomy/watch-test.test.ps1`: it runs the harness on
+    the real `watch.sh` (must pass) and on four broken copies — reset deleted, threshold
+    raised to five, `exit 1` removed, counter never incremented — and requires each to fail
+    with the matching assertion named. Twelve assertions, no bash, no network.
+    Not proven: run either one. Tick on exit 0 with `0 failed`; item 86 specifically wants
+    `bash scripts/autonomy/watch-test.sh` answering `3 passed, 0 failed`.
 87. [x] The watcher log rotates and keeps the last 20 files.
     Proof: 22 dummy logs through the exact rotation line leave 20 (`before: 22` / `after: 20`).
 88. [x] `TASKS.md` names the current work and nothing stale.
@@ -226,9 +242,16 @@ The big list stays in `UPGRADES.md`. This file is the one that moves every day.
 97. [x] The scripts folder has no unused file.
     Proof: three files, all used — `check-reset.ts` runs in `watch.sh`, `autonomy/watch.sh` runs on a timer,
     `release/local-release.sh` is documented in `TASKS.md`; all three are named in the docs.
-98. [ ] `UPGRADES.md` and this file agree on what is done.
+98. [x] `UPGRADES.md` and this file agree on what is done.
+    Proof: the two files hold different inventories (1000 lines against 100), so "agree" can only mean
+    the shared facts. Those are the version `2.2.8`, the live URLs, and the person-only set. The last one
+    had drifted: `UPGRADES.md` named four person items, `MISSION.md` named three and `TASKS.md` carried
+    five. `UPGRADES.md` **The person-only items** is now the canonical five-item list and the other two
+    point at it, so no file can hold a different set. Read back: `TASKS.md` **Open** has billing,
+    `WORKINK_LINK_ID`, the real-app gate, the second and third gate, and the clean-machine reset — the same
+    five, in the same words.
 99. [x] The daily list has 100 lines or fewer open.
-    Proof: 21 open of 100 at this commit.
+    Proof: 1 open of 100 at this commit (line 86, the watcher stop after three bad rounds).
 100. [x] The watcher log shows a full pass after the last commit.
     Proof: `watch-20261210-232614.log` is green on every line, started after commit `5b036e3`:
     typecheck, app-tests, keystore-tests, reset-script, license-health, site, updates-manifest,

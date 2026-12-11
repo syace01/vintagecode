@@ -21,12 +21,31 @@ const Report = Schema.Struct({
   previous: Schema.optionalKey(Schema.String),
   via: Schema.optionalKey(Schema.String),
   at: Schema.optionalKey(Schema.Number),
+  startedAt: Schema.optionalKey(Schema.Number),
+  durationMs: Schema.optionalKey(Schema.Number),
+  tries: Schema.optionalKey(Schema.Number),
+  automatic: Schema.optionalKey(Schema.Boolean),
+  // Set only when the boot found a progress file from a run that never finished; the stage is the
+  // console's own wording, not a sentence written for people.
+  interrupted: Schema.optionalKey(Schema.String),
+})
+
+// The console writes this on every stage change while the app is closed, so the first boot after a
+// reset can say more than "it worked": which stage finished, how many routes were tried, since when.
+const Progress = Schema.Struct({
+  stage: Schema.String,
+  at: Schema.optionalKey(Schema.Number),
+  startedAt: Schema.optionalKey(Schema.Number),
+  detail: Schema.optionalKey(Schema.String),
+  pid: Schema.optionalKey(Schema.Number),
 })
 
 const RouteFile = Schema.fromJsonString(Route)
 const ReportFile = Schema.fromJsonString(Report)
+const ProgressFile = Schema.fromJsonString(Progress)
 
 export type UsageResetReport = typeof Report.Type
+export type UsageResetProgress = typeof Progress.Type
 
 const lockTimeout = 10 * 60_000
 
@@ -37,6 +56,7 @@ let applied: { proxy: string; saved: boolean } | undefined
 export const paths = {
   route: () => file("usage-route.json"),
   report: () => file("usage-reset-report.json"),
+  progress: () => file("usage-reset-progress.json"),
   lock: () => file("usage-reset.lock"),
   log: () => file("usage-reset.log"),
 }
@@ -107,7 +127,21 @@ export function lockActive() {
 export function takeReport(): UsageResetReport | null {
   const report = readReport()
 
-  if (report) rmSync(paths.report(), { force: true })
+  if (!report) {
+    // No report and no lock means the run died before it could write one. The stage it reached is
+    // the only explanation left, and this boot is the only chance to show it.
+    if (lockActive()) return null
+
+    const stale = readProgress()
+
+    if (!stale) return null
+
+    rmSync(paths.progress(), { force: true })
+
+    return { ok: false, at: stale.at, startedAt: stale.startedAt, interrupted: stale.stage }
+  }
+
+  rmSync(paths.report(), { force: true })
 
   return report ?? null
 }
@@ -115,6 +149,25 @@ export function takeReport(): UsageResetReport | null {
 /** The in-place path on macOS and Linux reports here, the way the console script reports on Windows. */
 export function writeReport(report: Omit<UsageResetReport, "at">) {
   writeFileSync(paths.report(), JSON.stringify({ ...report, at: Date.now() }), "utf8")
+}
+
+/** What the console is doing right now, if a run is in flight. Read-only: the console owns the file. */
+export function readProgress(): UsageResetProgress | null {
+  if (!existsSync(paths.progress())) return null
+
+  return Option.getOrUndefined(Schema.decodeUnknownOption(ProgressFile)(readText(paths.progress()))) ?? null
+}
+
+/** The tail of the run log, bounded so a long history cannot flood the renderer over IPC. */
+export function readLog(limit = 8_000): string {
+  if (!existsSync(paths.log())) return ""
+
+  return readText(paths.log()).slice(-limit)
+}
+
+/** Called when the person copies the log: the next run starts a fresh one instead of growing forever. */
+export function clearLog() {
+  rmSync(paths.log(), { force: true })
 }
 
 function file(name: string) {

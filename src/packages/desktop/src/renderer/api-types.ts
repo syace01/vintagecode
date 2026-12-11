@@ -1,5 +1,5 @@
 import type { DesktopMenuAction, DesktopZoomLevel } from "@opencode/app/desktop-menu"
-import type { UsageResetReport, UsageResetResult } from "@opencode/app/desktop"
+import type { UsageResetProgress, UsageResetReport, UsageResetResult } from "@opencode/app/desktop"
 import type { DesktopNativeBundle } from "@opencode/app/i18n/desktop-native"
 import type { WindowBootstrap } from "../shared/window-bootstrap"
 import type {
@@ -62,6 +62,9 @@ export type ElectronAPI = {
   relaunch(): void
   resetUsage(): Promise<UsageResetResult>
   getUsageResetReport(): Promise<UsageResetReport | null>
+  getUsageResetProgress(): Promise<UsageResetProgress | null>
+  getUsageResetLog(): Promise<string>
+  clearUsageResetLog(): Promise<void>
   getUsageAutoReset(): Promise<boolean>
   setUsageAutoReset(enabled: boolean): Promise<void>
   getUsageAutoContinue(): Promise<number>

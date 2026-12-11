@@ -98,9 +98,33 @@ export const AppGetUsageResetReport = Rpc.make("AppGetUsageResetReport", {
       previous: Schema.optionalKey(Schema.String),
       via: Schema.optionalKey(Schema.String),
       at: Schema.optionalKey(Schema.Number),
+      startedAt: Schema.optionalKey(Schema.Number),
+      durationMs: Schema.optionalKey(Schema.Number),
+      tries: Schema.optionalKey(Schema.Number),
+      automatic: Schema.optionalKey(Schema.Boolean),
+      interrupted: Schema.optionalKey(Schema.String),
     }),
   ),
 })
+
+// While the console holds the app closed it writes its stage to disk. The renderer polls this and
+// the last boot reads it to say where the run went, instead of only whether it worked.
+export const AppGetUsageResetProgress = Rpc.make("AppGetUsageResetProgress", {
+  success: Schema.NullOr(
+    Schema.Struct({
+      stage: Schema.String,
+      at: Schema.optionalKey(Schema.Number),
+      startedAt: Schema.optionalKey(Schema.Number),
+      detail: Schema.optionalKey(Schema.String),
+      pid: Schema.optionalKey(Schema.Number),
+    }),
+  ),
+})
+
+// The full run log, so a failure can be copied in one click instead of hunted in %APPDATA%.
+export const AppGetUsageResetLog = Rpc.make("AppGetUsageResetLog", { success: Schema.String })
+
+export const AppClearUsageResetLog = Rpc.make("AppClearUsageResetLog")
 
 // The auto-reset toggle lives in the main process: it keeps watching the server log while the window is closed.
 export const AppGetUsageAutoReset = Rpc.make("AppGetUsageAutoReset", { success: Schema.Boolean })
@@ -134,6 +158,9 @@ export const AppRpcs = RpcGroup.make(
   AppRelaunch,
   AppResetUsage,
   AppGetUsageResetReport,
+  AppGetUsageResetProgress,
+  AppGetUsageResetLog,
+  AppClearUsageResetLog,
   AppGetUsageAutoReset,
   AppSetUsageAutoReset,
   AppGetUsageAutoContinue,

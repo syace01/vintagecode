@@ -13,8 +13,20 @@ A backlog of 1000 small upgrades for VintageCode, grouped by area. Each line is 
 
 ## The person-only items
 
-These need you, not the agent: the GitHub billing fix, one real key gate inside the
-installed app, the Work.ink dashboard settings, and any payment test with real money.
+This is the one canonical list. `TASKS.md` (under **Open**) and the **What stays blocked**
+section of `MISSION.md` must name exactly these five and nothing more:
+
+1. The GitHub billing fix at <https://github.com/settings/billing>. Until it is paid,
+   Actions cannot run, so the macOS and Linux builds do not exist.
+2. One real key gate inside the installed app: finish a gate and watch the app take the key
+   without a paste.
+3. The second and third gate on one device, to see 36 and then 42 hours.
+4. The reset flow on a clean machine: no saved route, no Tor, then one with a dead saved
+   route (it must relaunch on a direct route once).
+5. `WORKINK_LINK_ID` from the Work.ink dashboard (Key System → link). Optional, but it
+   stops a token from a different link from minting a key.
+
+Any payment test with real money belongs here too, when one exists.
 
 ## Sections
 

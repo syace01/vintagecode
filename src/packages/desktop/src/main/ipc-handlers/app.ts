@@ -89,6 +89,9 @@ export const appHandlers = AppRpcs.toLayer(
           ),
         ),
       AppGetUsageResetReport: () => Effect.sync(() => UsageState.takeReport()),
+      AppGetUsageResetProgress: () => Effect.sync(() => UsageState.readProgress()),
+      AppGetUsageResetLog: () => Effect.sync(() => UsageState.readLog()),
+      AppClearUsageResetLog: () => Effect.sync(() => UsageState.clearLog()),
     })
   }),
 )

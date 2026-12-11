@@ -67,6 +67,36 @@ describe("usage reset", () => {
     expect(transitionUsageReset(dismissed, { type: "reset.confirmed" })).toEqual({ status: "working" })
   })
 
+  test("the boot after a reset shows the report once and dismisses it", () => {
+    const reported = transitionUsageReset(IDLE_USAGE_RESET, {
+      type: "reset.reported",
+      outcome: { ok: true, ip: "203.0.113.9", previous: "198.51.100.4", via: "warp", tries: 1 },
+    })
+
+    expect(reported).toEqual({
+      status: "reported",
+      outcome: { ok: true, ip: "203.0.113.9", previous: "198.51.100.4", via: "warp", tries: 1 },
+    })
+
+    const dismissed = transitionUsageReset(reported, { type: "dialog.dismissed" })
+    expect(dismissed).toEqual(IDLE_USAGE_RESET)
+
+    // A report that arrives late cannot pull a confirmation or a run out of its phase.
+    const confirming = replay([{ type: "reset.requested" }])
+    expect(
+      transitionUsageReset(confirming, {
+        type: "reset.reported",
+        outcome: { ok: true },
+      }),
+    ).toBe(confirming)
+    expect(
+      transitionUsageReset(replay([{ type: "reset.requested" }, { type: "reset.confirmed" }]), {
+        type: "reset.reported",
+        outcome: { ok: false },
+      }),
+    ).toEqual({ status: "working" })
+  })
+
   test("a failure keeps the tool output only when there is some", () => {
     const working = replay([{ type: "reset.requested" }, { type: "reset.confirmed" }])
     expect(transitionUsageReset(working, { type: "reset.failed", reason: "command", detail: "error: no daemon" })).toEqual({

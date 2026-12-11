@@ -96,7 +96,16 @@ const checks: Array<[string, () => boolean]> = [
     return !/\nexit \d/.test(script.slice(taken, removed))
   }],
   ["48 the report is written on both outcomes", () => {
-    return script.includes("$report = @{ ok = [bool]$success") && script.includes("WriteAllText($reportFile")
+    // Multiline table: `ok`, timing and the attempt count must all reach disk for the boot that shows
+    // the result, and the live progress file must be cleaned up with the lock.
+    return (
+      script.includes("$report = @{") &&
+      script.includes("ok = [bool]$success") &&
+      script.includes("durationMs =") &&
+      script.includes("tries = [int]$tries") &&
+      script.includes("WriteAllText($reportFile") &&
+      script.includes("Remove-Item -LiteralPath $progressFile")
+    )
   }],
   ["49 the summary prints even when the launch fails", () => {
     const launch = script.indexOf("Step 'detaching VintageCode from the terminal...'")

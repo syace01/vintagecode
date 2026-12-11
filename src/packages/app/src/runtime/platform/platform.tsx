@@ -50,6 +50,21 @@ export type UsageResetReport = {
   ip?: string
   previous?: string
   via?: string
+  at?: number
+  startedAt?: number
+  durationMs?: number
+  tries?: number
+  automatic?: boolean
+  interrupted?: string
+}
+
+/** Where the reset console is right now, while it holds the app closed and works. */
+export type UsageResetProgress = {
+  stage: string
+  at?: number
+  startedAt?: number
+  detail?: string
+  pid?: number
 }
 
 type PlatformBase = {
@@ -162,6 +177,15 @@ type PlatformBase = {
 
   /** Read and consume the outcome the reset console left for this boot (desktop only) */
   getUsageResetReport?(): Promise<UsageResetReport | null>
+
+  /** Where the reset console is right now, while it works (desktop only) */
+  getUsageResetProgress?(): Promise<UsageResetProgress | null>
+
+  /** The tail of the reset console's log, for one-click reporting (desktop only) */
+  getUsageResetLog?(): Promise<string>
+
+  /** Start the reset log fresh after it was copied (desktop only) */
+  clearUsageResetLog?(): Promise<void>
 
   /** Get whether a usage limit resets the network identity automatically (desktop only) */
   getUsageAutoReset?(): Promise<boolean>

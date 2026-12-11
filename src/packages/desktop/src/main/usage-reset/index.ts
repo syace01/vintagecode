@@ -49,6 +49,9 @@ export async function resetUsage(options: { automatic?: boolean } = {}): Promise
   // replace its window and race two registrations against Cloudflare's rate limit.
   if (UsageState.lockActive()) return { status: "failed", reason: "busy" }
 
+  // One run, one log. The copy action in the dialog hands back this run's story, not a history.
+  UsageState.clearLog()
+
   const cli = await resolveCli()
 
   if (process.platform !== "win32") {

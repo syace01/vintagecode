@@ -1,9 +1,21 @@
 export type UsageResetFailure = "managed" | "command" | "verify" | "busy"
 
+/** What the console left on disk for the boot after a reset. */
+export type UsageResetOutcome = {
+  ok: boolean
+  ip?: string
+  previous?: string
+  via?: string
+  durationMs?: number
+  tries?: number
+  interrupted?: string
+}
+
 /**
  * What the corner control and its dialog can be showing. A press asks first (`confirming`), and only
  * a confirmed press takes `working`, so a second click cannot start a second reset and a misclick
- * never closes the app.
+ * never closes the app. `reported` is the boot after a reset, holding what the console did while the
+ * window was closed.
  */
 export type UsageResetState =
   | { status: "idle" }
@@ -12,6 +24,7 @@ export type UsageResetState =
   | { status: "restarting" }
   | { status: "missing" }
   | { status: "failed"; reason: UsageResetFailure; detail?: string }
+  | { status: "reported"; outcome: UsageResetOutcome }
 
 export type UsageResetEvent =
   | { type: "reset.requested" }
@@ -21,6 +34,7 @@ export type UsageResetEvent =
   | { type: "reset.failed"; reason: UsageResetFailure; detail?: string }
   | { type: "reset.started" }
   | { type: "reset.done" }
+  | { type: "reset.reported"; outcome: UsageResetOutcome }
   | { type: "dialog.dismissed" }
 
 export const IDLE_USAGE_RESET: UsageResetState = { status: "idle" }
@@ -58,6 +72,11 @@ export function transitionUsageReset(state: UsageResetState, event: UsageResetEv
     case "reset.done":
       return state.status === "working" ? { status: "restarting" } : state
 
+    case "reset.reported":
+      // The report is consumed on the first boot after the reset. A run in flight owns the dialog,
+      // so a stale report cannot interrupt it.
+      return state.status === "idle" ? { status: "reported", outcome: event.outcome } : state
+
     case "dialog.dismissed":
       return isUsageResetDialogOpen(state) || state.status === "confirming" ? IDLE_USAGE_RESET : state
   }
@@ -73,8 +92,8 @@ export function isUsageResetConfirmOpen(state: UsageResetState) {
 
 export function isUsageResetDialogOpen(
   state: UsageResetState,
-): state is Extract<UsageResetState, { status: "missing" | "failed" }> {
-  return state.status === "missing" || state.status === "failed"
+): state is Extract<UsageResetState, { status: "missing" | "failed" | "reported" }> {
+  return state.status === "missing" || state.status === "failed" || state.status === "reported"
 }
 
 export function usageResetLabelKey(state: UsageResetState) {

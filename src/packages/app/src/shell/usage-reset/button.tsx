@@ -1,7 +1,7 @@
 import { useDialog } from "@opencode/ui/context/dialog"
 import { Icon } from "@opencode/ui/icon"
 import { Loader } from "@opencode/ui/loader"
-import { createEffect, createSignal, onCleanup, Show } from "solid-js"
+import { createEffect, createSignal, onCleanup, onMount, Show } from "solid-js"
 import { useLanguage } from "@/runtime/i18n/language"
 import { usePlatform } from "@/runtime/platform/platform"
 import { UsageResetConfirmDialog, UsageResetDialog } from "./dialog"
@@ -28,6 +28,16 @@ export function UsageResetButton() {
   const [machine, setMachine] = createSignal<UsageResetState>(IDLE_USAGE_RESET)
 
   const dispatch = (event: UsageResetEvent) => setMachine((state) => transitionUsageReset(state, event))
+
+  // The console runs while the app is closed, so its outcome waits on disk. This mount is the boot
+  // that follows: read the report once, before anything else can claim the dialog.
+  onMount(async () => {
+    const report = await platform.getUsageResetReport?.().catch(() => undefined)
+
+    if (!report) return
+
+    dispatch({ type: "reset.reported", outcome: report })
+  })
 
   // The caller has already confirmed (or retried); the machine is `working` by the time this runs.
   const run = async () => {

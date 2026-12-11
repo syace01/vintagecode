@@ -132,6 +132,18 @@ export const dict = {
   "usageReset.report.failed.title": "Reset finished without free usage",
   "usageReset.report.failed.description":
     "No address had free usage this time. Try again in a few minutes - the free window moves between exits.",
+  "usageReset.report.interrupted":
+    "The last reset stopped before it finished. It was last at: {{stage}}. Run it again to finish.",
+  "usageReset.report.ip": "IP address",
+  "usageReset.report.via": "Route",
+  "usageReset.report.via.warp": "Cloudflare WARP",
+  "usageReset.report.via.tor": "Tor",
+  "usageReset.report.via.direct": "Direct connection",
+  "usageReset.report.tries": "Route attempts",
+  "usageReset.report.duration": "Took",
+  "usageReset.report.seconds": "{{seconds}}s",
+  "usageReset.report.copy": "Copy log",
+  "usageReset.report.copied": "Copied",
   "usageAutoContinue.resumed.title": "Usage reset finished",
   "usageAutoContinue.resumed.description": "Continuing your interrupted prompt.",
   "usageAutoContinue.failed.title": "Usage reset couldn’t resume your prompt",

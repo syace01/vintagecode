@@ -2,12 +2,12 @@ import { Button } from "@opencode/ui/button"
 import { useDialog } from "@opencode/ui/context/dialog"
 import { Dialog, DialogBody, DialogFooter, DialogHeader, DialogTitleGroup } from "@opencode/ui/dialog"
 import { Icon } from "@opencode/ui/icon"
-import { Show } from "solid-js"
+import { createSignal, Show, type JSX } from "solid-js"
 import { useLanguage } from "@/runtime/i18n/language"
 import { usePlatform } from "@/runtime/platform/platform"
 import type { UsageResetFailure, UsageResetState } from "./machine"
 
-type OpenState = Extract<UsageResetState, { status: "missing" | "failed" }>
+type OpenState = Extract<UsageResetState, { status: "missing" | "failed" | "reported" }>
 
 /**
  * A reset closes the app and moves the network route, so the corner control asks before it starts.
@@ -41,9 +41,11 @@ export function UsageResetDialog(props: { state: OpenState; onRetry: () => void 
   const dialog = useDialog()
   const language = useLanguage()
   const platform = usePlatform()
+  const [copied, setCopied] = createSignal(false)
 
   const missing = () => props.state.status === "missing"
   const failure = () => (props.state.status === "failed" ? props.state : undefined)
+  const report = () => (props.state.status === "reported" ? props.state.outcome : undefined)
 
   // The install command stays literal: it is a code token, not copy, and it only exists per platform.
   const command = () => {
@@ -59,7 +61,18 @@ export function UsageResetDialog(props: { state: OpenState; onRetry: () => void 
   const description = () => {
     const value = failure()
 
-    return value ? language.t(failureKey(value.reason)) : language.t("usageReset.missing.description")
+    if (value) return language.t(failureKey(value.reason))
+
+    if (props.state.status === "reported")
+      return props.state.outcome.interrupted
+        ? language.t("usageReset.report.interrupted", { stage: props.state.outcome.interrupted })
+        : language.t(
+            props.state.outcome.ok
+              ? "usageReset.report.ok.description"
+              : "usageReset.report.failed.description",
+          )
+
+    return language.t("usageReset.missing.description")
   }
 
   const retry = () => {
@@ -67,13 +80,19 @@ export function UsageResetDialog(props: { state: OpenState; onRetry: () => void 
     props.onRetry()
   }
 
+  const copyLog = async () => {
+    const log = await platform.getUsageResetLog?.().catch(() => undefined)
+
+    if (!log) return
+
+    await platform.writeClipboardText?.(log).catch(() => undefined)
+    setCopied(true)
+  }
+
   return (
     <Dialog fit containerClass="w-[min(calc(100vw-32px),460px)]!">
       <DialogHeader hideClose>
-        <DialogTitleGroup
-          title={missing() ? language.t("usageReset.missing.title") : language.t("usageReset.failed.title")}
-          description={description()}
-        />
+        <DialogTitleGroup title={title()} description={description()} />
       </DialogHeader>
       <DialogBody>
         <div class="flex flex-col gap-3 px-4">
@@ -109,18 +128,114 @@ export function UsageResetDialog(props: { state: OpenState; onRetry: () => void 
               </pre>
             )}
           </Show>
+          <Show when={report()}>{(value) => <OutcomeRows outcome={value()} />}</Show>
         </div>
       </DialogBody>
       <DialogFooter>
-        <Button variant="ghost" autofocus onClick={() => dialog.close()}>
-          {language.t("common.cancel")}
-        </Button>
-        <Button variant="neutral" onClick={retry}>
-          {language.t("usageReset.retry")}
-        </Button>
+        <Show
+          when={failure()}
+          fallback={
+            <>
+              <Show when={report()}>
+                <Button variant="ghost" icon="check" onClick={() => void copyLog()}>
+                  {language.t(copied() ? "usageReset.report.copied" : "usageReset.report.copy")}
+                </Button>
+              </Show>
+              <Button variant="neutral" autofocus onClick={() => dialog.close()}>
+                {language.t("common.close")}
+              </Button>
+            </>
+          }
+        >
+          <Button variant="ghost" autofocus onClick={() => dialog.close()}>
+            {language.t("common.cancel")}
+          </Button>
+          <Button variant="neutral" onClick={retry}>
+            {language.t("usageReset.retry")}
+          </Button>
+        </Show>
       </DialogFooter>
     </Dialog>
   )
+
+  function title() {
+    if (missing()) return language.t("usageReset.missing.title")
+
+    if (props.state.status === "reported")
+      return language.t(
+        props.state.outcome.ok ? "usageReset.report.ok.title" : "usageReset.report.failed.title",
+      )
+
+    return language.t("usageReset.failed.title")
+  }
+}
+
+// The report is a small table, not prose: what moved, on which route, and how long it took.
+function OutcomeRows(props: {
+  outcome: Extract<UsageResetState, { status: "reported" }>["outcome"]
+}) {
+  const language = useLanguage()
+
+  const seconds = () => {
+    const value = props.outcome.durationMs
+
+    if (value === undefined) return undefined
+
+    return String(Math.max(0, Math.round(value / 1000)))
+  }
+
+  return (
+    <div class="flex flex-col gap-1.5 rounded-md border border-v2-border-border-base bg-v2-background-bg-base px-2.5 py-2">
+      <Show when={props.outcome.ip && props.outcome.previous}>
+        <Row label={language.t("usageReset.report.ip")}>
+          <span dir="ltr" class="font-mono">
+            {props.outcome.previous} → {props.outcome.ip}
+          </span>
+        </Row>
+      </Show>
+      <Show when={props.outcome.ip && !props.outcome.previous}>
+        <Row label={language.t("usageReset.report.ip")}>
+          <span dir="ltr" class="font-mono">
+            {props.outcome.ip}
+          </span>
+        </Row>
+      </Show>
+      <Show when={props.outcome.via}>
+        {(via) => <Row label={language.t("usageReset.report.via")}>{language.t(viaKey(via()))}</Row>}
+      </Show>
+      <Show when={props.outcome.tries}>
+        {(tries) => (
+          <Row label={language.t("usageReset.report.tries")}>
+            {String(tries())}
+          </Row>
+        )}
+      </Show>
+      <Show when={seconds()}>
+        {(value) => (
+          <Row label={language.t("usageReset.report.duration")}>
+            {language.t("usageReset.report.seconds", { seconds: value() })}
+          </Row>
+        )}
+      </Show>
+    </div>
+  )
+}
+
+function Row(props: { label: string; children: JSX.Element }) {
+  return (
+    <div class="flex items-center justify-between gap-3 text-[12px] leading-4">
+      <span class="text-v2-text-text-faint">{props.label}</span>
+      <span class="min-w-0 truncate text-v2-text-text-muted">{props.children}</span>
+    </div>
+  )
+}
+
+function viaKey(via: string) {
+  if (via === "tor") return "usageReset.report.via.tor" as const
+
+  if (via === "warp") return "usageReset.report.via.warp" as const
+
+  return "usageReset.report.via.direct" as const
 }
 
 function failureKey(reason: UsageResetFailure) {

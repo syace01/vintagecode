@@ -93,6 +93,9 @@ $routeFile = Join-Path $stateDirectory 'usage-route.json'
 $reportFile = Join-Path $stateDirectory 'usage-reset-report.json'
 $lockFile = Join-Path $stateDirectory 'usage-reset.lock'
 $logFile = Join-Path $stateDirectory 'usage-reset.log'
+# While the app is closed this file is the only live view of the run: stage, attempt count and the
+# time each stage started. The app polls it so the window it reopens with already knows what happened.
+$progressFile = Join-Path $stateDirectory 'usage-reset-progress.json'
 
 # The automatic window is created hidden, so the transcript is the only visible record for
 # reviewing overnight resets; a manual run keeps its console instead.
@@ -113,6 +116,18 @@ $torProcess = $null
 
 function AddLog($text) {
   try { Add-Content -LiteralPath $logFile -Value ((Get-Date).ToString('s') + ' ' + $text) } catch {}
+}
+
+# Written on every stage change, so a poller can show where the run is without tailing the console.
+function Set-Progress($stage, $detail) {
+  $payload = @{
+    stage = [string]$stage
+    at = [int64]((Get-Date).ToUniversalTime() - [datetime]'1970-01-01T00:00:00Z').TotalMilliseconds
+    startedAt = [int64]($scriptStarted.ToUniversalTime() - [datetime]'1970-01-01T00:00:00Z').TotalMilliseconds
+    pid = $PID
+  }
+  if ($detail) { $payload.detail = [string]$detail }
+  try { [IO.File]::WriteAllText($progressFile, ($payload | ConvertTo-Json -Compress)) } catch {}
 }
 
 function Step($text) { Write-Host "  > $text" -ForegroundColor DarkGray; AddLog ('step ' + $text) }
@@ -151,6 +166,7 @@ $scriptStage = 0
 $script:phaseStarted = $null
 $originalIp = $null
 $finalIp = $null
+$tries = 0
 
 # Each phase prints how long the one before it took, so a slow step is visible while the window is
 # still open instead of only in the total at the end.
@@ -164,6 +180,7 @@ function Phase($text) {
   $script:scriptStage = $script:scriptStage + 1
   Write-Host ''
   Write-Host ("  [" + $script:scriptStage + "] " + $text) -ForegroundColor Cyan
+  Set-Progress $text
 }
 
 $badExitsPath = Join-Path $env:TEMP 'vintagecode-reset-exits.txt'
@@ -733,7 +750,33 @@ $aborted = $false
 $refusals = 0
 $sameIp = 0
 
+# What the console already knows before it touches anything: where this machine exits now, what the
+# previous run left behind, and where the full log lives. The person reads this instead of guessing.
+$previousReport = $null
+
+if (Test-Path -LiteralPath $reportFile -PathType Leaf) {
+  try { $previousReport = Get-Content -LiteralPath $reportFile -Raw | ConvertFrom-Json } catch {}
+}
+
 try {
+  Phase 'checking the current route'
+
+  try { $currentIp = TraceIp } catch { $currentIp = $null }
+
+  if ($currentIp) {
+    Ok ('current exit ' + $currentIp)
+  } else {
+    Note 'the current exit could not be read; the run will still try.'
+  }
+
+  if ($previousReport) {
+    $previousOutcome = 'failed'
+
+    if ($previousReport.ok) { $previousOutcome = 'worked' }
+
+    Note ('last reset ' + $previousOutcome + ' via ' + $previousReport.via + ' - see usage-reset.log')
+  }
+
   Phase 'shutting the old session down'
 
   Step 'closing VintageCode...'
@@ -819,6 +862,7 @@ try {
     # Two route attempts, by result: tor has had its turn, so a third WARP registration would only burn
     # the pool. A failed pass stops and reports instead of cascading.
     for ($attempt = 1; $attempt -le 2; $attempt++) {
+      $tries = $tries + 1
       # The tunnel is already bootstrapping for the second attempt, so a WARP refusal has no dead-end tail.
       StartTorWarm
 
@@ -1032,6 +1076,7 @@ if (-not $warpDone -and -not $aborted) {
     }
 
     if ($torProcess) {
+      $tries = $tries + 1
       Step 'waiting for tor to pick an exit node (up to 60 seconds)...'
 
       $after = $null
@@ -1201,9 +1246,17 @@ if ($success -and $proxy) {
 }
 
 # The app is closed while all of this happens, so the outcome is written for the boot that follows.
-$report = @{ ok = [bool]$success; at = (Get-EpochMs) }
+$report = @{
+  ok = [bool]$success
+  at = (Get-EpochMs)
+  startedAt = [int64]($scriptStarted.ToUniversalTime() - [datetime]'1970-01-01T00:00:00Z').TotalMilliseconds
+  durationMs = [int64]((Get-Date) - $scriptStarted).TotalMilliseconds
+  tries = [int]$tries
+  automatic = [bool]$automatic
+}
 if ($finalIp) { $report.ip = $finalIp }
 if ($originalIp) { $report.previous = $originalIp }
+if ($routeVia) { $report.via = $routeVia }
 if ($routeVia) { $report.via = $routeVia }
 [IO.File]::WriteAllText($reportFile, ($report | ConvertTo-Json -Compress))
 AddLog ('finished success=' + $success + ' via=' + $routeVia)
@@ -1271,6 +1324,7 @@ if ($automatic) {
 Start-Sleep -Seconds $settleSeconds
 
 if ($lockHeld) { Remove-Item -LiteralPath $lockFile -Force -ErrorAction SilentlyContinue }
+Remove-Item -LiteralPath $progressFile -Force -ErrorAction SilentlyContinue
 if ($failure -or ($probeCli -and -not $success)) { exit 1 }
 exit 0
 `

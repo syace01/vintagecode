@@ -70,10 +70,17 @@ Stop instead of inventing work when only blocked items remain.
 
 ## What stays blocked
 
+The canonical list is **The person-only items** in `UPGRADES.md`. These five, and nothing
+else, need a person; `TASKS.md` under **Open** carries the same five.
+
 - **GitHub billing** — Actions cannot run, so macOS and Linux builds do not exist. Fix:
   <https://github.com/settings/billing>, then run the `release` workflow.
 - **One real key gate inside the installed app** — it needs a person to click the Work.ink
   link. Until then, the fixed gate is checked by tests and by the live key server only.
+- **The second and third gate on one device** — needs one person to sit through them, to see
+  36 and then 42 hours.
+- **The reset flow on a clean machine** — no saved route, no Tor, then one with a dead saved
+  route that must relaunch on a direct route once.
 - **`WORKINK_LINK_ID`** — comes from the Work.ink dashboard (Key System → link). Optional.
 
 ## Why not a skill that types "continue"
