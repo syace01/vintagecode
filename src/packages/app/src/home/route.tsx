@@ -6,6 +6,7 @@ import { createHomeProjectsController } from "./projects/controller"
 import { HomeUtilityNav } from "./projects/view"
 import { HomeProjects } from "./projects/region"
 import { createHomeScrollController } from "./scroll"
+import { homeScrollTop, scheduleHomeScrollTop } from "./sidebar-scroll"
 import { createHomeSessionSearchController } from "./sessions/search"
 import { createHomeSessionsController } from "./sessions/controller"
 import { HomeSessions } from "./sessions/region"
@@ -35,8 +36,15 @@ export function Home() {
         class="min-h-0 flex-1 [container-type:size]"
         thumbContainer={scroll.viewport.thumbTrack()}
         thumbHoverTarget={scroll.viewport.hoverTarget()}
-        viewportRef={scroll.viewport.setViewport}
-        onScroll={(event) => scroll.viewport.update(event.currentTarget.scrollTop)}
+        viewportRef={(element) => {
+          scroll.viewport.setViewport(element)
+          // The last visit's offset, applied once the element exists, before the first paint of a scroll.
+          element.scrollTop = homeScrollTop()
+        }}
+        onScroll={(event) => {
+          scroll.viewport.update(event.currentTarget.scrollTop)
+          scheduleHomeScrollTop(event.currentTarget.scrollTop)
+        }}
       >
         <div
           class={`

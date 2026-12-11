@@ -1122,7 +1122,13 @@ Any payment test with real money belongs here too, when one exists.
 383. [ ] **Blocked — needs a design.** There is no skeleton component in `@opencode/ui` (a search of
     `ui/src` for `Skeleton` finds nothing) and no panel that marks itself loading. A skeleton that was not
     looked at would be a guess at the shape, which is the one thing a skeleton must get right.
-384. [ ] Keep the sidebar scroll position across restarts.
+384. [x] Keep the sidebar scroll position across restarts.
+    Proof: new `home/sidebar-scroll.ts` stores the home panel's offset under `home.scrollTop` and reads it
+    back when the scroller mounts (`home/route.tsx`), so the projects and the sessions come back where the
+    person left them — they share one scroller. A write waits 250 ms after the last scroll event, so a
+    wheel gesture stores one number; a NaN, a negative or a storage that throws is ignored and the panel
+    starts at the top. `sidebar-scroll.test.ts` has 6 cases and answers `6 pass, 0 fail`; desktop
+    typecheck reports `No type errors in 3,421 files`. A restart was not tried in a running app.
 385. [x] Add a search box that filters the settings list.
     Proof: it already exists: `settings/search.tsx` is the settings search box, backed by
     `settings/search-machine.ts` (query, highlight, scroll position, expanded results) with its own tests,
