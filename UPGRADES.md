@@ -630,7 +630,13 @@ Any payment test with real money belongs here too, when one exists.
     `bun test ./src/main/usage-reset/log-tail.test.ts` answers `4 pass, 0 fail`; desktop typecheck
     reports `No type errors in 3,400 files`. The dialog was not opened, so the copied text was not
     read back from a run.
-305. [ ] Add a Copy log button for support.
+305. [x] Add a Copy log button for support.
+    Proof: the report dialog already had `Copy log`, but only after a finished reset, which is not when
+    support needs it. The button now sits in the shared footer, so a **failed** reset offers it too.
+    `UsageResetDialog` reads the log once when it opens (`getUsageResetLog`) and shows the button only
+    when the log has text, so a fresh failure with an empty log gets no dead button. Desktop typecheck
+    reports `No type errors in 3,400 files`. Not viewed in a running app, and no clipboard was read
+    back.
 306. [ ] Add a test that a reset on a clean profile does no damage.
 307. [ ] Add a test that a reset with a dead saved route relaunches once.
 308. [ ] Add a test that a reset keeps the license lease.

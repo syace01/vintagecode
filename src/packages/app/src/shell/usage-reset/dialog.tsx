@@ -2,7 +2,7 @@ import { Button } from "@opencode/ui/button"
 import { useDialog } from "@opencode/ui/context/dialog"
 import { Dialog, DialogBody, DialogFooter, DialogHeader, DialogTitleGroup } from "@opencode/ui/dialog"
 import { Icon } from "@opencode/ui/icon"
-import { createSignal, Show, type JSX } from "solid-js"
+import { createSignal, onMount, Show, type JSX } from "solid-js"
 import { useLanguage } from "@/runtime/i18n/language"
 import { usePlatform } from "@/runtime/platform/platform"
 import { resetTimeText, type UsageResetFailure, type UsageResetState } from "./machine"
@@ -56,6 +56,16 @@ export function UsageResetDialog(props: { state: OpenState; onRetry: () => void 
   const language = useLanguage()
   const platform = usePlatform()
   const [copied, setCopied] = createSignal(false)
+  const [hasLog, setHasLog] = createSignal(false)
+
+  // A failed reset is exactly when support asks for the log, so the button needs the same offer as
+  // a finished one. An empty log means no reset has written anything yet, and then there is nothing
+  // to copy.
+  onMount(async () => {
+    const log = await platform.getUsageResetLog?.().catch(() => undefined)
+
+    setHasLog(Boolean(log))
+  })
 
   const missing = () => props.state.status === "missing"
   const failure = () => (props.state.status === "failed" ? props.state : undefined)
@@ -146,19 +156,17 @@ export function UsageResetDialog(props: { state: OpenState; onRetry: () => void 
         </div>
       </DialogBody>
       <DialogFooter>
+        <Show when={report() || hasLog()}>
+          <Button variant="ghost" icon="check" onClick={() => void copyLog()}>
+            {language.t(copied() ? "usageReset.report.copied" : "usageReset.report.copy")}
+          </Button>
+        </Show>
         <Show
           when={failure()}
           fallback={
-            <>
-              <Show when={report()}>
-                <Button variant="ghost" icon="check" onClick={() => void copyLog()}>
-                  {language.t(copied() ? "usageReset.report.copied" : "usageReset.report.copy")}
-                </Button>
-              </Show>
-              <Button variant="neutral" autofocus onClick={() => dialog.close()}>
-                {language.t("common.close")}
-              </Button>
-            </>
+            <Button variant="neutral" autofocus onClick={() => dialog.close()}>
+              {language.t("common.close")}
+            </Button>
           }
         >
           <Button variant="ghost" autofocus onClick={() => dialog.close()}>
