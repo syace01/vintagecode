@@ -33,3 +33,4 @@ desktop.ini
 src/packages/desktop/resources/opencode-cli
 src/packages/desktop/resources/opencode-cli.exe
 src/packages/desktop/resources/opencode-cli.version
+.wrangler/
