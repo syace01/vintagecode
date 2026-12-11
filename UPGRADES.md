@@ -1705,8 +1705,17 @@ Any payment test with real money belongs here too, when one exists.
     a reload: it starts with the reload and is 20 s long; a page that finishes loading cancels it; a page that
     never loads asks for the dialog; loading without a reload does nothing. `9 pass, 0 fail`; desktop typecheck
     reports `No type errors in 3,448 files`. Not tried against a real crashed renderer.
-529. [ ] Add a memory watchdog that warns above 2 GB.
-530. [ ] Add a test for the warning threshold.
+529. [x] Add a memory watchdog that warns above 2 GB.
+    Proof: new `main/native/memory.ts` sums the app's own processes (`app.getAppMetrics()`, kilobytes per
+    process) and answers whether this reading is worth a line. `desktop-initialization.ts` reads it every 30
+    seconds and logs one warning, "app memory above 2 GB", with the byte count. The warning clears only after
+    the number drops to 1.6 GB, so a value that sits at the line does not log on every check.
+530. [x] Add a test for the warning threshold.
+    Proof: `memory.test.ts`: nothing is said under 2 GB; one warning when the app passes 2 GB; a reading of
+    2.0–2.5 GB after the warning adds nothing; a drop to 1.5 GB allows a new warning at 2.3 GB; a value between
+    the two lines keeps its state; the two lines are 2 GB and 1.6 GB; and `workingSetBytes` counts kilobytes and
+    treats a missing reading as zero. `7 pass, 0 fail`; desktop typecheck reports `No type errors in 3,449
+    files`. The warning itself was not seen in a running app.
 531. [ ] **Partly done already.** The button exists ("Export logs" on the error screen and `logs.export` in the
     palette), and it zips this run's logs with a `manifest.json` of versions, platform and paths
     (`main/native/logging.ts`, `exportDebug`). What it does not do is strip a secret from the log files
