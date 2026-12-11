@@ -68,6 +68,18 @@ describe("location dialog steps", () => {
     expect(projects.effects).toEqual([{ type: "focus", active: projectEntryID(opencode) }])
   })
 
+  // "Finish later": Escape on a list that opened directly closes it and leaves the draft exactly as it
+  // was, with no folder added and no workspace picked.
+  test("Escape on a directly opened list closes it and chooses nothing", () => {
+    const closed = transitionLocationDialog(createLocationDialogState(opencode), key("Escape"))
+
+    expect(closed.effects).toEqual([{ type: "close" }])
+    expect(closed.effects.some((effect) => effect.type === "project.add" || effect.type === "workspace.select")).toBe(
+      false,
+    )
+    expect(closed.handled).toBe(true)
+  })
+
   // Pressing Mod+O again on the server step used to wipe its search and its way back.
   test("Open project on the server step keeps its search and history", () => {
     const servers = run([openProject("add"), query("apo")])

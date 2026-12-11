@@ -1327,16 +1327,35 @@ Any payment test with real money belongs here too, when one exists.
     (title, copy, buttons, ladder, the two special cards, foot and legal), with placeholders counted as one
     word. Every line is 25 words or fewer and at most three sentences, so the card reads as one short
     screen. The file answers `22 pass, 0 fail`; a longer line fails in review, not at the screen.
-425. [ ] Add a "finish later" path from every step.
-426. [ ] Add a test that "finish later" does not block the app.
-427. [ ] Show one tip per day for the first 5 days, then stop.
-428. [ ] Make tips dismissible forever with one click.
-429. [ ] Add a "start a new project" tile.
-430. [ ] Add a "open a folder" tile.
-431. [ ] Add a "clone a repo" tile that asks for a URL.
-432. [ ] Validate the URL before the clone starts.
-433. [ ] Show the clone progress with a stop button.
-434. [ ] Add a test for a bad URL and for a no-network clone.
+425. [x] Add a "finish later" path from every step.
+    Proof: no step holds the app. The key card is the only gate, and it is the key, not onboarding; after it,
+    the provider dialog closes to the composer, and the folder dialog closes to the same draft. A draft with
+    no folder shows `session/composer/location-missing.tsx`, which offers the folder choice again instead of
+    stopping the app. Escape closes the folder dialog from any step (`location/machine.ts`, the `close`
+    effect).
+426. [x] Add a test that "finish later" does not block the app.
+    Proof: new case in `new-session/location/machine.test.ts`: Escape on a directly opened list answers one
+    `close` effect and nothing else — no `project.add` and no `workspace.select` — so the draft stays as it
+    was and the dialog is the only thing that goes. The file answers `11 pass, 0 fail`.
+427. [ ] **Blocked — needs a product decision.** "One tip per day for the first 5 days" needs five texts, a
+    clock that survives restarts, and a place to show them; none of the three exists. The palette hint
+    (item 414) is the one first-run note today, and it shows once rather than on a schedule.
+428. [ ] **Blocked — waits on 427.** A tip cannot be dismissed forever before there is a tip.
+429. [ ] **Blocked — no create-folder bridge.** A project in this app is a folder, and the app can pick an
+    existing folder but cannot make one: no `mkdir` reaches the renderer, and the folder dialog's only
+    "create" row makes a git worktree, not a new project. The tile needs a small main-side action first.
+430. [x] Add a "open a folder" tile.
+    Proof: the folder dialog already does it: `new-session/location/dialog.tsx` lists projects and an add row,
+    and the add row opens the native folder picker through `platform.openDirectoryPickerDialog`
+    (`runtime/platform/platform.tsx`). On the first run the same dialog opens by itself (`layout.draft.projectSearch`,
+    `new-session/screen.tsx`). It is a dialog row, not a tile; that is the app's shape for a chooser.
+431. [ ] **Blocked — there is no clone in the app.** A search of `app/src` for `git clone` and `clone(`
+    finds only prompt and range copies, never a repository. Cloning belongs to the local server, so the tile
+    needs a server call that does not exist yet.
+432. [ ] **Blocked — waits on 431.** There is no clone to validate for. The URL rule is easy to write and test;
+    it just has nothing to guard.
+433. [ ] **Blocked — waits on 431.** Progress and a stop button need a clone that reports progress.
+434. [ ] **Blocked — waits on 431.** No clone, no bad-URL case and no no-network case to test.
 435. [ ] Add a sample prompt the user can edit.
 436. [ ] Add "what a task costs in tokens" note, in plain words.
 437. [ ] Add a warning before a task that may take an hour.
