@@ -594,6 +594,32 @@ describe("gate callback", () => {
       new Response(JSON.stringify({ valid }), { status: 200, headers: { "content-type": "application/json" } })) as typeof fetch
   }
 
+  test("the callback trace keeps the first six characters of the token and no more", async () => {
+    stubGate()
+
+    const token = "wwtok-1234567890abcdef"
+    const lines: string[] = []
+    const original = console.log
+
+    console.log = (line: unknown) => {
+      lines.push(String(line))
+    }
+
+    try {
+      const response = await call(`/v1/gate/workink/callback?uid=vc-device-1&token=${token}`, { keys: [] })
+      expect(response.status).toBe(200)
+    } finally {
+      console.log = original
+    }
+
+    const trace = lines
+      .map((line) => JSON.parse(line) as Record<string, unknown>)
+      .find((line) => line.event === "gate_callback")
+
+    expect(trace).toMatchObject({ event: "gate_callback", token: "wwtok-…", result: "ok" })
+    expect(lines.join("\n")).not.toContain(token)
+  })
+
   test("a mistyped KEY_DAYS cannot mint a key that never ends", async () => {
     stubGate()
 

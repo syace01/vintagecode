@@ -10,6 +10,7 @@
 
 import { ladder, nextStep, parseTiers, TIERS } from "./ladder"
 import { signLease } from "./lease"
+import { redactToken } from "./log"
 import { consumeToken, overrideDestination } from "./workink"
 
 type Statement = {
@@ -248,6 +249,12 @@ async function callback(url: URL, env: Env) {
   if (!uid || !token) return page("That link is incomplete", "Open the key screen in VintageCode and try again.", 400)
 
   const gate = await consumeToken(env.WORKINK_API_BASE, token, env.WORKINK_API_KEY)
+
+  // One trace line per callback, with the token cut to its first characters. Support can match a
+  // report to a gate attempt, and the line holds nothing that could be replayed.
+  console.log(
+    JSON.stringify({ event: "gate_callback", token: redactToken(token), result: gate.ok ? "ok" : gate.reason }),
+  )
 
   if (!gate.ok) {
     if (gate.reason === "unavailable") {

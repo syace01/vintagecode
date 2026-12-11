@@ -420,7 +420,15 @@ Any payment test with real money belongs here too, when one exists.
     500, and a failing key lookup that names the route and keeps the key out of both the request
     line and the error line (the error line used to print the raw path). 67 keystore tests pass. Not
     deployed, so no line was read back from live Workers logs.
-57. [ ] Redact tokens in logs, keep the first 6 characters only.
+57. [x] Redact tokens in logs, keep the first 6 characters only.
+    Proof: `keystore/src/log.ts` adds `redactToken`, which trims, keeps the first 6 characters and
+    then an ellipsis, and hides a value of 12 characters or fewer whole, because 6 of 8 is most of
+    the secret. The callback now writes one `gate_callback` trace line holding the redacted token
+    and the result, so support can match a report to a gate attempt. `log.test.ts` pins the cut, the
+    short case, the 12/13 boundary and a padded value; a callback case runs a real 200 gate and
+    checks the trace carries `wwtok-…` and that no line holds the whole token. 72 keystore tests
+    pass. Not deployed. The app's own log view redacts keys and tokens at display time in
+    `runtime/redact.ts`, which is a separate change and masks the value whole.
 58. [ ] Add a D1 index on `leases.device_id`.
 59. [ ] Add a D1 index on `gate_tokens.created_at` for cleanup.
 60. [ ] Add a daily cleanup of gate tokens older than 10 minutes.
