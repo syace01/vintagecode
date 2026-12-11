@@ -707,6 +707,8 @@ export const dict = {
   "home.projects": "Projects",
   "home.projects.all": "All projects",
   "home.project.add": "Add project",
+  "home.project.copyPath": "Copy path",
+  "home.project.copied": "Path copied",
   "home.project.missing.title": "Project folder not found",
   "home.project.missing.description": "The folder for {{name}} no longer exists.",
   "home.recentlyClosed": "Recently closed",

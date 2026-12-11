@@ -1112,15 +1112,34 @@ Any payment test with real money belongs here too, when one exists.
     model and its test only, and no CSS hook (`data-font-size`, a `--font-size` variable) exists. A
     3-step row would store a number that changes nothing on screen. The size control that does take effect
     is the **Zoom** row next to it. A font size setting needs the UI scale to read the value first.
-380. [ ] Check the layout at 200 percent zoom.
-381. [ ] Check the layout at 1024×640.
-382. [ ] Remove horizontal scroll at 800 px width.
-383. [ ] Add a loading skeleton for long panels.
+380. [ ] **Blocked — needs a screen and an eye.** A zoom check is a look at the running app at 200 percent: the
+    code says nothing about what overlaps. The app has a **Zoom** row in Appearance
+    (`settings/appearance/appearance.tsx`, `appearance.zoom`), so the setting is there to check.
+381. [ ] **Blocked — needs a screen and an eye.** A window at 1024×640 must be looked at; no test measures the
+    layout.
+382. [ ] **Blocked — same reason.** Horizontal scroll at 800 px width shows itself only on screen. The
+    candidates a reader can list (`min-w-` and fixed widths in the shell) are guesses until someone sees it.
+383. [ ] **Blocked — needs a design.** There is no skeleton component in `@opencode/ui` (a search of
+    `ui/src` for `Skeleton` finds nothing) and no panel that marks itself loading. A skeleton that was not
+    looked at would be a guess at the shape, which is the one thing a skeleton must get right.
 384. [ ] Keep the sidebar scroll position across restarts.
-385. [ ] Add a search box that filters the settings list.
-386. [ ] Add a "copy path" action on project rows.
-387. [ ] Add a "reveal in file manager" action.
-388. [ ] Add a right-click menu on project rows.
+385. [x] Add a search box that filters the settings list.
+    Proof: it already exists: `settings/search.tsx` is the settings search box, backed by
+    `settings/search-machine.ts` (query, highlight, scroll position, expanded results) with its own tests,
+    and `settings/search-catalog.ts` holds the entries it finds, keybinds included. Not typed in.
+386. [x] Add a "copy path" action on project rows.
+    Proof: the project menu (`home/projects/menu.tsx`) has a new **Copy path** item. It copies
+    `project.worktree` — the folder the project was opened from — through `Platform.writeClipboardText()`,
+    then shows a "Path copied" toast. The menu opens from the row's dots button and from a right click.
+    Desktop typecheck reports `No type errors in 3,419 files`. The copy was not tried in a running app.
+387. [x] Add a "reveal in file manager" action.
+    Proof: it already exists: `home/projects/reveal.ts` (`useRevealProject`) calls `Platform.revealPath()`
+    for a local server, and the project menu shows that item under the platform's own file-manager name
+    (`file-manager.ts`). It is desktop only, and it says so when the folder is gone
+    (`home.project.missing.title`).
+388. [x] Add a right-click menu on project rows.
+    Proof: it already exists: the project row in `home/projects/view.tsx` opens its menu on `onContextMenu`
+    as well as from the dots button, and `ProjectMenuItems` holds the items. Item 386 added one more.
 389. [ ] Add an empty state for every panel.
 390. [ ] Write the empty state text as a next action, not an apology.
 391. [ ] Add a spinner that stops after 10 seconds with an error.

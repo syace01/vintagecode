@@ -3,6 +3,7 @@ import { Menu } from "@opencode/ui/menu"
 import { useLanguage } from "@/runtime/i18n/language"
 import { usePlatform } from "@/runtime/platform/platform"
 import type { ServerConnection } from "@/runtime/server/registry"
+import { showToast } from "@/shell/notifications/toast"
 import type { LocalProject } from "@/shell/state/layout"
 import { fileManagerApp } from "./file-manager"
 
@@ -23,6 +24,15 @@ export function ProjectMenuItems(props: {
 
   const platform = usePlatform()
 
+  // The path of the project folder, for a bug report or a terminal. It is the worktree: the folder the
+  // project was opened from, never a session's own directory.
+  const copyPath = async () => {
+    const path = props.project.worktree
+
+    await (platform.writeClipboardText?.(path) ?? navigator.clipboard.writeText(path)).catch(() => undefined)
+    showToast({ title: language.t("home.project.copied") })
+  }
+
   return (
     <>
       <Menu.Item onSelect={() => props.onOpenProjectNewSession(props.server, props.project.worktree)}>
@@ -36,6 +46,7 @@ export function ProjectMenuItems(props: {
       <Menu.Item onSelect={() => props.onEditProject(props.server, props.project)}>
         {language.t("dialog.project.edit.title")}
       </Menu.Item>
+      <Menu.Item onSelect={() => void copyPath()}>{language.t("home.project.copyPath")}</Menu.Item>
       <Show when={props.canRevealProject(props.server)}>
         <Menu.Item onSelect={() => props.onRevealProject(props.server, props.project)}>
           {language.t(
