@@ -10,8 +10,10 @@ blockmap and `latest.yml`, points `site/updates` at the new tag, deploys both Pa
 projects, then checks the three public URLs. The token comes from `git credential fill`
 and is never printed. `--skip-build` uses the installer already in `dist/`.
 
-The long backlog is in `UPGRADES.md`: 1000 upgrades in 20 areas. This file holds the
-current work; that file holds everything else.
+The daily list is `UPGRADES-AUTO.md`: 100 upgrades that need no person, no GUI, no payment and no
+GitHub Actions. Work it first, top to bottom, and tick with proof. The long backlog is
+`UPGRADES.md`: 1000 upgrades in 20 areas, many of which need a person. This file holds the
+current work; those two hold everything else.
 
 The agent works through this list top to bottom. When the user says "continue", take the
 first unchecked item, do it, run its check, commit, and tick it. Do not skip a blocked
