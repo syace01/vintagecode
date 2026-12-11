@@ -1678,8 +1678,18 @@ Any payment test with real money belongs here too, when one exists.
 522. [ ] Add a "safe mode" start that loads no plugins.
 523. [ ] Document safe mode in one line.
 524. [ ] Add a test that safe mode starts with a broken plugin.
-525. [ ] Catch an unhandled promise rejection and log it.
-526. [ ] Add a test for the rejection handler.
+525. [x] Catch an unhandled promise rejection and log it.
+    Proof: new `runtime/errors/report.ts`: `installErrorLog(window, log)` listens for `unhandledrejection` and
+    `error` and writes one line for each — the error's name, its message and the first three frames, put through
+    `redactSecrets` first, cut at 2,000 characters. The desktop renderer installs it in `renderer/index.tsx`
+    with `console.error` as the sink, which electron-log already spies into `main.log`, so no new channel was
+    needed. A failed image load fires `error` without an error and writes nothing.
+526. [x] Add a test for the rejection handler.
+    Proof: `report.test.ts` uses a fake target that records its listeners: a rejection and an error each write
+    one line; a key inside a message comes out as `sk-***`; a reason that is not an error still gets a line; a
+    5,000-character message is cut to 2,001 with an ellipsis; an error event with only a message uses the
+    message; a bare event writes nothing; and the returned function removes both listeners and stops the log.
+    `8 pass, 0 fail`; desktop typecheck reports `No type errors in 3,447 files`.
 527. [ ] Catch a crashed renderer and reload it once.
 528. [ ] Add a test for a single reload, not a loop.
 529. [ ] Add a memory watchdog that warns above 2 GB.

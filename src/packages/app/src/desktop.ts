@@ -1,5 +1,7 @@
 export { AppBaseProviders, AppInterface, preloadRoute } from "./app"
 
+export { describeError, describeRejection, installErrorLog } from "./runtime/errors/report"
+
 export { useCommand } from "./shell/commands/command"
 
 export { currentRoute, type LayoutRoute, useCurrentRoute } from "./shell/state/layout"
