@@ -67,6 +67,7 @@ export type ElectronAPI = {
   getUsageResetLog(): Promise<string>
   clearUsageResetLog(): Promise<void>
   logGateError(code: string, message: string): Promise<void>
+  logGateTiming(seconds: number, outcome: string): Promise<void>
   getUsageAutoReset(): Promise<boolean>
   setUsageAutoReset(enabled: boolean): Promise<void>
   getUsageAutoContinue(): Promise<number>
@@ -87,6 +88,7 @@ export type ElectronAPI = {
   exportDebugLogs(): Promise<string>
   readDebugLog(): Promise<string>
   revealDebugLog(): Promise<void>
+  getSampleProjectPath(): Promise<string | null>
   setForceFocus(enabled: boolean): Promise<void>
   getSpellcheckEnabled(): Promise<boolean>
   setSpellcheckEnabled(enabled: boolean): Promise<void>

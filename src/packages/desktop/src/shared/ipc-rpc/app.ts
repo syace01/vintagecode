@@ -43,6 +43,8 @@ export const AppExportDebugLogs = Rpc.make("AppExportDebugLogs", { success: Sche
 
 export const AppReadDebugLog = Rpc.make("AppReadDebugLog", { success: Schema.String })
 
+export const AppGetSampleProjectPath = Rpc.make("AppGetSampleProjectPath", { success: Schema.NullOr(Schema.String) })
+
 export const AppRevealDebugLog = Rpc.make("AppRevealDebugLog")
 
 export const AppSetForceFocus = Rpc.make("AppSetForceFocus", {
@@ -148,6 +150,13 @@ export const AppLogGateError = Rpc.make("AppLogGateError", {
   payload: { code: Schema.String, message: Schema.String, at: Schema.Number },
 })
 
+// How long a gate took, and how it ended. A slow network then reads as a number in license.log
+// instead of a support guess, and the outcome says whether the wait ended in a key, a refusal or
+// the deadline.
+export const AppLogGateTiming = Rpc.make("AppLogGateTiming", {
+  payload: { seconds: Schema.Number, outcome: Schema.String, at: Schema.Number },
+})
+
 // The auto-reset toggle lives in the main process: it keeps watching the server log while the window is closed.
 export const AppGetUsageAutoReset = Rpc.make("AppGetUsageAutoReset", { success: Schema.Boolean })
 
@@ -174,6 +183,7 @@ export const AppRpcs = RpcGroup.make(
   AppExportDebugLogs,
   AppReadDebugLog,
   AppRevealDebugLog,
+  AppGetSampleProjectPath,
   AppSetForceFocus,
   AppGetSpellcheckEnabled,
   AppSetSpellcheckEnabled,
@@ -191,4 +201,5 @@ export const AppRpcs = RpcGroup.make(
   AppGetUsageAutoContinue,
   AppClearUsageAutoContinue,
   AppLogGateError,
+  AppLogGateTiming,
 )

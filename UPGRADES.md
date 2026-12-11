@@ -327,7 +327,18 @@ Any payment test with real money belongs here too, when one exists.
     `button` or `input`, so Tab order needed nothing. Checks: desktop typecheck reports `No type
     errors in 3,424 files`, 66 license tests pass, and the i18n tests pass 21. Not tried with a
     keyboard in a running app, so the focus order is unverified.
-46. [ ] Log the gate duration so slow networks are visible.
+46. [x] Log the gate duration so slow networks are visible.
+    Proof: a new RPC `AppLogGateTiming` in `shared/ipc-rpc/app.ts` writes `gate timing {seconds,
+    outcome, at}` as an info line through the existing `license` scope, so it lands in the same
+    `license.log` as the error lines. The renderer gets `api.logGateTiming(...)`. `gate.tsx` anchors
+    the wait in `watchForKey()`, so a gate resumed after a restart reports the whole wait rather
+    than the part since the restart, and reports once at every end: `key_received`,
+    `refused_<status>`, `no_lease`, `verify_<reason>`, `network`, `timeout`, `claim_<status>` and
+    `cancelled`. A pasted key has no wait, so it logs nothing, and a failed log call is swallowed,
+    so a timing line can never hold up a gate. Proof: desktop typecheck reports `No type errors in
+    3,425 files` (the RPC payload is typed, so a mismatch between renderer, preload and handler
+    fails here), 66 license tests pass, 366 main-process tests pass, and the i18n tests pass 21. No
+    timing line was read back from a real `license.log`, because no gate was run.
 47. [ ] Cut the gate to two requests: status, then activate.
 48. [x] Cache the status answer for 30 seconds to survive double clicks.
     Proof: `refreshLadder()` keeps one answer per device in a module copy and reuses it while

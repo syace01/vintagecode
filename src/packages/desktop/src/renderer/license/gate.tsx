@@ -103,6 +103,8 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
   let copiedTimer: ReturnType<typeof setTimeout> | undefined
   let firstAction: HTMLButtonElement | undefined
   let keyField: HTMLInputElement | undefined
+  // When the wait for a key began, for the timing line. 0 when no gate is running.
+  let gateStarted = 0
   let attempted = ""
 
   // One network step at a time. While one runs, nothing that would start a second can be pressed,
@@ -199,6 +201,21 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
     const at = Date.now()
     localStorage.setItem(STORAGE.checkedAt, String(at))
     setCheckedAt(at)
+  }
+
+  // A gate that takes four minutes is a network problem, not a user problem, and the run's log is
+  // where that becomes visible. The wait start is the anchor, so a gate resumed after a restart
+  // reports the whole wait, not the part since the restart. A pasted key has no wait to report.
+  function reportTiming(outcome: string) {
+    const started = gateStarted
+    gateStarted = 0
+    if (started <= 0) return
+
+    try {
+      void props.api.logGateTiming(Math.round((Date.now() - started) / 1000), outcome).catch(() => undefined)
+    } catch {
+      // A timing line must never hold up a gate.
+    }
   }
 
   function stopPoll() {
@@ -378,6 +395,7 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
         setNoSeats(data.error === "no_seats")
         setPhase("locked")
         setNotice("")
+        reportTiming(`refused_${response.status}`)
         setCode(errorCode(data.error ?? `http_${response.status}`))
         setError(key ? language.t(key) : language.t("license.error.generic", { status: response.status }))
         report()
@@ -387,6 +405,7 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
       if (!data.lease) {
         setPhase("locked")
         setNotice("")
+        reportTiming("no_lease")
         setCode(errorCode("no_lease"))
         setError(language.t("license.error.noLease"))
         report()
@@ -402,12 +421,14 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
         setNotice("")
         // The verifier names the fault, so support gets `E-DEVICE` for a lease minted for another
         // machine instead of one flat "verify" code for every way a lease can fail.
+        reportTiming(`verify_${verified.reason}`)
         setCode(errorCode(verified.reason))
         setError(`${language.t("license.error.verify")} (${verified.reason})`)
         report()
         return
       }
 
+      reportTiming("key_received")
       localStorage.setItem(STORAGE.lease, data.lease)
       // The key is now a lease on this device, so there is nothing left to resume.
       localStorage.removeItem(STORAGE.pending)
@@ -418,6 +439,7 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
     } catch {
       setPhase("locked")
       setNotice("")
+      reportTiming("network")
       // The last key this card tried is kept, so the same call can be made again without a paste.
       setCanRetry(true)
       setCode(errorCode("network"))
@@ -464,6 +486,7 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
   // Polls /v1/claim from `startedAt` until the deadline. A fresh gate and a wait resumed after a
   // restart share it, so both end the same way.
   function watchForKey(startedAt: number) {
+    gateStarted = startedAt
     const deadline = startedAt + CLAIM_TIMEOUT_MS
 
     poll = setInterval(async () => {
@@ -471,6 +494,7 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
         stopPoll()
         localStorage.removeItem(STORAGE.pending)
         setPhase("locked")
+        reportTiming("timeout")
         setCode(errorCode("timeout"))
         setError(language.t("license.error.timeout") ?? "")
         report()
@@ -500,6 +524,7 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
           stopPoll()
           localStorage.removeItem(STORAGE.pending)
           setPhase("locked")
+          reportTiming(`claim_${response.status}`)
           setCode(errorCode(`claim_${response.status}`))
           setError(language.t("license.error.claimStatus", { status: response.status }) ?? "")
           report()
@@ -520,6 +545,7 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
   }
 
   function cancel() {
+    reportTiming("cancelled")
     stopPoll()
     localStorage.removeItem(STORAGE.pending)
     setPhase("locked")
