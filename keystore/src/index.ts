@@ -80,48 +80,79 @@ let startedAt = 0
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url)
+    const started = Date.now()
 
     if (!startedAt) startedAt = Date.now()
 
-    if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors })
+    const response = await dispatch(request, url, env)
 
-    try {
-      const allowed = allowedMethods(url.pathname)
+    // One line per request, in JSON, so a log query can chart route, status and time without
+    // reading prose. The route is the branch that answered, not the URL, so a query string and a
+    // key path never reach the log.
+    console.log(
+      JSON.stringify({
+        event: "request",
+        route: routeName(url.pathname, request.method),
+        status: response.status,
+        ms: Date.now() - started,
+      }),
+    )
 
-      if (allowed && !allowed.includes(request.method)) {
-        return new Response(JSON.stringify({ error: "method_not_allowed", code: errorCode("method_not_allowed") }), {
-          status: 405,
-          headers: { ...cors, "content-type": "application/json", allow: allowed.join(", ") },
-        })
-      }
-
-      if (url.pathname === "/health") return await health(env)
-
-      if (url.pathname === "/version") {
-        return json({ name: "vintagecode-license", version: env.CF_VERSION_METADATA?.id ?? env.VERSION ?? "dev" })
-      }
-
-      if (url.pathname === "/v1/status") return await status(url, env)
-
-      const keyPath = url.pathname.match(keyLookupPath)
-      if (keyPath) return await lookup(keyPath[1]!, request, env)
-
-      if (url.pathname === "/v1/gate/workink/start") return await start(request, url, env)
-
-      if (url.pathname === "/v1/gate/workink/callback") return await callback(url, env)
-
-      if (url.pathname === "/v1/gate/workink/status") return await status(url, env)
-
-      if (url.pathname === "/v1/claim") return await claim(url, env)
-
-      if (url.pathname === "/v1/activate" && request.method === "POST") return await activate(request, url, env)
-
-      return json({ error: "not_found" }, 404)
-    } catch (error) {
-      console.error("license request failed", { path: url.pathname, error: String(error) })
-      return json({ error: "server" }, 500)
-    }
+    return response
   },
+}
+
+// The route a path lands on, for the request log. A key path is reported as its family, so the key
+// itself cannot end up in a log line.
+function routeName(pathname: string, method: string) {
+  if (method === "OPTIONS") return "preflight"
+  if (keyLookupPath.test(pathname)) return "/v1/key"
+  if (routes[pathname]) return pathname
+
+  return "not_found"
+}
+
+// Everything the worker answers. It keeps its own try/catch, so this never throws: the caller gets
+// a response to log in every case, including the 500 one.
+async function dispatch(request: Request, url: URL, env: Env): Promise<Response> {
+  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors })
+
+  try {
+    const allowed = allowedMethods(url.pathname)
+
+    if (allowed && !allowed.includes(request.method)) {
+      return new Response(JSON.stringify({ error: "method_not_allowed", code: errorCode("method_not_allowed") }), {
+        status: 405,
+        headers: { ...cors, "content-type": "application/json", allow: allowed.join(", ") },
+      })
+    }
+
+    if (url.pathname === "/health") return await health(env)
+
+    if (url.pathname === "/version") {
+      return json({ name: "vintagecode-license", version: env.CF_VERSION_METADATA?.id ?? env.VERSION ?? "dev" })
+    }
+
+    if (url.pathname === "/v1/status") return await status(url, env)
+
+    const keyPath = url.pathname.match(keyLookupPath)
+    if (keyPath) return await lookup(keyPath[1]!, request, env)
+
+    if (url.pathname === "/v1/gate/workink/start") return await start(request, url, env)
+
+    if (url.pathname === "/v1/gate/workink/callback") return await callback(url, env)
+
+    if (url.pathname === "/v1/gate/workink/status") return await status(url, env)
+
+    if (url.pathname === "/v1/claim") return await claim(url, env)
+
+    if (url.pathname === "/v1/activate" && request.method === "POST") return await activate(request, url, env)
+
+    return json({ error: "not_found" }, 404)
+  } catch (error) {
+    console.error("license request failed", { path: url.pathname, error: String(error) })
+    return json({ error: "server" }, 500)
+  }
 }
 
 // `/health` answers the watcher and the About dialog: is the database reachable, which build runs,

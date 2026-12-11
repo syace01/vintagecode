@@ -754,6 +754,66 @@ describe("gate start throttle", () => {
   })
 })
 
+describe("request log", () => {
+  // `console.log` is replaced for one call and put back in a `finally`, so a failed assertion cannot
+  // leave the rest of the file silent.
+  const captured = async (run: () => Promise<Response>) => {
+    const lines: string[] = []
+    const original = console.log
+    let response: Response
+
+    console.log = (line: unknown) => {
+      lines.push(String(line))
+    }
+
+    try {
+      response = await run()
+    } finally {
+      console.log = original
+    }
+
+    return { response: response!, lines, line: JSON.parse(lines.at(-1) ?? "{}") as Record<string, unknown> }
+  }
+
+  test("a served request logs one JSON line with route, status and duration", async () => {
+    const { response, lines, line } = await captured(() => call("/health?probe=1", { keys: [] }))
+
+    expect(response.status).toBe(200)
+    expect(lines).toHaveLength(1)
+    expect(line).toMatchObject({ event: "request", route: "/health", status: 200 })
+    expect(typeof line.ms).toBe("number")
+    expect(line.ms as number).toBeGreaterThanOrEqual(0)
+    // The query string is not part of the line: the route was chosen from the path alone.
+    expect(lines[0]).not.toContain("probe")
+  })
+
+  test("a key path is logged as its family, so the key stays out", async () => {
+    const { line, lines } = await captured(() => call("/v1/key/VC-AAAAA-BBBBB-CCCCC-DDDDD", { keys: [key] }))
+
+    expect(line).toMatchObject({ route: "/v1/key", status: 200 })
+    expect(lines[0]).not.toContain(key.key)
+  })
+
+  test("a preflight and an unknown path still log a line", async () => {
+    const preflight = await captured(() =>
+      worker.fetch(new Request("https://license.test/v1/status", { method: "OPTIONS" }), env({ keys: [] })),
+    )
+
+    expect(preflight.line).toMatchObject({ route: "preflight", status: 204 })
+
+    const missing = await captured(() => call("/v1/nothing", { keys: [] }))
+
+    expect(missing.line).toMatchObject({ route: "not_found", status: 404 })
+  })
+
+  test("a route that throws logs status 500", async () => {
+    // `down: true` makes every D1 call throw, so `/v1/status` fails inside the router.
+    const { line } = await captured(() => call("/v1/status?uid=vc-device-1", { down: true }))
+
+    expect(line).toMatchObject({ route: "/v1/status", status: 500 })
+  })
+})
+
 describe("throttle sweep", () => {
   test("a dead window is swept on the first hit of a live one", async () => {
     const current = Math.floor(Date.now() / (600 * 1000))
