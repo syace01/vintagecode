@@ -235,9 +235,12 @@ Any payment test with real money belongs here too, when one exists.
     `LICENSE_KID` (`license/config.ts`, the same id live `/health` prints). The line is hidden
     when the platform gives no id, so a web build shows no empty row. The key
     `settings.about.licenseKid` is in `en.ts` only, as the other `license.*` keys are; other
-    locales fall back to English. Proof: desktop typecheck reports `No type errors in 3,400
-    files`, 57 license tests pass, and the i18n tests pass 21. Not viewed in a running app, so the
-    row and its place in the panel were not seen.
+    locales fall back to English. A review found the gap in the first version: the About panel sits
+    behind the gate, so a user who cannot pass the gate cannot read the id there, which is exactly
+    when support asks for it. The gate card now prints the same id under its legal line, from the
+    same `LICENSE_KID` constant (key `license.keyId`), so a locked user can name the key build too.
+    Proof: desktop typecheck reports `No type errors in 3,401 files`, 57 license tests pass, and
+    the i18n tests pass 21. Not viewed in a running app, so neither line was seen.
 33. [ ] Add a "verify key" action that re-checks the lease against the server now.
 34. [x] Show the last successful check time.
     Proof: the chip carries `last check 09:05` (key `license.checked`, class `fc-gate-chip-checked`);

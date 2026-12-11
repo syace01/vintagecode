@@ -21,6 +21,7 @@ import {
   CLAIM_TIMEOUT_MS,
   CLAIM_URL,
   GATE_START,
+  LICENSE_KID,
   LICENSE_PUBLIC_KEY,
   LICENSE_URL,
   SITE_URL,
@@ -712,6 +713,10 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
               </div>
 
               <p class="fc-gate-legal">{language.t("license.legal")}</p>
+              {/* The About panel sits behind this card, so a user who cannot pass the gate cannot
+                  read the id there. Support asks for it exactly when the gate fails, so it is here
+                  too, from the same constant that verifies the lease. */}
+              <p class="fc-gate-legal">{language.t("license.keyId", { kid: LICENSE_KID })}</p>
             </div>
           </div>
         }

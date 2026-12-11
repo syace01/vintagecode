@@ -57,6 +57,7 @@ export const dict = {
   "license.copied": "Copied",
   "license.foot": "Keys are free. Work.ink covers the server bill.",
   "license.legal": "No account and no tracking. The key is kept on this machine.",
+  "license.keyId": "Key id {{kid}} · quote it in a support message.",
   "license.why": "Why do I need this?",
   "license.chip": "{{plan}} · {{hours}}h left",
   "license.chip.detail": "{{plan}} · {{hours}} h {{minutes}} m left",
