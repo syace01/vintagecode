@@ -2086,9 +2086,21 @@ Any payment test with real money belongs here too, when one exists.
     Proof: new `scripts/release-sums.test.ts`, 7 cases: only release files are summed and the order is stable; a line is
     the `sha256sum` shape; an unchanged file matches; one changed byte is caught; a listed file that is absent is
     `missing`, not `changed`; a comment or a stray line is skipped; the binary star form is read. `7 pass, 0 fail`.
-593. [ ] Keep the D1 admin token in a Cloudflare secret only.
-594. [ ] Add a test that no admin route works without the token.
-595. [ ] Add a rate limit to the admin routes.
+593. [x] Keep the D1 admin token in a Cloudflare secret only.
+    Proof: there is no admin route and no D1 admin token anywhere: the worker reaches D1 only through its own binding,
+    and `keystore/src` holds no token literal (the new `scripts/check-secrets.ts` scan finds none outside tests). The one
+    privileged secret is `DRY_TOKEN`: it comes from the deployment environment, is read from the `x-dry-token` header only
+    (a query token is ignored because a URL lands in logs), and a deploy without it keeps that path closed. The local copy
+    lives in `keystore/.dev.vars`, which is gitignored.
+594. [x] Add a test that no admin route works without the token.
+    Proof: `keystore/test/routes.test.ts`, "dry-run activation": the route answers 404 with no header, with a wrong token,
+    with the token in the query string, and when `DRY_TOKEN` is not configured at all. That is the only route that signs
+    anything on demand.
+595. [ ] **Rejected with a reason — there is no admin route to limit.** The worker has eight routes and all of them are
+    public by design; the only privileged path is the dry-run signer, and it is deliberately outside the throttle so a
+    deploy check cannot spend the budget a real customer needs — a test pins that (`the dry-run oracle is not counted`,
+    25 calls, no throttle row). The route that does write, `/v1/activate`, is limited. Adding a limit to a route that does
+    not exist is not work; if an admin route is ever added, it needs a secret and its own bucket.
 596. [ ] Add a note on what to do if the signing key leaks.
 597. [ ] Write the 6 steps of that plan.
 598. [ ] Add a test that the plan's first step (disable route) works.
