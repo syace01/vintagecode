@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test"
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { SAMPLE_FILES, writeSample } from "./sample"
+import { SAMPLE_FILES, sampleDirectory, writeSample } from "./sample"
 
 function folder() {
   return mkdtempSync(join(tmpdir(), "vintagecode-sample-"))
@@ -14,6 +14,12 @@ describe("the sample project", () => {
     expect(SAMPLE_FILES).toContain("hello.js")
     expect(SAMPLE_FILES).toContain("README.md")
     expect(SAMPLE_FILES).toContain("package.json")
+  })
+
+  test("lives under the app's own data folder, not Documents", () => {
+    expect(sampleDirectory("C:/Users/sam/AppData/Roaming/VintageCode", "VintageCode sample")).toBe(
+      join("C:/Users/sam/AppData/Roaming/VintageCode", "projects", "VintageCode sample"),
+    )
   })
 
   test("writes the files into an empty folder", () => {

@@ -33,6 +33,14 @@ console.log(\`Hello, \${name}!\`)
 
 export const SAMPLE_FILES = Object.freeze(Object.keys(FILES))
 
+/**
+ * Where the sample lives: under the app's own data folder, not the person's Documents. A first run must
+ * not leave a folder in a place they keep their own work, and uninstalling takes the sample with it.
+ */
+export function sampleDirectory(userDataPath: string, name: string) {
+  return join(userDataPath, "projects", name)
+}
+
 /** Writes the missing sample files into `directory` and answers the names it wrote. */
 export function writeSample(directory: string): string[] {
   const written: string[] = []

@@ -622,6 +622,8 @@ function HomeProjectRow(
         type="button"
         data-component="home-project-row"
         class="disabled:opacity-60"
+        // The row shows a name; the full folder is one hover away, for a person with three "app" folders.
+        title={props.project.worktree}
         data-selected={props.selected ? "" : undefined}
         aria-current={props.selected ? "page" : undefined}
         disabled={serverUnreachable()}

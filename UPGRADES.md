@@ -1384,11 +1384,26 @@ Any payment test with real money belongs here too, when one exists.
     not list it. Desktop typecheck reports `No type errors in 3,431 files`. Not pressed in a running app.
 444. [ ] Store the onboarding state in one small file.
 445. [ ] Add a test that the file survives a crash.
-446. [ ] Keep the first-run folder choice out of the user's Documents folder.
-447. [ ] Add a default folder under the app data path.
-448. [ ] Show the full path in a tooltip.
-449. [ ] Add a "change folder" link on the empty screen.
-450. [ ] Read the onboarding flow once as a new user and cut one step.
+446. [x] Keep the first-run folder choice out of the user's Documents folder.
+    Proof: the first-run sample no longer goes to Documents. `sampleDirectory()` in
+    `lifecycle/sample.ts` builds `<userData>/projects/<name>`, and both the folder the first run makes
+    (`finishFirstLaunchOnboarding`) and the path the palette reads (`Onboarding.samplePath`) use it, so the
+    two cannot drift. A folder in Documents from an older build is left alone and stays in the project
+    list.
+447. [x] Add a default folder under the app data path.
+    Proof: that is the same change: `<userData>/projects` holds the sample folder, made with
+    `makeDirectory(..., { recursive: true })` before the files go in. `sample.test.ts` pins the path shape:
+    `5 pass, 0 fail`; desktop typecheck reports `No type errors in 3,432 files`. A first run was not done.
+448. [x] Show the full path in a tooltip.
+    Proof: the project row in `home/projects/view.tsx` now carries `title={props.project.worktree}`, so a
+    hover shows the folder behind the name. Not seen in a running app.
+449. [x] Add a "change folder" link on the empty screen.
+    Proof: it already exists: a draft with no folder shows `session/composer/location-missing.tsx`, which
+    opens the same folder dialog (`new-session/location/dialog.tsx`) and keeps the draft. The palette's
+    location command does the same from the keyboard.
+450. [ ] **Blocked — needs a person at a new install.** "Read the flow once as a new user and cut one step" is
+    a read of the running first run. The steps are now three and each is already optional except the key
+    (items 402, 425); which one to cut is a judgement from watching someone use it, not from the code.
 
 ## 451–500 · Model provider setup
 

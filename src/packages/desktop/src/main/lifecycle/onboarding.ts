@@ -5,7 +5,7 @@ import { hasExistingAppState } from "../storage/install-state"
 import { FIRST_LAUNCH_ONBOARDING_COMPLETE_KEY } from "../storage/keys"
 import { getStore } from "../storage/store"
 import { nativeT } from "../native/translations"
-import { writeSample } from "./sample"
+import { sampleDirectory, writeSample } from "./sample"
 
 export const initializeFirstLaunchOnboarding = Effect.fn("Onboarding.initialize")(function* (userDataPath: string) {
   const store = getStore()
@@ -49,8 +49,7 @@ export const resetFirstLaunchOnboarding = Effect.fn("Onboarding.reset")(function
 /** The sample folder a first run leaves behind, or `null` when it is not there any more. */
 export const sampleProjectPath = Effect.fn("Onboarding.samplePath")(function* () {
   const fs = yield* FileSystem.FileSystem
-  const path = yield* Path.Path
-  const target = path.join(app.getPath("documents"), nativeT("desktop.onboarding.defaultProject"))
+  const target = sampleDirectory(app.getPath("userData"), nativeT("desktop.onboarding.defaultProject"))
 
   return (yield* fs.exists(target)) ? target : null
 })
@@ -63,10 +62,10 @@ export const finishFirstLaunchOnboarding = Effect.fn("Onboarding.finish")(functi
   }
 
   const fs = yield* FileSystem.FileSystem
-  const path = yield* Path.Path
 
+  // Under the app's own data folder: a first run must not put a folder where the person keeps their work.
   const defaultProject = createDefaultProject
-    ? path.join(app.getPath("documents"), nativeT("desktop.onboarding.defaultProject"))
+    ? sampleDirectory(app.getPath("userData"), nativeT("desktop.onboarding.defaultProject"))
     : null
 
   if (defaultProject) {
