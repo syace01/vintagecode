@@ -416,8 +416,10 @@ Any payment test with real money belongs here too, when one exists.
     so a query string never reaches the log and a `/v1/key/<key>` path is logged as `/v1/key`; a
     preflight logs as `preflight` and an unknown path as `not_found`. Four cases in `routes.test.ts`
     pin a 200 with `ms` a number at or above zero and no query string in the line, a key path that
-    does not carry the key, a 204 preflight plus a 404 unknown path, and a route that throws logged
-    as 500. 66 keystore tests pass. Not deployed, so no line was read back from live Workers logs.
+    does not carry the key, a 204 preflight plus a 404 unknown path, a route that throws logged as
+    500, and a failing key lookup that names the route and keeps the key out of both the request
+    line and the error line (the error line used to print the raw path). 67 keystore tests pass. Not
+    deployed, so no line was read back from live Workers logs.
 57. [ ] Redact tokens in logs, keep the first 6 characters only.
 58. [ ] Add a D1 index on `leases.device_id`.
 59. [ ] Add a D1 index on `gate_tokens.created_at` for cleanup.

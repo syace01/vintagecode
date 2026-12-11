@@ -759,20 +759,27 @@ describe("request log", () => {
   // leave the rest of the file silent.
   const captured = async (run: () => Promise<Response>) => {
     const lines: string[] = []
+    const errors: string[] = []
     const original = console.log
+    const originalError = console.error
     let response: Response
 
     console.log = (line: unknown) => {
       lines.push(String(line))
     }
 
+    console.error = (...parts: unknown[]) => {
+      errors.push(parts.map((part) => (typeof part === "string" ? part : JSON.stringify(part))).join(" "))
+    }
+
     try {
       response = await run()
     } finally {
       console.log = original
+      console.error = originalError
     }
 
-    return { response: response!, lines, line: JSON.parse(lines.at(-1) ?? "{}") as Record<string, unknown> }
+    return { response: response!, lines, errors, line: JSON.parse(lines.at(-1) ?? "{}") as Record<string, unknown> }
   }
 
   test("a served request logs one JSON line with route, status and duration", async () => {
@@ -811,6 +818,17 @@ describe("request log", () => {
     const { line } = await captured(() => call("/v1/status?uid=vc-device-1", { down: true }))
 
     expect(line).toMatchObject({ route: "/v1/status", status: 500 })
+  })
+
+  test("a failing key lookup names the route and leaves the key out of both lines", async () => {
+    const { line, lines, errors } = await captured(() =>
+      call("/v1/key/VC-AAAAA-BBBBB-CCCCC-DDDDD", { down: true }),
+    )
+
+    expect(line).toMatchObject({ route: "/v1/key", status: 500 })
+    expect(errors).toHaveLength(1)
+    expect(errors[0]).toContain("/v1/key")
+    expect([...lines, ...errors].join("\n")).not.toContain("VC-AAAAA-BBBBB-CCCCC-DDDDD")
   })
 })
 

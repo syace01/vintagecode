@@ -150,7 +150,8 @@ async function dispatch(request: Request, url: URL, env: Env): Promise<Response>
 
     return json({ error: "not_found" }, 404)
   } catch (error) {
-    console.error("license request failed", { path: url.pathname, error: String(error) })
+    // The route, not the path: a failing key lookup must not write the key into an error line.
+    console.error("license request failed", { route: routeName(url.pathname, request.method), error: String(error) })
     return json({ error: "server" }, 500)
   }
 }
