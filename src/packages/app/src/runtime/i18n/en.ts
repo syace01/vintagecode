@@ -476,7 +476,7 @@ export const dict = {
   "common.attachment": "attachment",
 
   "prompt.placeholder.shell": "Enter shell command… {{example}}",
-  "prompt.placeholder.normal": 'Ask anything… "{{example}}"',
+  "prompt.placeholder.normal": 'Ask anything… "{{example}}"  (/ for commands, @ for files)',
   "prompt.mode.shell": "Shell",
   "prompt.mode.normal": "Prompt",
   "session.child.backToParent": "Main session",

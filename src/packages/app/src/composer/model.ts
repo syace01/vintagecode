@@ -18,6 +18,7 @@ import { useData, useServer } from "@/runtime/server/current"
 import { useServerSDK } from "@/runtime/server/client"
 import { readLocalImage } from "@/runtime/server/image"
 import { showToast } from "@/shell/notifications/toast"
+import { samplePrompt } from "./sample-prompt"
 import { formatServerError } from "@/runtime/server/errors"
 import { Skill } from "@opencode/schema/skill"
 import { Session } from "@opencode/schema/session"
@@ -116,7 +117,8 @@ export function createComposerModel(adapter: ComposerAdapter, options?: { queue?
     if (adapter.working() || (options?.queue?.count() ?? 0) > 0)
       return language.t("ui.promptInput.placeholder.followUp", { slash: "/", at: "@" })
 
-    return language.t("ui.promptInput.placeholder.normal", { slash: "/", at: "@" })
+    // One small thing to try, so an empty box is not the first screen of a new install.
+    return language.t("prompt.placeholder.normal", { example: samplePrompt() })
   }
 
   const historyComments = () => {

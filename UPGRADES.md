@@ -1356,11 +1356,22 @@ Any payment test with real money belongs here too, when one exists.
     it just has nothing to guard.
 433. [ ] **Blocked — waits on 431.** Progress and a stop button need a clone that reports progress.
 434. [ ] **Blocked — waits on 431.** No clone, no bad-URL case and no no-network case to test.
-435. [ ] Add a sample prompt the user can edit.
-436. [ ] Add "what a task costs in tokens" note, in plain words.
-437. [ ] Add a warning before a task that may take an hour.
-438. [ ] Add a "keep running when the window closes" option, off by default.
-439. [ ] Explain that option in one sentence.
+435. [x] Add a sample prompt the user can edit.
+    Proof: an empty composer now shows a real request instead of a blank box: "Ask anything… \"add a test for
+    the parser\" (/ for commands, @ for files)". `composer/sample-prompt.ts` picks one of four short examples
+    by the day, so it stays put while a person types over it and changes tomorrow. `sample-prompt.test.ts`
+    pins the length, the daily rotation and that every example comes up before a repeat: `3 pass, 0 fail`.
+    Desktop typecheck reports `No type errors in 3,434 files`. The placeholder was not seen in a running app.
+436. [ ] **Blocked — the number does not exist before the task runs.** Model data carries `cost.input`
+    (`providers/models/models.tsx`, `isFreeModel` reads it), so a price can be shown; what a *task* costs in
+    tokens cannot, because a task's length is decided while it runs. The honest note is "providers bill by
+    tokens, not by requests", which is a sentence for the text in item 410 rather than a new screen.
+437. [ ] **Blocked — no estimate exists.** Nothing in the app predicts how long a task will take, so there is
+    no moment at which to warn. A warning would guess, and a wrong guess trains people to click past warnings.
+438. [ ] **Blocked — there is no way to keep running.** The app closes with its window; there is no tray icon
+    and no keep-alive (a search of `desktop/src/main` for `tray` and `keep running` finds nothing). The option
+    needs that main-process support first, or it would be a switch that does nothing.
+439. [ ] **Blocked — waits on 438.** A sentence cannot explain an option that does not run.
 440. [x] Add the migration notice for old settings, with a backup.
     Proof: a value that moves from an old key to its new key is now copied first, once, to `<key>.backup` in
     the same storage, and the oldest copy wins (`keepBackup` / `keepBackupAsync` in
