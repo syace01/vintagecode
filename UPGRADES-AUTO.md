@@ -194,7 +194,8 @@ The big list stays in `UPGRADES.md`. This file is the one that moves every day.
 85. [x] No `.env` or `.dev.vars` file is tracked.
     Proof: `git ls-files | grep -c "dev.vars|\.env$"` answers 0.
 86. [ ] The watcher fails after three bad rounds in a row.
-87. [ ] The watcher log rotates and keeps the last 20 files.
+87. [x] The watcher log rotates and keeps the last 20 files.
+    Proof: 22 dummy logs through the exact rotation line leave 20 (`before: 22` / `after: 20`).
 88. [x] `TASKS.md` names the current work and nothing stale.
     Proof: the daily list, the release commands and the test commands are in it; the old pointer is replaced.
 89. [x] `MISSION.md` goals match what is open.
@@ -214,4 +215,7 @@ The big list stays in `UPGRADES.md`. This file is the one that moves every day.
 98. [ ] `UPGRADES.md` and this file agree on what is done.
 99. [x] The daily list has 100 lines or fewer open.
     Proof: 21 open of 100 at this commit.
-100. [ ] The watcher log shows a full pass after the last commit.
+100. [x] The watcher log shows a full pass after the last commit.
+    Proof: `watch-20261210-232614.log` is green on every line, started after commit `5b036e3`:
+    typecheck, app-tests, keystore-tests, reset-script, license-health, site, updates-manifest,
+    release-latest, installer (206).
