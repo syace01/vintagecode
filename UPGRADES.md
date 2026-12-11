@@ -1421,9 +1421,21 @@ Any payment test with real money belongs here too, when one exists.
 451. [ ] Add a provider list with 5 common names.
 452. [ ] Add a "test connection" button that sends one tiny prompt.
 453. [ ] Show the model name and the price per million tokens if known.
-454. [ ] Mask the API key field with a reveal toggle.
-455. [ ] Add a paste from clipboard button for the key.
-456. [ ] Check the key shape before saving and say what is wrong.
+454. [x] Mask the API key field with a reveal toggle.
+    Proof: the provider key field in `providers/connect/dialog.tsx` now renders `type={revealed() ? "text" :
+    "password"}`, so a key is hidden while it is typed, and a **Show** / **Hide** link under it reads it back
+    — the same pair a long, easy-to-mistype key needs. Desktop typecheck reports `No type errors in 3,436
+    files`. Not seen in a running app.
+455. [x] Add a paste from clipboard button for the key.
+    Proof: a **Paste** link beside **Show** reads `navigator.clipboard.readText()`, trims the text and puts it
+    in the field, then runs the same shape check. A refused permission leaves the field as it was.
+456. [x] Check the key shape before saving and say what is wrong.
+    Proof: new `providers/connect/key-shape.ts`: `keyProblem()` answers `empty`, `whitespace` (a space or a
+    newline inside the key) or `short` (under 16 characters). A space or an empty box stops the send before
+    the provider is called and shows "An API key has no spaces. Check what was pasted."; a short key only
+    warns ("That key looks short…") and still sends, because a local provider may accept it. A newline left by
+    a copy at the end is not a space inside the key. `key-shape.test.ts` has 5 cases and answers `5 pass, 0
+    fail`; desktop typecheck reports `No type errors in 3,436 files`.
 457. [ ] Store the key in the OS credential store, not a plain file.
 458. [ ] Add a test that the key never lands in the settings JSON.
 459. [ ] Add a test that the key never lands in the logs.

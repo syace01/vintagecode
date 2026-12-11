@@ -8,7 +8,19 @@ import { Loader } from "@opencode/ui/loader"
 import { TextField } from "@opencode/ui/text-field"
 import { DialogBody, DialogHeader, DialogTitle, DialogTitleGroup, Dialog } from "@opencode/ui/dialog"
 import { TextInput } from "@opencode/ui/text-input"
-import { type Component, createMemo, createUniqueId, For, type JSX, Match, onMount, Show, Switch } from "solid-js"
+import { keyBlocking, keyProblem, type KeyProblem } from "./key-shape"
+import {
+  type Component,
+  createMemo,
+  createSignal,
+  createUniqueId,
+  For,
+  type JSX,
+  Match,
+  onMount,
+  Show,
+  Switch,
+} from "solid-js"
 import { createStore } from "solid-js/store"
 import { useParams } from "@solidjs/router"
 import { useLanguage } from "@/runtime/i18n/language"
@@ -922,10 +934,40 @@ function ProviderSteps(props: { provider: string; controller: ProviderDialogCont
   function ApiAuthView() {
     let apiKey: HTMLInputElement | undefined
     const errorID = createUniqueId()
+    const [revealed, setRevealed] = createSignal(false)
+    const [shape, setShape] = createSignal<KeyProblem>()
 
     onMount(() => {
       apiKey?.focus({ preventScroll: true })
     })
+
+    // The key is copied from the provider's page, so the field takes it in one press. A space or a
+    // newline that rode along stops the send here, with the reason, instead of a provider error later.
+    const paste = async () => {
+      try {
+        const text = await navigator.clipboard.readText()
+
+        if (!text.trim() || !apiKey) return
+        apiKey.value = text.trim()
+        setShape(keyProblem(text))
+      } catch {
+        // No clipboard permission: the field stays as it was and typing still works.
+      }
+    }
+
+    const submitKey = (event: SubmitEvent) => {
+      event.preventDefault()
+
+      if (!(event.currentTarget instanceof HTMLFormElement)) return
+      const value = new FormData(event.currentTarget).get("apiKey")
+      const text = value instanceof File || value === null ? "" : value
+      const problem = keyProblem(text)
+
+      setShape(problem)
+
+      if (keyBlocking(problem)) return
+      props.controller.input({ type: "entry.submitted", value: text.trim() })
+    }
 
     return (
       <div
@@ -937,13 +979,14 @@ function ProviderSteps(props: { provider: string; controller: ProviderDialogCont
             ? language.t("provider.connect.console.serviceKeyDescription")
             : language.t("provider.connect.apiKey.description", { provider: name() })}
         </p>
-        <form onSubmit={(event) => submitEntry(event, "apiKey")} class="flex flex-col items-start gap-5 self-stretch">
+        <form onSubmit={submitKey} class="flex flex-col items-start gap-5 self-stretch">
           <label class="flex w-full flex-col gap-2 font-[530] leading-4 text-v2-text-text-base">
             {language.t("provider.connect.apiKey.label", { provider: name() })}
             <TextInput
               ref={apiKey}
               class="!w-full"
               name="apiKey"
+              type={revealed() ? "text" : "password"}
               data-input="provider-api-key"
               placeholder={language.t("provider.connect.apiKey.placeholder")}
               readOnly={connect().submitting}
@@ -953,6 +996,33 @@ function ProviderSteps(props: { provider: string; controller: ProviderDialogCont
               spellcheck={false}
             />
           </label>
+          <div class="-mt-4 flex items-center gap-3 text-xs text-v2-text-text-muted">
+            <button
+              type="button"
+              class="underline"
+              data-action="provider-api-key-reveal"
+              onClick={() => setRevealed(!revealed())}
+            >
+              {language.t(revealed() ? "provider.connect.apiKey.hide" : "provider.connect.apiKey.show")}
+            </button>
+            <button type="button" class="underline" data-action="provider-api-key-paste" onClick={() => void paste()}>
+              {language.t("provider.connect.apiKey.paste")}
+            </button>
+          </div>
+          <Show when={shape() === "whitespace" || shape() === "short"}>
+            <div
+              role={shape() === "whitespace" ? "alert" : undefined}
+              class="-mt-3 text-xs"
+              classList={{
+                "text-v2-state-fg-danger": shape() === "whitespace",
+                "text-v2-text-text-muted": shape() === "short",
+              }}
+            >
+              {language.t(
+                shape() === "whitespace" ? "provider.connect.apiKey.space" : "provider.connect.apiKey.short",
+              )}
+            </div>
+          </Show>
           <Show when={entryError()}>
             {(error) => (
               <div id={errorID} role="alert" class="-mt-4 text-xs text-v2-state-fg-danger">
