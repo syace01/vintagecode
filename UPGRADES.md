@@ -1617,7 +1617,14 @@ Any payment test with real money belongs here too, when one exists.
     the page now says "The network is not reachable. Check your connection, then try again." A real status
     still wins, so a 502 that mentions `ECONNREFUSED` keeps its status line. `description.test.ts` has two new
     cases and answers `11 pass, 0 fail`; desktop typecheck reports `No type errors in 3,443 files`.
-510. [ ] Add a timeout to every network call, no exceptions.
+510. [x] Add a timeout to every network call, no exceptions.
+    Proof: new `runtime/server/fetch-timeout.ts` wraps the `fetch` every server call goes through: a request
+    with no signal of its own gets one that aborts after 5 minutes, and a cancel the caller started is kept as
+    it is. The event and terminal streams (`/event`, `/global/event`, `/pty/…`) are exempt because they open
+    once and stay open — a deadline there would cut a running task. `createApiForServer` now passes the wrapped
+    `fetch`. The health check already had its own 30-second deadline with a test. `fetch-timeout.test.ts`
+    covers a plain request, the deadline value, a kept cancel, three stream addresses, a `URL` and a `Request`:
+    `5 pass, 0 fail`. Desktop typecheck reports `No type errors in 3,445 files`.
 511. [ ] Add a retry with backoff to 3 calls that matter.
 512. [ ] Add a test for each retry path.
 513. [ ] Add a circuit breaker for the key server after 5 failures.

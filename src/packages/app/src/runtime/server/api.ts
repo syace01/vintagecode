@@ -1,6 +1,7 @@
 import { OpenCode, withMediaRefs, type MediaRequestOptions } from "@opencode/client/promise"
 import type { ServerConnection } from "@/runtime/server/registry"
 import { decode64 } from "@/runtime/persistence/base64"
+import { withTimeout } from "./fetch-timeout"
 
 export function authTokenFromCredentials(input: { password: string }) {
   return btoa(`opencode:${input.password}`)
@@ -26,7 +27,8 @@ export function createApiForServer(input: { server: ServerConnection.HttpBase; f
   return withMediaRefs(
     OpenCode.make({
       baseUrl: input.server.url,
-      fetch: input.fetch,
+      // No request waits for a server that stopped answering; the event stream is left as it is.
+      fetch: withTimeout(input.fetch ?? globalThis.fetch),
       headers: input.server.password
         ? {
             Authorization: `Basic ${authTokenFromCredentials({
