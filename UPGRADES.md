@@ -950,9 +950,21 @@ Any payment test with real money belongs here too, when one exists.
     narrowed when the display is smaller than the window. The test named "falls back to the default size
     on the primary display when the saved display is gone" pins the unplugged case; the file answers
     `7 pass, 0 fail`. Not viewed with a screen really unplugged.
-354. [ ] Add a simple status bar: model, key hours, network.
-355. [ ] Show the key hours in the status bar, not only in the gate.
-356. [ ] Make the sidebar collapsible with one key.
+354. [ ] **Blocked for now — needs one bridge first.** A status bar needs three facts, and two of them
+    are not reachable from the shell: the model of the active session, and the key hours, which live in
+    the desktop renderer's license module (`desktop/src/renderer/license/`) and are not exposed to
+    `@opencode/app`. The next step is one read-only RPC, `AppGetLicenseStatus`, carrying `{hours,
+    connected, kid}`; then the bar, 355 and 359 all follow from it. The bar also needs a layout slot that
+    the sidebar peek and the touch composer bar do not fight over.
+355. [ ] **Blocked — same bridge as 354.** The hours come from the lease, which the gate reads in the
+    desktop renderer. Until `AppGetLicenseStatus` exists, the shell has no hours to show.
+356. [x] Make the sidebar collapsible with one key.
+    Proof: `sidebarToggleCommand` in `shell.tsx` is `{ id: "sidebar.toggle", keybind: "mod+shift+b" }`,
+    it is registered with `onSelect: toggleSidebar`, and `commandKeymap()` maps the chord to it, so
+    Ctrl/Command+Shift+B collapses and reopens the sidebar. A user can rebind it in Settings >
+    Shortcuts, and the toggle's tooltip names the current chord (`command.keybindParts`).
+    `desktop-menu.test.ts` requires the same command to exist for the View menu item and passes. Not
+    pressed in a running app.
 357. [x] Add a command palette entry for "reset usage".
     Proof: the pill registers the command `usage.reset` with the title `usageReset.button` ("Reset
     usage") under the Settings category, so the palette lists it and picking it opens the same
@@ -961,8 +973,19 @@ Any payment test with real money belongs here too, when one exists.
     test answer `29 pass, 0 fail` together. The palette was not opened in a running app.
 358. [ ] Add a command palette entry for "check for updates".
 359. [ ] Add a command palette entry for "show key time left".
-360. [ ] Add a "copy diagnostics" action that hides secrets.
-361. [ ] Test that copy diagnostics never includes the key or the token.
+360. [x] Add a "copy diagnostics" action that hides secrets.
+    Proof: new palette command `app.diagnostics` ("Copy diagnostics", Settings category) in
+    `shell/diagnostics/command.tsx`, registered in the shell. It copies `version`, `system` and `route`
+    only. The route is a proxy URL, so `redactRoute()` cuts any user name and password and prints
+    `unreadable` for anything that is not a URL, because such text may hold a token. Desktop typecheck
+    reports `No type errors in 3,408 files`. The palette was not opened, so the copy was not read back
+    from a real clipboard.
+361. [x] Test that copy diagnostics never includes the key or the token.
+    Proof: `diagnostics.test.ts` has 5 cases: the note names build, system and route; missing facts
+    print `unknown` and `none saved`; a route with a user name and password loses both; a route that is
+    not a URL prints `unreadable` and not its text; and a key or a token passed by mistake as an extra
+    field never reaches the output. `bun test ./src/shell/diagnostics/diagnostics.test.ts` answers
+    `5 pass, 0 fail`.
 362. [ ] Add a diagnostics page with version, OS, device id, lease state.
 363. [ ] Add a "save diagnostics to file" button.
 364. [ ] Trim the diagnostics file to 100 lines.

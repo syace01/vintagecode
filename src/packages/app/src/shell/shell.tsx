@@ -26,6 +26,7 @@ import {
 import { createPanelMotion, guardClosingFocus, panelOpacity, setPanelResizing } from "@/shell/panel-motion"
 import { createSidebarPeek } from "@/shell/sidebar-peek"
 import { UsageResetButton } from "@/shell/usage-reset/button"
+import { DiagnosticsCommand } from "@/shell/diagnostics/command"
 import { windowDragEnabled } from "@/session/header/drag-area"
 
 type SidebarPose = { closed: number; peek: number | undefined }
@@ -323,6 +324,7 @@ export default function Layout(props: ParentProps) {
       <div data-slot="composer-touch-bar-mount" class="order-last shrink-0" />
       <PluginSlot at="window.bottom" input={{}} />
       <UsageResetButton />
+      <DiagnosticsCommand />
       <ToastRegion />
       <UploadToastHost />
     </div>
