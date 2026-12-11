@@ -1165,15 +1165,33 @@ Any payment test with real money belongs here too, when one exists.
     search spinner". The bound is the server health timeout — `runtime/server/health.ts`, `defaultTimeoutMs
     = 30_000` — not 10 s: a local server that is building its cache can take longer than 10 s and is not
     dead, so a 10 s cut would show an error over a working server. Same rule, longer clock.
-392. [ ] Add a network indicator that tests the model endpoint.
-393. [ ] Add a low-memory warning before a big task.
-394. [ ] Add a task count limit with a clear message.
-395. [ ] Add a "stop all" button that is always visible while a task runs.
-396. [ ] Confirm that "stop all" leaves the repo clean.
-397. [ ] Add a test for stop during a write.
-398. [ ] Cut startup plugins that slow the first paint.
-399. [ ] Measure startup 3 times and write the numbers down.
-400. [ ] Add a startup budget test: fail at 3 seconds.
+392. [ ] **Partly done, then blocked on the choice.** The corner line shows the machine's network state
+    (`shell/status/bar.tsx`, item 354), but it does not call a model endpoint. A probe needs a provider and
+    a model, and those are chosen per tab (`providers/models/selection.tsx`), not in the shell; the
+    Providers page already checks a key at connect time. The next step is a decision: probe the local
+    server's `/config` (cheap, no token) or send a one-token prompt to the chosen model (proves the key,
+    costs a request).
+393. [ ] **Blocked — "a big task" is not defined.** Nothing in the code counts a task's size before it
+    starts, and `navigator.deviceMemory` is read nowhere (a search finds no use). A warning needs a number
+    for "big" and a moment to show it; both are product decisions, not code.
+394. [ ] **Blocked — the queue is the server's.** The composer's queue mirrors `session.inbox` on the server
+    (`session/composer/queue.ts` re-syncs it), and the server admits the prompts. A limit drawn in the
+    client would show a message the server does not enforce, and a second client would go past it.
+395. [ ] **Blocked — there is no "stop" to make "stop all" from.** A search of `app/src` for `stop all`,
+    `abortAll` and `interruptAll` finds nothing: one prompt is stopped per session, in its own composer.
+    A "stop all" needs a way to interrupt every running session, which is a change to the session command
+    layer, not a button.
+396. [ ] **Blocked — waits on 395.** There is no "stop all" to confirm, so nothing can be checked about the
+    repo after it.
+397. [ ] **Blocked — waits on 395.** A stop during a write needs the stop that does not exist yet. The write
+    path itself is already tested elsewhere (`request-queue.test.ts`, the persistence tests).
+398. [ ] **Blocked — needs a measurement first.** Which plugin loads slowly cannot be seen in the code. The
+    startup marks exist (`main/lifecycle/marks.ts`, `marks.logging`, `marks.crash`), so the numbers come
+    from a real launch on the target machine.
+399. [ ] **Blocked — needs a run of the app.** Three startup timings must be measured on the machine, and
+    there is no harness in this repository that launches the desktop app and records the marks.
+400. [ ] **Blocked — same harness as 399.** A budget test that fails at 3 seconds needs a launch the test can
+    time. Without it, a test would read a constant, not the app.
 ## 401–450 · Onboarding and first run
 
 401. [ ] Cut onboarding to 3 steps: key, provider, folder.
