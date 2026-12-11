@@ -36,6 +36,7 @@ import {
   errorCode,
   expiringSoon,
   expiryParts,
+  graceLeft,
   NAME_MAX,
   normalizeKey,
   remaining,
@@ -95,6 +96,8 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
   const [editingName, setEditingName] = createSignal(false)
   const [revealed, setRevealed] = createSignal(false)
   const [checkedAt, setCheckedAt] = createSignal(0)
+  // Hours left in the offline grace, 0 when the app opened on a live lease.
+  const [grace, setGrace] = createSignal(0)
 
   let poll: ReturnType<typeof setInterval> | undefined
   let copiedTimer: ReturnType<typeof setTimeout> | undefined
@@ -281,6 +284,21 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
     if (result.ok) {
       markChecked()
       setClaims(result.claims)
+      setPhase("ready")
+      return
+    }
+
+    // A lease that only fails because the clock says it ended can still open the app for the day
+    // after the last check that passed. The stored check time is read here and never written, so
+    // the window closes on its own, and the lease stays where it is: the next start lands in this
+    // branch again until the window is spent, then the card says the key ended.
+    // A key from a finished gate outranks the window: the user did that work, and a fresh key is
+    // worth more than a day of grace. So the window is taken only when nothing is waiting.
+    const waiting = pendingGate() > 0
+    const left = result.reason === "expired" && !waiting ? graceLeft(checkedAt()) : 0
+
+    if (left > 0) {
+      setGrace(Math.ceil(left / 3_600_000))
       setPhase("ready")
       return
     }
@@ -494,6 +512,7 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
   function signOut() {
     localStorage.removeItem(STORAGE.lease)
     localStorage.removeItem(STORAGE.checkedAt)
+    setGrace(0)
     setCheckedAt(0)
     setClaims(undefined)
     setPhase("locked")
@@ -721,6 +740,16 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
           </div>
         }
       >
+        <Show when={grace()}>
+          {(hours) => (
+            <div class="fc-gate-chip fc-gate-chip-grace">
+              <span class="fc-gate-dot" />
+              <span>{language.t("license.chip.grace", { hours: hours() })}</span>
+              {/* The window is not a key, so the chip says so and offers the way back to the card. */}
+              <button onClick={signOut}>{language.t("license.signOut")}</button>
+            </div>
+          )}
+        </Show>
         <Show when={claims()}>
           {(value) => {
             const left = () => remaining(value().exp)
@@ -1085,6 +1114,16 @@ const CSS = `
   font-size: 11px;
   cursor: pointer;
   text-decoration: underline;
+}
+
+.fc-gate-chip-grace {
+  border-color: #f5c451;
+  color: #f7d38a;
+}
+
+.fc-gate-chip-grace .fc-gate-dot {
+  background: #f5c451;
+  box-shadow: 0 0 12px #f5c451;
 }
 
 .fc-gate-chip-low {

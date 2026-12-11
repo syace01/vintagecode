@@ -8,6 +8,8 @@ import {
   cleanDeviceName,
   errorCode,
   expiringSoon,
+  GRACE_MS,
+  graceLeft,
   expiryParts,
   LOW_MS,
   NAME_MAX,
@@ -58,6 +60,31 @@ describe("remaining", () => {
     const exp = Math.floor(NOW / 1000) + 3600 + 59 * 60 + 59
 
     expect(remaining(exp, NOW)).toMatchObject({ hours: 1, minutes: 59 })
+  })
+})
+
+describe("graceLeft", () => {
+  test("a check made now leaves the whole day", () => {
+    expect(graceLeft(NOW, NOW)).toBe(GRACE_MS)
+  })
+
+  test("counts down from the last good check", () => {
+    expect(graceLeft(NOW - 23 * 3_600_000, NOW)).toBe(3_600_000)
+  })
+
+  test("the window ends exactly one day after the check", () => {
+    expect(graceLeft(NOW - GRACE_MS, NOW)).toBe(0)
+    expect(graceLeft(NOW - GRACE_MS - 1, NOW)).toBe(0)
+  })
+
+  test("a clock moved backwards buys no more than a day", () => {
+    expect(graceLeft(NOW + 5 * 3_600_000, NOW)).toBe(GRACE_MS)
+  })
+
+  test("nothing stored answers nothing", () => {
+    expect(graceLeft(0, NOW)).toBe(0)
+    expect(graceLeft(undefined, NOW)).toBe(0)
+    expect(graceLeft(Number.NaN, NOW)).toBe(0)
   })
 })
 

@@ -31,6 +31,7 @@ export const dict = {
   "license.activating": "Checking the key…",
   "license.blocked": "A key check is running. This unlocks when it ends.",
   "license.chip.until": "until {{month}} {{day}}, {{time}}",
+  "license.chip.grace": "Offline grace · {{hours}} h left",
   "license.chip.warn": "This key ends in under a day.",
   "license.chip.getKey": "Get a new key",
   "license.checked": "last check {{time}}",

@@ -92,6 +92,21 @@ export function cleanDeviceName(raw: string): string {
     .trim()
 }
 
+// A lease can only be checked against the clock on this machine, so a wrong clock, or a network
+// that went away just as the key ran out, would cost the user a gate for nothing. A lease that
+// fails as expired still opens the app until 24 hours after the last check that passed.
+export const GRACE_MS = 24 * 3_600_000
+
+// Time left in that window, capped at the window itself so a clock moved backwards cannot buy more
+// than a day. No stored check, or a window that is spent, answers 0.
+export function graceLeft(checkedAt: number | undefined, now = Date.now()): number {
+  if (!checkedAt || !Number.isFinite(checkedAt) || checkedAt <= 0) return 0
+
+  const left = checkedAt + GRACE_MS - now
+
+  return left > 0 ? Math.min(left, GRACE_MS) : 0
+}
+
 // A day's notice is enough to finish one more gate before the key ends, and a countdown of a few
 // hours is not: under a day the chip offers a fresh key as well as showing the time left.
 export const WARN_MS = 24 * 3_600_000

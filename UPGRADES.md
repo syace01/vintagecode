@@ -259,8 +259,24 @@ Any payment test with real money belongs here too, when one exists.
     and undefined pass). 57 license tests pass, desktop typecheck reports `No type errors in
     3,400 files`, `language.test.ts` passes 3. Not viewed in a running app, and the offline state
     was not forced on a real machine.
-36. [ ] Add an offline grace of 24 hours after a good check.
-37. [ ] Show the offline grace time left in the chip.
+36. [x] Add an offline grace of 24 hours after a good check.
+    Proof: `graceLeft(checkedAt)` in `display.ts` measures 24 h from the stored last good check
+    (`vintagecode.license.checked-at`, item 34). On mount, a lease that fails only with
+    `reason: "expired"` and still has a window opens the app instead of showing the past-due card.
+    The window is read, never written, so a grace start cannot roll it forward: it closes by itself
+    and the next start says the key ended. The lease is kept during the window so that next start
+    lands in the same branch, and a key waiting from a finished gate wins over the window, because
+    a fresh key is worth more than a day of grace. A clock moved backwards is capped at one day, a
+    missing or unreadable check answers nothing, and 5 cases in `display.test.ts` pin the edges (a
+    check now, 23 h ago, exactly 24 h, one millisecond over, backwards, and 0/NaN/missing).
+37. [x] Show the offline grace time left in the chip.
+    Proof: the ready screen carries an amber chip (`fc-gate-chip-grace`, same pill as the lease
+    chip) reading `Offline grace · N h left` (key `license.chip.grace`, hours rounded up from
+    `graceLeft`), with a `sign out` button, so the way back to the card is one click and the
+    window cannot look like a working key. It shows only while a window is open, and `signOut()`
+    clears it. Checks: 62 license tests pass, desktop typecheck reports `No type errors in 3,405
+    files`, and the i18n tests pass 21. Not viewed in a running app, and no expired lease was
+    staged to see the chip.
 38. [ ] Make every gate string a single constant file, ready for translation.
 39. [x] Add a test that the gate rejects a lease signed for another device.
    Proof: `verify.test.ts` "rejects a lease minted for another device" and "checks the full device id,
