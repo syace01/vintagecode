@@ -78,9 +78,15 @@ item by starting a new one: mark it blocked and move on.
       `sed` fires because `ASSET_BASE=VintageCode-Setup` matches the filename already in
       `_redirects`. Proven: reading step 5 against the current `_redirects` (v2.2.8) —
       `releases/download/v2.2.8` and `VintageCode-Setup-2.2.8-win-x64` are the two patterns
-      replaced. The remaining open item is the dry run itself, under Goal A — run it with
-      `local-release.sh`; the `local-release.ps1` lane above shows the same rewrites without
-      bash and does not replace the `bash` run Goal A asks for.
+      replaced. Proven by the dry run Goal A asks for: `bash scripts/release/local-release.sh
+      2.3.0 --dry-run` exits 0 and prints the three uploads with their exact dist sizes
+      (264,891,203 / 278,427 / 359 bytes, the bytes `dist/latest.yml` says are 2.3.0), the
+      `v2.2.8` tag step 5 would rewrite, both deploy commands, and the three codes step 7
+      expects. Nothing was built, uploaded or deployed.
+- [ ] **Publish 2.3.0, or drop it.** `dist/` holds a finished 2.3.0 installer and its
+      `latest.yml`, but the live feed still serves 2.2.8. Blocked: a release is a deploy,
+      so it waits for a yes. One command does it: `bash scripts/release/local-release.sh
+      2.3.0 --skip-build`. Until then the dry run above is the only proof of the path.
 - [ ] Set `WORKINK_LINK_ID` from the Work.ink dashboard (Key System → link). Optional.
       It stops a token from a different link from minting a key.
 - [ ] Gate inside the real app: install `VintageCode-Setup.exe`, finish one gate, and
