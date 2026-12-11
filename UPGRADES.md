@@ -1740,8 +1740,18 @@ Any payment test with real money belongs here too, when one exists.
 537. [ ] Add a test that the install path is stable across versions.
 538. [ ] Catch a missing CLI resource and say to reinstall.
 539. [ ] Add a test for the missing-CLI case.
-540. [ ] Add a health check at start with 4 lines in the log.
-541. [ ] Make the log readable: time, level, area, message.
+540. [x] Add a health check at start with 4 lines in the log.
+    Proof: new `main/lifecycle/health.ts` builds exactly four lines — `health app: <version> packaged|development`,
+    `health system: <platform> <arch>`, `health data folder: <path>`, `health log folder: <path>` — and
+    `desktop-initialization.ts` writes them before the first window, so a report with nothing else still says
+    where to look. `health.test.ts` checks the count, each label, the packaging word, the two folder endings and
+    that no line holds a key, a token or the word secret: `4 pass, 0 fail` (with `memory.test.ts`, `11 pass`).
+    Desktop typecheck reports `No type errors in 3,450 files`. Not read in a real log file.
+541. [ ] **Blocked — the line format is electron-log's, and it must be checked in a real file.** Each line
+    already has a time and a level from electron-log, the text from the app, and the area only as the file name
+    (`main.log`, `renderer.log`). Putting the area in the line means setting a format string, and a wrong string
+    prints nothing or prints `undefined` — neither shows outside a running app. Next step: open a real `main.log`,
+    copy its exact line shape into a test, then change the format to match.
 542. [ ] Cut log noise from the plugins.
 543. [ ] Add a test that the log has no more than one line per request.
 544. [ ] Add a "network is down" full-screen state.

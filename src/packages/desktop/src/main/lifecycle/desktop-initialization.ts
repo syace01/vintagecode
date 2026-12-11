@@ -4,6 +4,7 @@ import { app } from "electron"
 import { Context, Effect, Layer, Schedule } from "effect"
 import { DesktopLogging, scoped } from "../native/logging"
 import { INITIAL_MEMORY_STATE, memoryNotice, workingSetBytes } from "../native/memory"
+import { healthLines } from "./health"
 import { marks } from "./marks"
 import {
   loadProxyEnvironment,
@@ -31,6 +32,18 @@ export const layer = Layer.effect(
     yield* Effect.promise(() => app.whenReady())
     yield* prepareDesktop
     marks.init = Date.now()
+
+    // Four lines before the first window: what build, what machine, and where the app keeps its files.
+    for (const line of healthLines({
+      version: app.getVersion(),
+      packaged: app.isPackaged,
+      platform: process.platform,
+      arch: process.arch,
+      userData: app.getPath("userData"),
+      logs: app.getPath("logs"),
+    })) {
+      yield* Effect.logInfo(line)
+    }
 
     // A long session can hold memory it never gave back. The sum is checked every half minute; the log names
     // it once above 2 GB, so a slow app has a cause in writing before anyone reports one.
