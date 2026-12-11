@@ -3,6 +3,7 @@ import { useDialog } from "@opencode/ui/context/dialog"
 import { Dialog, DialogBody, DialogFooter, DialogHeader, DialogTitleGroup } from "@opencode/ui/dialog"
 import { createSignal, onMount, Show } from "solid-js"
 import { usePlatform } from "@/runtime/platform/platform"
+import { redactSecrets } from "@/runtime/redact"
 import { MAX_LOG_VIEW_LINES, tailLines } from "./tail"
 
 /**
@@ -28,7 +29,8 @@ export function LogDialog() {
       return
     }
 
-    setText(tailLines(raw))
+    // The log can hold a key or a token by accident; the view must not be the place it is shown or copied.
+    setText(redactSecrets(tailLines(raw)))
     setState("ready")
   }
 

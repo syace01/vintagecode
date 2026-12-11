@@ -1491,14 +1491,19 @@ Any payment test with real money belongs here too, when one exists.
     (`settings/providers/providers.tsx`), which removes the stored credentials through the server and puts the
     provider back in the available list; its machine (`settings/providers/machine.ts`) is tested, including
     the case where no stored credentials remain.
-461. [ ] Add a per-provider timeout setting.
-462. [ ] Add a fallback provider that is used on 429.
-463. [ ] Add a test that the fallback is used once and not in a loop.
-464. [ ] Add a cost estimate before a long task.
-465. [ ] Show a running token count for the session.
-466. [ ] Add a hard spend limit per day, in the settings.
-467. [ ] Stop a task when the limit is hit, with a clear message.
-468. [ ] Add a test for the limit.
+461. [ ] **Blocked — the timeout lives in the server.** A provider request is made by the local server, which
+    owns its timeout; the app only shows the result. A setting here would have no one to receive it.
+462. [ ] **Blocked — the server picks the provider.** A 429 is answered inside the server's provider loop. The
+    app cannot send the same task to a second provider without a server change, and a client-side retry
+    would hide the 429 the app already explains (item 389).
+463. [ ] **Blocked — waits on 462.** There is no fallback to test.
+464. [ ] **Blocked — same reason as 436.** A task's length is not known before it runs, so an estimate before
+    a long task would be a guess. The 429 and the "took a long time" messages are already in the app.
+465. [ ] **Blocked — the app never sees a token count.** The server keeps usage; the session events that reach
+    the app carry text and tool calls, not a running total. Showing a count needs the server to send one.
+466. [ ] **Blocked — a limit needs a token count.** Waits on 465.
+467. [ ] **Blocked — waits on 466.** Without a count there is no moment to stop.
+468. [ ] **Blocked — waits on 466 and 467.**
 469. [ ] Add support for a local model endpoint.
 470. [ ] Test the local endpoint with no internet.
 471. [ ] Add a "use this model for small steps" option.
@@ -1517,11 +1522,25 @@ Any payment test with real money belongs here too, when one exists.
 484. [ ] Add a "why is my key rejected" help text with 3 causes.
 485. [ ] Add a link to each provider's key page.
 486. [ ] Keep those links in one file.
-487. [ ] Add a test that no provider key is ever printed.
-488. [ ] Add a redaction test for `sk-` and long hex strings.
-489. [ ] Add a warning when a user pastes a key into the chat box.
-490. [ ] Detect that case and offer to move it to settings instead.
-491. [ ] Add a test for that detection.
+487. [x] Add a test that no provider key is ever printed.
+    Proof: new `runtime/redact.ts` with `redactSecrets()`, which removes four shapes: a provider key
+    (`sk-…`), a bearer token, a license key (`VC-…`) and a long hex string. The log view now runs every line
+    through it, so a key that reaches a log file is not shown or copied from the app. `redact.test.ts` sends
+    one line with all four shapes and finds none of them in the result: `7 pass, 0 fail`.
+488. [x] Add a redaction test for `sk-` and long hex strings.
+    Proof: the same test file checks `sk-proj-…` and `sk-ant-…`, a 40-character hex string and a bare long
+    hex, and checks that a short commit hash and a route line stay unchanged, so the rule does not eat real
+    text.
+489. [ ] **Blocked for this turn — the text file is in use.** The warning needs one new line of text in
+    `runtime/i18n/en.ts`, which another person is editing right now (their changes are uncommitted), so a
+    commit from here would carry their work too. The detection half exists: `holdsSecret()` in
+    `runtime/redact.ts` answers on any text, and is tested for the case where it is called twice in a row.
+490. [ ] **Blocked — waits on 489.** Moving a key from the chat box to the provider settings needs the warning
+    first, and a decision on what a half-typed task should do when its key is taken out.
+491. [x] Add a test for that detection.
+    Proof: `holdsSecret()` is tested in `redact.test.ts`: it answers `true` for a line with a key and `false`
+    for plain text, and answers `true` again on the second call — a shared pattern that keeps its `lastIndex`
+    would have failed that third case.
 492. [ ] Add a "switch model" shortcut.
 493. [ ] Keep the last 3 models in a recent list.
 494. [ ] Add a test that the recent list is capped.
