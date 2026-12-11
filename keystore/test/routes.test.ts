@@ -446,6 +446,38 @@ describe("seat list", () => {
     expect(await response.json()).toMatchObject({ error: "invalid_key", code: "E-INVALID_KEY" })
   })
 
+  test("the reported limit is the one activate enforces, even with a mistyped setting", async () => {
+    const listed = await call(`/v1/key/${key.key}/devices`, { keys: [key], devices: [] }, { KEY_DEVICE_LIMIT: "abc" })
+    expect(await listed.json()).toMatchObject({ limit: 3 })
+
+    const raised = await call(`/v1/key/${key.key}/devices`, { keys: [key], devices: [] }, { KEY_DEVICE_LIMIT: "5" })
+    expect(await raised.json()).toMatchObject({ limit: 5 })
+
+    // The same bad setting must not refuse every device: three seats still work, the fourth does not.
+    const devices: Row[] = []
+
+    for (let seat = 1; seat <= 3; seat += 1) {
+      const response = await post(
+        "/v1/activate",
+        { key: key.key, hwid: `vc-${"a".repeat(31)}${seat}` },
+        { keys: [key], devices },
+        { KEY_DEVICE_LIMIT: "abc" },
+      )
+
+      expect({ seat, status: response.status }).toEqual({ seat, status: 200 })
+    }
+
+    const fourth = await post(
+      "/v1/activate",
+      { key: key.key, hwid: `vc-${"a".repeat(31)}4` },
+      { keys: [key], devices },
+      { KEY_DEVICE_LIMIT: "abc" },
+    )
+
+    expect(fourth.status).toBe(403)
+    expect(await fourth.json()).toMatchObject({ error: "no_seats", code: "E-NO_SEATS" })
+  })
+
   test("a key with no seats answers an empty list, not a 404", async () => {
     const response = await call(`/v1/key/${key.key}/devices`, { keys: [key], devices: [] })
 

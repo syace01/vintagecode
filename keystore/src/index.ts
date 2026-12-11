@@ -228,6 +228,15 @@ async function lookup(raw: string, request: Request, env: Env) {
   })
 }
 
+// One place decides the seat cap, so the number the seat list reports and the rule activate applies
+// cannot drift apart. A mistyped `KEY_DEVICE_LIMIT` falls back to 3 rather than to NaN, which would
+// make `COUNT(*) < NaN` false and refuse every device on the plan.
+function seatLimit(env: Env) {
+  const configured = Number(env.KEY_DEVICE_LIMIT || 3)
+
+  return Number.isFinite(configured) && configured > 0 ? Math.floor(configured) : 3
+}
+
 // The seats a key holds, oldest first, with the limit in force. A person needs this before they can
 // ask which device to drop; it answers only for a key the database knows.
 async function seats(raw: string, request: Request, env: Env) {
@@ -238,8 +247,7 @@ async function seats(raw: string, request: Request, env: Env) {
 
   if (!row) return json({ error: "invalid_key" }, 404)
 
-  const configured = Number(env.KEY_DEVICE_LIMIT || 3)
-  const limit = Number.isFinite(configured) && configured > 0 ? configured : 3
+  const limit = seatLimit(env)
   const rows = await env.DB.prepare("SELECT hwid, first_seen FROM devices WHERE key = ?")
     .bind(key)
     .all<{ hwid: string; first_seen: number }>()
@@ -431,7 +439,7 @@ async function activate(request: Request, url: URL, env: Env) {
   if (!known) {
     // One statement decides the seat: the count and the insert cannot interleave with another
     // activation for the same key, so the limit holds under a race instead of being read first.
-    const limit = Number(env.KEY_DEVICE_LIMIT || 3)
+    const limit = seatLimit(env)
     const claimed = await env.DB.prepare(
       "INSERT OR IGNORE INTO devices (key, hwid, first_seen) SELECT ?, ?, ? WHERE (SELECT COUNT(*) FROM devices WHERE key = ?) < ?",
     )

@@ -469,13 +469,16 @@ Any payment test with real money belongs here too, when one exists.
     Proof: the route is `/v1/key/<key>/devices`, under the key lookup that already exists rather than
     a new `/v1/keys` family, because the key is the credential both take. It answers
     `{ key, limit, devices }` with `devices` as `{ hwid, first_seen }` oldest first, sorted in code as
-    well as in SQL so the answer does not depend on the database's order, and `limit` from
-    `KEY_DEVICE_LIMIT` with the same 3 default and the same guard against a bad value. A key the
+    well as in SQL so the answer does not depend on the database's order. `limit` comes from a new
+    `seatLimit(env)` that `activate` uses too, so the number a person reads is the rule that is
+    applied; a mistyped `KEY_DEVICE_LIMIT` now falls back to 3 in both places, where activate used to
+    pass NaN into `COUNT(*) < ?` and refuse every device. A key the
     database does not know answers 404 `invalid_key` with `E-INVALID_KEY`; a known key with no seats
     answers an empty list, not a 404; a lower-case key is folded like the lookup does; a write method
     is a 405 with `allow: GET`. It shares the `lookup:` rate-limit bucket. Five cases in
-    `routes.test.ts` cover those, and 78 keystore tests pass. Not deployed, so the live worker does
-    not serve the route yet.
+    `routes.test.ts` cover those, plus one that a mistyped setting reports 3 and still lets three
+    seats through while the fourth gets `no_seats`. 79 keystore tests pass. Not deployed, so the live
+    worker does not serve the route yet.
 69. [ ] Add a delete route for one seat, guarded by the key.
 70. [ ] Cap seats per key at `KEY_DEVICE_LIMIT` with a clear `no_seats` answer.
 71. [ ] Sign leases with a 24-hour window and refuse a skew over 5 minutes.
