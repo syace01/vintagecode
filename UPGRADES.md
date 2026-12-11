@@ -188,13 +188,24 @@ Any payment test with real money belongs here too, when one exists.
     `display.test.ts` pin folding, the cut and the empty draft. 48 license tests pass, desktop
     typecheck reports `No type errors in 3,399 files`, `language.test.ts` passes 3. The row was not
     viewed in a running app.
-24. [ ] Show the server time next to the local time when they differ by more than 5 minutes.
-25. [ ] Refuse to trust the local clock for expiry, and say so in the UI text.
+24. [ ] **Blocked — needs a clock field on the worker.** `/v1/status` and `/health` carry `uptime`
+    but no absolute time, and the HTTP `Date` header is not readable from the renderer: the gate
+    fetches a different origin (`vintagecode-license.vintagecode.workers.dev`), so `Date` needs
+    `Access-Control-Expose-Headers` on the worker. Either way the fix is a worker change and a
+    deploy, which waits for a yes.
+25. [ ] **Blocked — same missing field as item 24.** A lease's `exp` can only be judged against the
+    server clock if the gate can read that clock; today it compares `exp` with `Date.now()`. The
+    refusal and its sentence wait on item 24's worker field.
 26. [x] Add a paste field that accepts keys with or without spaces and dashes.
    Proof: `normalizeKey()` turns spaces and all dash shapes into one dash. 6 cases pass.
 27. [x] Auto-uppercase pasted keys.
    Proof: `normalizeKey()` upper-cases; `activate()` calls it before the request.
-28. [ ] Show the key masked, with a reveal button.
+28. [x] Show the key masked, with a reveal button.
+    Proof: the key field is `type={revealed() ? "text" : "password"}`, so a paste shows dots by
+    default, and a `Show` / `Hide` link beside the Activate button flips it (keys `license.show`,
+    `license.hide` in `en.ts`). A short paste stays masked while the gate checks it, and a refused
+    key keeps its mask. Desktop typecheck reports `No type errors in 3,399 files`; 48 license tests
+    still pass. Not viewed in a running app, so the dots and the link were not seen.
 29. [ ] Add a "where is my key" hint that points at the Work.ink page.
 30. [ ] Make the gate window open at 520×640 and remember the size.
 31. [ ] Add a small "legal" line: no tracking, key is local, no account.

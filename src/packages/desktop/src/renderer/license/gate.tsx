@@ -85,6 +85,7 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
   const [deviceName, setDeviceName] = createSignal("")
   const [draftName, setDraftName] = createSignal("")
   const [editingName, setEditingName] = createSignal(false)
+  const [revealed, setRevealed] = createSignal(false)
 
   let poll: ReturnType<typeof setInterval> | undefined
   let copiedTimer: ReturnType<typeof setTimeout> | undefined
@@ -556,6 +557,7 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
                   <div class="fc-gate-form">
                     <input
                       class="fc-gate-input"
+                      type={revealed() ? "text" : "password"}
                       value={input()}
                       spellcheck={false}
                       autocomplete="off"
@@ -575,6 +577,10 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
                       title={busy() ? language.t("license.blocked") : undefined}
                     >
                       {language.t("license.activate")}
+                    </button>
+                    {/* A key is long and easy to mistype, so it starts masked and can be read back. */}
+                    <button class="fc-gate-link" onClick={() => setRevealed(!revealed())}>
+                      {revealed() ? language.t("license.hide") : language.t("license.show")}
                     </button>
                   </div>
                 </Show>

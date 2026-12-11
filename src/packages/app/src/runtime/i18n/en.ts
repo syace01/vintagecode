@@ -25,6 +25,8 @@ export const dict = {
   "license.hideKey": "Hide key",
   "license.placeholder": "VC-XXXXX-XXXXX-XXXXX-XXXXX",
   "license.activate": "Activate",
+  "license.show": "Show",
+  "license.hide": "Hide",
   "license.retry": "Try again",
   "license.activating": "Checking the key…",
   "license.blocked": "A key check is running. This unlocks when it ends.",
