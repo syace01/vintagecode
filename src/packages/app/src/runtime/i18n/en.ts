@@ -708,6 +708,9 @@ export const dict = {
   "home.projects": "Projects",
   "home.projects.all": "All projects",
   "home.project.add": "Add project",
+  "hints.palette.title": "Find any command",
+  "hints.palette.description":
+    "Press {{keys}} to search every command, setting and file from one box. You can change the keys in Settings > Shortcuts.",
   "home.project.copyPath": "Copy path",
   "home.project.copied": "Path copied",
   "home.project.missing.title": "Project folder not found",

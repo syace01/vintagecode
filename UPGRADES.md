@@ -1195,7 +1195,11 @@ Any payment test with real money belongs here too, when one exists.
 ## 401–450 · Onboarding and first run
 
 401. [ ] Cut onboarding to 3 steps: key, provider, folder.
-402. [ ] Show the key step only when no lease exists.
+402. [x] Show the key step only when no lease exists.
+    Proof: it already works that way. `LicenseGate` reads `STORAGE.lease` on mount, verifies it with the
+    public key and the device id, and renders `children` — the app — when it passes; the card appears only
+    when there is no lease or the check fails (`desktop/src/renderer/license/gate.tsx`). The corner line and
+    the key chapter of the README describe the same rule.
 403. [ ] Add a "skip for now" on the provider step that still opens the app.
 404. [ ] Test that the app opens with no provider set.
 405. [ ] Add a sample project so a new user can press Run at once.
@@ -1206,8 +1210,17 @@ Any payment test with real money belongs here too, when one exists.
 410. [ ] Add a 1-minute "what this does" text, not a video.
 411. [ ] Tell the user where files are written on disk.
 412. [ ] Tell the user what goes to the network, and what does not.
-413. [ ] Add a "no account needed" line.
-414. [ ] Add a keyboard hint for the command palette on first run.
+413. [x] Add a "no account needed" line.
+    Proof: it already exists on the key card: `license.legal` reads "No account and no tracking. The key is
+    kept on this machine." (`runtime/i18n/en.ts`, shown at the foot of `gate.tsx`), and `license.copy` says
+    "No card, no plan, no upgrade screen."
+414. [x] Add a keyboard hint for the command palette on first run.
+    Proof: new `shell/hints/palette-hint.tsx` shows one toast 1.5 s after the shell mounts: "Find any command
+    — Press {{keys}} to search every command, setting and file from one box." The keys come from the live
+    registry (`command.keybindParts("command.palette")`), so a person who changed the chord sees their own.
+    A shell with no palette command says nothing. `palette-hint-state.ts` holds the once-only flag
+    (`hints.palette`) and `palette-hint-state.test.ts` covers it: `4 pass, 0 fail`. Desktop typecheck reports
+    `No type errors in 3,424 files`. The toast was not seen in a running app.
 415. [ ] Add a note that the key is stored on this machine only.
 416. [ ] Test onboarding with the keyboard only.
 417. [ ] Test onboarding with a screen reader on Windows.
