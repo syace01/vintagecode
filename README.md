@@ -46,6 +46,11 @@ The steps are text only; there are no pictures in this repository.
 
 - The route the reset settles on is saved to `usage-route.json` in the app folder, so a start from
 the shortcut keeps it. A route that no longer answers is dropped and the app restarts direct.
+- **Why the route is saved at all.** A reset picks a new exit, and the app must keep using it after
+  the window closes. The shortcut starts the app without the console's environment, so without this
+  file a start from the desktop would go back to the address that had just run out of free usage.
+  The file is one line of JSON, it holds no account and no history, and a route that stops answering
+  is deleted before the app restarts on a direct connection.
 - The next start shows the result once: the new address, or that free usage was not restored.
 - Two resets cannot run at once; the second asks you to wait.
 - Each run truncates and rewrites `usage-reset.log` in the app's userData folder, so it holds the

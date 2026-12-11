@@ -6,7 +6,6 @@ import { useLanguage } from "@/runtime/i18n/language"
 import { usePlatform } from "@/runtime/platform/platform"
 import { useCommand } from "@/shell/commands/command"
 import { UsageResetConfirmDialog, UsageResetDialog } from "./dialog"
-import { onUsageResetRequest } from "./request"
 import {
   IDLE_USAGE_RESET,
   isUsageResetBusy,
@@ -116,8 +115,6 @@ export function UsageResetButton() {
       onSelect: () => request(),
     },
   ])
-
-  onCleanup(onUsageResetRequest(request))
 
   // A reset closes the window, so a confirmed press waits five seconds behind an Undo link. Nothing
   // has happened yet, so an undo costs nothing.

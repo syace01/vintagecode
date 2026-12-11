@@ -56,7 +56,7 @@ const lockTimeout = 10 * 60_000
 // or from the environment the reset console handed the relaunch.
 let applied: { proxy: string; saved: boolean } | undefined
 
-export const paths = {
+const paths = {
   route: () => file("usage-route.json"),
   report: () => file("usage-reset-report.json"),
   progress: () => file("usage-reset-progress.json"),
@@ -106,7 +106,7 @@ export function savedRoute() {
   return readRoute() ?? null
 }
 
-export function clearRoute() {
+function clearRoute() {
   rmSync(paths.route(), { force: true })
   applied = undefined
 }

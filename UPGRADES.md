@@ -890,9 +890,27 @@ Any payment test with real money belongs here too, when one exists.
     the path to appear, and parses the result with PowerShell. Check 60 still measures the main fixture's
     size, so the long name is the only change in this run. `bun scripts/check-reset.ts`: `50/50 checks
     pass`.
-348. [ ] Keep the reset code in one file, no copies.
-349. [ ] Add a short design note on why the route is saved at all.
-350. [ ] Remove dead code left from the old reset path.
+348. [x] Keep the reset code in one file, no copies.
+    Proof: the reset has one home per side — `main/usage-reset/` for the console, the files and the boot
+    decisions, and `shell/usage-reset/` for the machine and the two dialogs — and every shared helper has
+    exactly one definition: `transitionUsageReset`, `resetShortcut`, `savedRouteIsDead`, `tailLines` and
+    `bumpResetCount` each count 1 in a `grep -c`. The PowerShell exists only as text produced by
+    `consoleScript()` and `supervisorScript()`; no `.ps1` copy is tracked, and the script the app runs is
+    written to `%TEMP%` at reset time. The one remaining cross-side helper is the shared RPC, which is the
+    point.
+349. [x] Add a short design note on why the route is saved at all.
+    Proof: `README.md` **Usage reset** has a **Why the route is saved at all** paragraph: a shortcut start
+    has no console environment, so without `usage-route.json` the app would go back to the address that
+    had just run out of free usage; the file holds one line, no account and no history, and a route that
+    stops answering is deleted before the app restarts direct. The code carries the same reason above
+    `UsageState.apply()`. Read back from the file.
+350. [x] Remove dead code left from the old reset path.
+    Proof: `shell/usage-reset/request.ts` is deleted. Its `requestUsageReset()` had no caller, and its
+    listener was used only by the button that also registers the command, so the menu item reaches
+    `request()` without a channel. `state.ts` no longer exports `paths` or `clearRoute`, which nothing
+    outside the file used, and the button lost that import and the matching `onCleanup`. Desktop
+    typecheck reports `No type errors in 3,405 files` (one fewer than before) and the 29 reset and menu
+    tests pass.
 
 ## 351–400 · Desktop app UX
 
