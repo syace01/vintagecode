@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test"
+import { verifyLease } from "../../src/packages/desktop/src/renderer/license/verify"
 import worker from "../src/index"
 
 type Row = Record<string, unknown>
@@ -33,12 +34,13 @@ function makeDB(tables: { keys?: Row[]; gates?: Row[]; down?: boolean }) {
   }
 }
 
-const env = (tables: Parameters<typeof makeDB>[0]) =>
+const env = (tables: Parameters<typeof makeDB>[0], extra: Record<string, unknown> = {}) =>
   ({
     DB: makeDB(tables),
     LICENSE_PUBLIC_KEY: "public",
     LICENSE_KID: "vc-test",
     CF_VERSION_METADATA: { id: "build-1" },
+    ...extra,
   }) as never
 
 const call = (path: string, tables: Parameters<typeof makeDB>[0]) =>
@@ -60,6 +62,54 @@ describe("health", () => {
 
     expect(response.status).toBe(503)
     expect(await response.json()).toMatchObject({ ok: false, db: "down" })
+  })
+})
+
+describe("version and status", () => {
+  test("/version names the running build", async () => {
+    const body = await (await call("/version", {})).json()
+
+    expect(body).toEqual({ name: "vintagecode-license", version: "build-1" })
+  })
+
+  test("/v1/status is the ladder for a device", async () => {
+    const body = await (await call("/v1/status?uid=vc-test", { gates: [{ uid: "vc-test", checkpoints: 2, updated_at: now }] })).json()
+
+    expect(body).toMatchObject({ checkpoints: 2, hours: 36, nextHours: 42 })
+  })
+
+  test("the ladder comes from the environment when it is set", async () => {
+    const body = await (
+      await worker.fetch(
+        new Request("https://license.test/v1/status?uid=vc-test"),
+        env({ gates: [{ uid: "vc-test", checkpoints: 1, updated_at: now }] }, { TIERS: "10,20" }),
+      )
+    ).json()
+
+    expect(body).toMatchObject({ checkpoints: 1, hours: 10, nextHours: 20, tierMax: 2 })
+  })
+})
+
+describe("dry-run activation", () => {
+  test("signs a one-minute lease for a test device and writes nothing", async () => {
+    const pair = (await crypto.subtle.generateKey({ name: "Ed25519" }, true, ["sign", "verify"])) as CryptoKeyPair
+    const privateKey = Buffer.from(new Uint8Array(await crypto.subtle.exportKey("pkcs8", pair.privateKey))).toString("base64")
+    const publicKey = Buffer.from(new Uint8Array(await crypto.subtle.exportKey("spki", pair.publicKey))).toString("base64")
+
+    const response = await worker.fetch(
+      new Request("https://license.test/v1/activate?dry=1", {
+        method: "POST",
+        body: JSON.stringify({ key: "VC-AAAAA-BBBBB-CCCCC-DDDDD", hwid: "vc-0123456789abcdef" }),
+      }),
+      env({}, { LICENSE_PRIVATE_KEY: privateKey, LICENSE_PUBLIC_KEY: publicKey }),
+    )
+
+    const body = await response.json()
+    expect(body.dry).toBe(true)
+
+    const checked = await verifyLease(body.lease, publicKey, { hwid: "dry-vc-0123456789abcdef" })
+    expect(checked.ok).toBe(true)
+    if (checked.ok) expect(checked.claims.plan).toBe("dry-60s")
   })
 })
 

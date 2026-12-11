@@ -28,6 +28,8 @@
     // the first deploy. WORKINK_LINK_ID stays a secret because it is optional per account.
     "WORKINK_LINK": "https://work.ink/33YT/vintagecode",
     "KEY_DEVICE_LIMIT": "3",
-    "KEY_DAYS": "365"
+    "KEY_DAYS": "365",
+    // The gate ladder in hours. Change it here, not in code; a bad value falls back to 24,36,42.
+    "TIERS": "24,36,42"
   }
 }

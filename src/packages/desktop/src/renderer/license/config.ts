@@ -20,6 +20,13 @@ export const LICENSE_PUBLIC_KEY: string =
   import.meta.env.VITE_VINTAGECODE_LICENSE_KEY ||
   "MCowBQYDK2VwAyEAIGSVeRQHiZt1v//Bw2RIfZCdyfk9JidZY+sw7P0MgBY="
 
+// The key id inside every lease. It must match the kid the worker signs with.
+export const LICENSE_KID = "vc-w7p0mgby"
+
+// Rotating the pair: `cd keystore && bun run keys` prints a new public key, kid and the four
+// `wrangler secret put` commands. Change the two values above in the same commit, then ship a build.
+// Leases signed with the old key stop verifying at that point, so never rotate ahead of a build.
+
 export const GATE_PROVIDER = "workink"
 
 export const STORAGE = {

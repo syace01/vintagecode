@@ -8,7 +8,7 @@
 // The desktop app calls /v1/claim and /v1/activate from its renderer, so every JSON response carries
 // CORS headers; the gate pages are ordinary browser redirects.
 
-import { ladder, nextStep, TIERS } from "./ladder"
+import { ladder, nextStep, parseTiers, TIERS } from "./ladder"
 import { signLease } from "./lease"
 import { consumeToken, overrideDestination } from "./workink"
 
@@ -35,6 +35,7 @@ type Env = {
   PUBLIC_BASE_URL: string
   KEY_DEVICE_LIMIT: string
   KEY_DAYS: string
+  TIERS?: string
 }
 
 type Gate = { uid: string; checkpoints: number; updated_at: number }
@@ -53,6 +54,8 @@ const html = { "content-type": "text/html; charset=utf-8" }
 // `allow` header instead of a 404, so a client typo is named for what it is.
 const routes: Record<string, string[]> = {
   "/health": ["GET"],
+  "/version": ["GET"],
+  "/v1/status": ["GET"],
   "/v1/gate/workink/start": ["GET"],
   "/v1/gate/workink/callback": ["GET"],
   "/v1/gate/workink/status": ["GET"],
@@ -93,6 +96,12 @@ export default {
 
       if (url.pathname === "/health") return await health(env)
 
+      if (url.pathname === "/version") {
+        return json({ name: "vintagecode-license", version: env.CF_VERSION_METADATA?.id ?? env.VERSION ?? "dev" })
+      }
+
+      if (url.pathname === "/v1/status") return await status(url, env)
+
       const keyPath = url.pathname.match(keyLookupPath)
       if (keyPath) return await lookup(keyPath[1]!, env)
 
@@ -104,7 +113,7 @@ export default {
 
       if (url.pathname === "/v1/claim") return await claim(url, env)
 
-      if (url.pathname === "/v1/activate" && request.method === "POST") return await activate(request, env)
+      if (url.pathname === "/v1/activate" && request.method === "POST") return await activate(request, url, env)
 
       return json({ error: "not_found" }, 404)
     } catch (error) {
@@ -160,7 +169,7 @@ async function lookup(raw: string, env: Env) {
     created_at: row.created_at,
     ends_at: row.expires_at,
     ends: new Date(row.expires_at).toISOString(),
-    ladder: ladder(gate?.checkpoints ?? 1),
+    ladder: ladder(gate?.checkpoints ?? 1, parseTiers(env.TIERS)),
   })
 }
 
@@ -204,8 +213,9 @@ async function callback(url: URL, env: Env) {
   const last = await env.DB.prepare("SELECT expires_at FROM keys WHERE uid = ? ORDER BY created_at DESC LIMIT 1")
     .bind(uid)
     .first<{ expires_at: number }>()
-  const step = nextStep(current?.checkpoints ?? 0, last !== null && last.expires_at <= now)
-  const hours = TIERS[step - 1]!
+  const tiers = parseTiers(env.TIERS)
+  const step = nextStep(current?.checkpoints ?? 0, last !== null && last.expires_at <= now, tiers)
+  const hours = tiers[step - 1] ?? TIERS[0]
   const key = newKey()
   const expires = now + Number(env.KEY_DAYS || 365) * 86_400_000
 
@@ -242,7 +252,7 @@ async function status(url: URL, env: Env) {
     .bind(uid)
     .first<Gate>()
 
-  return json(ladder(gate?.checkpoints ?? 0))
+  return json(ladder(gate?.checkpoints ?? 0, parseTiers(env.TIERS)))
 }
 
 async function claim(url: URL, env: Env) {
@@ -257,18 +267,37 @@ async function claim(url: URL, env: Env) {
     .bind(uid)
     .first<Pending>()
 
-  if (!pending) return json(ladder(gate?.checkpoints ?? 0), 202)
+  const tiers = parseTiers(env.TIERS)
 
-  return json({ ready: true, key: pending.key, ...ladder(gate?.checkpoints ?? 1) })
+  if (!pending) return json(ladder(gate?.checkpoints ?? 0, tiers), 202)
+
+  return json({ ready: true, key: pending.key, ...ladder(gate?.checkpoints ?? 1, tiers) })
 }
 
-async function activate(request: Request, env: Env) {
+async function activate(request: Request, url: URL, env: Env) {
   const body = (await request.json().catch(() => undefined)) as { key?: string; hwid?: string } | undefined
   const key = body?.key?.trim()
   const hwid = body?.hwid?.trim()
 
   if (!key || !hwid) return json({ error: "bad_request" }, 400)
   if (hwid.length > 128) return json({ error: "bad_request" }, 400)
+
+  // `?dry=1` signs a one-minute lease for a test device and touches no row: a deploy can be checked
+  // without spending a seat or a real key.
+  if (url.searchParams.get("dry") === "1") {
+    const now = Math.floor(Date.now() / 1000)
+    const lease = await signLease(env.LICENSE_PRIVATE_KEY, {
+      v: 1,
+      kid: env.LICENSE_KID,
+      hwid: `dry-${hwid}`,
+      plan: "dry-60s",
+      iat: now,
+      exp: now + 60,
+      jti: crypto.randomUUID(),
+    })
+
+    return json({ lease, dry: true })
+  }
 
   const row = await env.DB.prepare("SELECT key, uid, hours, created_at, expires_at FROM keys WHERE key = ?")
     .bind(key)

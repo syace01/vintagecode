@@ -38,6 +38,9 @@ bunx wrangler deploy
 
 `bunx wrangler dev` runs it at `http://127.0.0.1:8787`, which is what the app uses by default.
 
+**Regions:** Cloudflare runs the worker in every region by itself; there is no region to pick and no
+second deployment. D1 is one primary database with replicas that Cloudflare manages.
+
 ## Watch a live run
 
 The worker has observability on. To see requests as they arrive:

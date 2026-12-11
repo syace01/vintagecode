@@ -108,7 +108,9 @@ installed app, the Work.ink dashboard settings, and any payment test with real m
 51. [x] Add `/health` fields: version, uptime, D1 reachable.
    Proof: live `/health` answers `{ok:true, version:<deploy id>, uptime:0, db:"up"}`; `routes.test.ts`
    pins a 503 and `db:"down"` when D1 throws. Version comes from the `CF_VERSION_METADATA` binding.
-52. [ ] Add a `/version` route that returns the worker build hash.
+52. [x] Add a `/version` route that returns the worker build hash.
+   Proof: live `/version` answers `{"name":"vintagecode-license","version":"7e138cbe-ae5d-4483-8947-9181ff095631"}`;
+   `routes.test.ts` pins the shape.
 53. [ ] Rate limit `/v1/activate` to 10 per minute per IP.
 54. [ ] Rate limit gate start to 20 per minute per IP.
 55. [ ] Return `Retry-After` on a rate limit answer.
@@ -120,8 +122,12 @@ installed app, the Work.ink dashboard settings, and any payment test with real m
 61. [ ] Add a nightly cleanup of expired leases older than 30 days.
 62. [ ] Store a `tier` column next to each lease instead of reading it from the token.
 63. [ ] Write the ladder reset time on the row, not in code only.
-64. [ ] Add a `/v1/status` answer that names the next tier hours.
-65. [ ] Make `TIERS` come from an environment variable with `24,36,42` as the default.
+64. [x] Add a `/v1/status` answer that names the next tier hours.
+   Proof: live `/v1/status?uid=...` answers `{checkpoints:1,hours:24,nextHours:36,steps:[24,36,42]}`;
+   `routes.test.ts` pins a step-2 device as 36 h with 42 h next.
+65. [x] Make `TIERS` come from an environment variable with `24,36,42` as the default.
+   Proof: `wrangler.jsonc` sets `TIERS`; `parseTiers()` ignores bad values. `routes.test.ts` sets `TIERS=10,20`
+   and gets `{hours:10,nextHours:20,tierMax:2}`; live answer still shows 24/36/42.
 66. [ ] Reject a lease request whose device id is not 35 characters, with `E-DEVICE` in the body.
 67. [x] Return a machine-readable `code` next to each error string.
    Proof: live `/v1/nope` answers `{"error":"not_found","code":"E-NOT_FOUND"}`; an unknown key answers
@@ -153,7 +159,9 @@ installed app, the Work.ink dashboard settings, and any payment test with real m
 86. [x] Return the ladder position in that lookup.
    Proof: the same live answer carries `ladder:{checkpoints:1, hours:24, nextHours:36, steps:[24,36,42]}`;
    `routes.test.ts` pins a step-2 key as 36 h with 42 h next.
-87. [ ] Add a dry-run mode that signs a lease for a test device only.
+87. [x] Add a dry-run mode that signs a lease for a test device only.
+   Proof: live `POST /v1/activate?dry=1` returns a signed `dry-60s` lease for `dry-<hwid>` and writes no
+   row; `routes.test.ts` verifies that lease signature with the app's own verifier.
 88. [x] Add `wrangler tail` notes to the README.
    Proof: `keystore/README.md` has a "Watch a live run" section with `bunx wrangler tail vintagecode-license`
    and the `/health` fields.
@@ -166,16 +174,21 @@ installed app, the Work.ink dashboard settings, and any payment test with real m
    Proof: `scripts/autonomy/watch.sh` runs `license-health` every round; the current log has 23 passes,
    latest `22:46:35 PASS license-health (200)`.
 93. [ ] Fail the watcher after 3 bad rounds in a row.
-94. [ ] Add a second worker region note: Cloudflare handles it, say so in the docs.
+94. [x] Add a second worker region note: Cloudflare handles it, say so in the docs.
+   Proof: `keystore/README.md` has a "Regions" paragraph: every region, no second deployment, D1 replicas
+   managed by Cloudflare.
 95. [x] Cut the worker bundle under 200 KB with a size log.
    Proof: deploy prints `Total Upload: 12.47 KiB / gzip: 4.33 KiB` for worker version
    `9afffac3-5709-45dd-99fb-76c7bd28695f`, well under 200 KB.
 96. [ ] Add a compile-time check that no secret is in the bundle.
-97. [ ] Put the public key and kid in one file with a comment on how to rotate it.
+97. [x] Put the public key and kid in one file with a comment on how to rotate it.
+   Proof: `license/config.ts` holds `LICENSE_PUBLIC_KEY` and `LICENSE_KID` plus a rotation comment that names
+   `bun run keys` and the build-order warning.
 98. [x] Write the key rotation steps in 5 lines.
    Proof: `keystore/README.md` "Rotate the signing key" has five numbered steps, plus the warning that
    old leases stop verifying when the new public key ships.
-99. [ ] Add a route that returns the public key so clients can fetch it on change.
+99. [x] Add a route that returns the public key so clients can fetch it on change.
+   Proof: live `/health` returns `publicKey` (`MCowBQYDK2VwAyEAIGSV...`) and `kid` (`vc-w7p0mgby`).
 100. [ ] Add a test that the served public key matches the pinned one.
 
 ## 101–150 · Work.ink and revenue
