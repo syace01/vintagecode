@@ -17,6 +17,7 @@ import { useLanguage } from "@opencode/app/desktop"
 import { Show, For, createEffect, createSignal, onCleanup, onMount, type JSX } from "solid-js"
 import type { ElectronAPI } from "../api-types"
 import {
+  ACTIVATE_TIMEOUT_MS,
   CLAIM_POLL_MS,
   CLAIM_TIMEOUT_MS,
   CLAIM_URL,
@@ -380,6 +381,8 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ key: value, hwid: device() }),
+        // A check that hangs must end in the card's error line and its Retry button, not in a dead button.
+        signal: AbortSignal.timeout(ACTIVATE_TIMEOUT_MS),
       })
 
       const data = (await response.json().catch(() => ({}))) as {
@@ -544,6 +547,22 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
     }, CLAIM_POLL_MS)
   }
 
+  // A key is copied from the key page, so the field can take it from the clipboard in one press.
+  // A blocked clipboard leaves the field as it was; typing and a pasted key both still work.
+  async function pasteKey() {
+    try {
+      const text = await navigator.clipboard.readText()
+
+      if (!text.trim()) return
+
+      setInput(text.trim())
+      setShowKey(true)
+      setError("")
+    } catch {
+      // No clipboard permission, or nothing in it: the field stays as it was.
+    }
+  }
+
   function cancel() {
     reportTiming("cancelled")
     stopPoll()
@@ -700,6 +719,9 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
                     {/* A key is long and easy to mistype, so it starts masked and can be read back. */}
                     <button class="fc-gate-link" onClick={() => setRevealed(!revealed())}>
                       {revealed() ? language.t("license.hide") : language.t("license.show")}
+                    </button>
+                    <button class="fc-gate-link" onClick={() => void pasteKey()}>
+                      {language.t("license.paste")}
                     </button>
                   </div>
                 </Show>

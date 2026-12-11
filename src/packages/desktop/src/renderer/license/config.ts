@@ -60,3 +60,7 @@ export const STATUS_URL = (uid: string) =>
 // picks up the key after a gate credit lands; the ladder is shown meanwhile.
 export const CLAIM_POLL_MS = 4000
 export const CLAIM_TIMEOUT_MS = 15 * 60 * 1000
+
+// A key check that has not answered in 10 seconds has failed for the person at the screen. The card says
+// so and offers Retry, instead of a button that looks pressed forever. The poll keeps its own, longer wait.
+export const ACTIVATE_TIMEOUT_MS = 10_000

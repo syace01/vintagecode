@@ -57,6 +57,7 @@ export const dict = {
   "license.claimCode": "Claim code",
   "license.copyId": "Copy",
   "license.copied": "Copied",
+  "license.paste": "Paste",
   "license.foot": "Keys are free. Work.ink covers the server bill.",
   "license.legal": "No account and no tracking. The key is kept on this machine.",
   "license.keyId": "Key id {{kid}} · quote it in a support message.",

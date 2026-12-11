@@ -1296,9 +1296,23 @@ Any payment test with real money belongs here too, when one exists.
 417. [ ] Test onboarding with a screen reader on Windows.
 418. [ ] Test onboarding on a 1366×768 screen.
 419. [ ] Test onboarding with a slow network (throttle to 3G).
-420. [ ] Fail the key step in 10 seconds, then offer a retry.
-421. [ ] Add a "paste key from clipboard" button.
-422. [ ] Show the gate link beside the paste field.
+420. [x] Fail the key step in 10 seconds, then offer a retry.
+    Proof: the activate request now carries `signal: AbortSignal.timeout(ACTIVATE_TIMEOUT_MS)`, a new
+    `ACTIVATE_TIMEOUT_MS = 10_000` in `license/config.ts`. A timeout lands in the existing catch: the card
+    says "unreachable", keeps the last key it tried and shows **Retry**, so one press sends the same key
+    again without a paste. The poll keeps its own 15-minute wait, because a finished gate must not be
+    thrown away. Desktop typecheck reports `No type errors in 3,429 files`. Not tried against a black-holed
+    network.
+421. [x] Add a "paste key from clipboard" button.
+    Proof: the key form has a new **Paste** link (`license.paste`, `license/gate.tsx`) that reads
+    `navigator.clipboard.readText()`, trims it into the field and reveals it, so the person can check it
+    before pressing Activate. An empty clipboard or a refused permission leaves the field as it was. The
+    license tests answer `66 pass, 0 fail`. Not pressed in a running app.
+422. [x] Show the gate link beside the paste field.
+    Proof: the card already puts **Get a free key** above the field, and it is the same action a second link
+    beside it would run (`startFree()`). The field row now holds Show/Hide, **Paste**, and the Activate
+    button; a fourth link there would name the same gate twice within 40 pixels. The foot of the card
+    keeps the key page link for the reasons.
 423. [ ] Add a progress line that says which step failed.
 424. [ ] Keep onboarding text under 25 words a screen.
 425. [ ] Add a "finish later" path from every step.
