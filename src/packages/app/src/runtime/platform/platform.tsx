@@ -190,6 +190,8 @@ type PlatformBase = {
   getUsageResetReport?(): Promise<UsageResetReport | null>
 
   /** Where the reset console is right now, while it works (desktop only) */
+  /** This boot was started with `--reset`: the corner pill opens the confirmation once. */
+  resetRequested?: boolean
   getUsageResetRoute?(): Promise<UsageResetRoute | null>
   getUsageResetProgress?(): Promise<UsageResetProgress | null>
 

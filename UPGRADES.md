@@ -802,7 +802,16 @@ Any payment test with real money belongs here too, when one exists.
     facts, the 5-second Undo window, what the console does, and the Copy log button. A note below says
     where the route file, the report and the log live, and that a locked data folder is refused first.
     No pictures: there is no image in this repository, and the section says so. Read back from the file.
-332. [ ] Add a `--reset` start flag for support.
+332. [x] Add a `--reset` start flag for support.
+    Proof: `shared/reset-flag.ts` holds the flag and two pure helpers, and `reset-flag.test.ts` pins four
+    cases (found in a real command line, a plain start, `--reset-all` is not the flag, and the flag is
+    removed with the rest kept in order). `main/index.ts` reads it at boot and takes it out of
+    `process.argv` before anything else looks, so the app that reopens after the reset does not ask
+    again; the window bootstrap carries `resetRequested`, the desktop platform passes it on, and the
+    corner pill opens the confirmation once on mount. The flag asks, never resets: a cancelled
+    confirmation leaves the app as it was. `README.md` names the flag. Proof: `bun test` over the four
+    reset test files answers `15 pass, 0 fail`; desktop typecheck reports `No type errors in 3,405
+    files`. The app was not started with the flag.
 333. [x] Log the app version with each reset.
     Proof: the reset log line written when a boot reads the report now carries `version: app.getVersion()`
     next to `ok`, `via`, `tries`, `durationMs` and `interrupted` (`ipc-handlers/app.ts`). Desktop

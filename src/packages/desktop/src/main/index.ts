@@ -5,6 +5,7 @@ import { acquireApplicationLock, configureApplication } from "./lifecycle/config
 import { startSidecarProbe } from "./service/sidecar-probe"
 import { registerStorageSnapshotHandler } from "./storage/snapshot"
 import { createEarlyWindow, earlyWindowClosed } from "./windows/early"
+import { consumeResetFlag } from "./usage-reset/boot-flag"
 import { UsageState } from "./usage-reset/state"
 import { rendererAssetsServed } from "./windows/protocol"
 import { registerRendererScheme } from "./windows/scheme"
@@ -13,6 +14,10 @@ import { registerRendererScheme } from "./windows/scheme"
 // finished, and the first window should be on screen before the rest of the main process — a few
 // hundred milliseconds of module evaluation and layers — loads. Configuration and the scheme must
 // precede ready; the window is created the moment ready fires; everything else is imported after.
+// `--reset` is read before anything else looks at the arguments: it is a support flag that opens the
+// confirmation, and it is taken out here so a relaunch after the reset does not ask again.
+process.argv = consumeResetFlag(process.argv)
+
 configureApplication()
 
 if (acquireApplicationLock()) {

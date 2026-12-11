@@ -56,6 +56,10 @@ export function UsageResetButton() {
 
     document.addEventListener("keydown", onKey)
     onCleanup(() => document.removeEventListener("keydown", onKey))
+
+    // A support start with `--reset` lands on the same confirmation as the button. It asks once per
+    // boot, and a cancelled confirmation leaves the app as it was.
+    if (platform.resetRequested) request()
   })
 
   // The console runs while the app is closed, so its outcome waits on disk. This mount is the boot

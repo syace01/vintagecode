@@ -5,6 +5,8 @@ export type WindowBootstrap = {
   firstLaunchPending?: boolean
   /** The app runs packaged (`app.isPackaged`), as plugins' `App.packaged` reports in both processes. */
   packaged?: boolean
+  /** This boot was started with `--reset`: the shell opens the reset confirmation, and nothing else. */
+  resetRequested?: boolean
 }
 
 const prefix = "--opencode-window="

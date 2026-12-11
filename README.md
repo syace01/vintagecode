@@ -51,6 +51,9 @@ the shortcut keeps it. A route that no longer answers is dropped and the app res
 - Each run truncates and rewrites `usage-reset.log` in the app's userData folder, so it holds the
   latest reset only.
 - A data folder the app cannot write is refused before anything closes, with its own sentence.
+- Support can start the app with `--reset` (`VintageCode.exe --reset`) to open the confirmation at
+  boot. The flag is read once and taken out of the arguments, so the app that reopens after the reset
+  does not ask again.
 
 ## License service
 
