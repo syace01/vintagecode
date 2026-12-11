@@ -20,6 +20,7 @@ export type UsageResetOutcome = {
 export type UsageResetState =
   | { status: "idle" }
   | { status: "confirming" }
+  | { status: "armed" }
   | { status: "working" }
   | { status: "restarting" }
   | { status: "missing" }
@@ -30,6 +31,7 @@ export type UsageResetEvent =
   | { type: "reset.requested" }
   | { type: "reset.cancelled" }
   | { type: "reset.confirmed" }
+  | { type: "reset.undone" }
   | { type: "reset.missing" }
   | { type: "reset.failed"; reason: UsageResetFailure; detail?: string }
   | { type: "reset.started" }
@@ -50,13 +52,18 @@ export function transitionUsageReset(state: UsageResetState, event: UsageResetEv
     case "reset.confirmed":
       // `idle` covers a retry: the failure dialog closes before it asks for another run, and the
       // person already accepted the reset once.
-      return state.status === "confirming" || state.status === "idle" ? { status: "working" } : state
+      return state.status === "confirming" || state.status === "idle" ? { status: "armed" } : state
+
+    case "reset.undone":
+      // The app has not closed yet, so an undo costs nothing: the window goes back to idle and the
+      // reset never starts.
+      return state.status === "armed" ? IDLE_USAGE_RESET : state
 
     case "reset.missing":
-      return state.status === "working" ? { status: "missing" } : state
+      return state.status === "working" || state.status === "armed" ? { status: "missing" } : state
 
     case "reset.failed":
-      if (state.status !== "working") return state
+      if (state.status !== "working" && state.status !== "armed") return state
 
       return event.detail
         ? { status: "failed", reason: event.reason, detail: event.detail }
@@ -65,12 +72,15 @@ export function transitionUsageReset(state: UsageResetState, event: UsageResetEv
     case "reset.started":
       // Main pushes this event for automatic resets too, where no click ever set `working`, and for a
       // manual reset whose confirmation dialog is still open.
-      return state.status === "idle" || state.status === "confirming" || state.status === "working"
+      return state.status === "idle" ||
+        state.status === "confirming" ||
+        state.status === "armed" ||
+        state.status === "working"
         ? { status: "restarting" }
         : state
 
     case "reset.done":
-      return state.status === "working" ? { status: "restarting" } : state
+      return state.status === "working" || state.status === "armed" ? { status: "restarting" } : state
 
     case "reset.reported":
       // The report is consumed on the first boot after the reset. A run in flight owns the dialog,
@@ -83,7 +93,7 @@ export function transitionUsageReset(state: UsageResetState, event: UsageResetEv
 }
 
 export function isUsageResetBusy(state: UsageResetState) {
-  return state.status === "working" || state.status === "restarting"
+  return state.status === "armed" || state.status === "working" || state.status === "restarting"
 }
 
 export function isUsageResetConfirmOpen(state: UsageResetState) {
@@ -97,6 +107,8 @@ export function isUsageResetDialogOpen(
 }
 
 export function usageResetLabelKey(state: UsageResetState) {
+  if (state.status === "armed") return "usageReset.armed" as const
+
   if (state.status === "working") return "usageReset.working" as const
 
   if (state.status === "restarting") return "usageReset.restarting" as const

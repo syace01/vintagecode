@@ -83,11 +83,48 @@ export function UsageResetButton() {
     dispatch({ type: "reset.requested" })
   }
 
-  // A retry from the failure dialog skips the confirmation: the person accepted the reset already.
+  // A reset closes the window, so a confirmed press waits five seconds behind an Undo link. Nothing
+  // has happened yet, so an undo costs nothing.
+  const UNDO_MS = 5_000
+  let timer: ReturnType<typeof setTimeout> | undefined
+
+  const clearTimer = () => {
+    if (timer === undefined) return
+
+    clearTimeout(timer)
+    timer = undefined
+  }
+
+  onCleanup(clearTimer)
+
+  const start = () => {
+    clearTimer()
+    dispatch({ type: "reset.confirmed" })
+    timer = setTimeout(() => {
+      timer = undefined
+      void run()
+    }, UNDO_MS)
+  }
+
+  const undo = () => {
+    clearTimer()
+    dispatch({ type: "reset.undone" })
+  }
+
+  // A retry from the failure dialog skips the confirmation and the undo window: the person accepted
+  // the reset already.
   const retry = () => {
+    clearTimer()
     dispatch({ type: "reset.confirmed" })
     void run()
   }
+
+  // Anything that leaves the undo window closes it: a reset main pushed, a failure, or a restart.
+  createEffect(() => {
+    if (machine().status === "armed") return
+
+    clearTimer()
+  })
 
   createEffect(() => {
     if (!isUsageResetConfirmOpen(machine())) return
@@ -98,8 +135,7 @@ export function UsageResetButton() {
           last={last()}
           onConfirm={() => {
             dialog.close()
-            dispatch({ type: "reset.confirmed" })
-            void run()
+            start()
           }}
         />
       ),
@@ -149,6 +185,25 @@ export function UsageResetButton() {
 
   return (
     <Show when={platform.resetUsage}>
+      <Show when={machine().status === "armed"} fallback={<Pill />}>
+        <div data-component="usage-reset" class={PILL} role="status">
+          <Loader width={14} height={14} class="text-v2-text-text-faint" />
+          <span class="truncate">{language.t("usageReset.armed")}</span>
+          <button
+            type="button"
+            onClick={undo}
+            class="rounded-sm px-0.5 text-v2-text-text-muted underline underline-offset-2 hover:text-v2-text-text-base focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-v2-border-border-base"
+          >
+            {language.t("usageReset.undo")}
+          </button>
+        </div>
+      </Show>
+    </Show>
+  )
+
+  // The idle, working and restarting faces are one button; only the armed face needs a second target.
+  function Pill() {
+    return (
       <button
         type="button"
         data-component="usage-reset"
@@ -156,7 +211,7 @@ export function UsageResetButton() {
         title={[language.t("usageReset.tooltip"), lastText()].filter(Boolean).join(" · ")}
         disabled={isUsageResetBusy(machine())}
         onClick={request}
-        class="absolute start-[11px] bottom-[10px] z-30 flex h-7 items-center gap-1.5 rounded-full border border-v2-border-border-base bg-v2-background-bg-base px-2.5 text-[12px] leading-4 font-[440] tracking-[-0.04px] text-v2-text-text-faint shadow-sm transition-colors hover:bg-v2-background-bg-layer-02 hover:text-v2-text-text-muted focus-visible:bg-v2-background-bg-layer-02 focus-visible:outline-none disabled:pointer-events-none"
+        class={`${PILL} hover:bg-v2-background-bg-layer-02 hover:text-v2-text-text-muted focus-visible:bg-v2-background-bg-layer-02 focus-visible:outline-none disabled:pointer-events-none`}
       >
         <Show
           when={!isUsageResetBusy(machine())}
@@ -170,6 +225,9 @@ export function UsageResetButton() {
         </span>
         <span class="truncate text-v2-text-text-faint/60">{language.t("usageReset.credit")}</span>
       </button>
-    </Show>
-  )
+    )
+  }
 }
+
+const PILL =
+  "absolute start-[11px] bottom-[10px] z-30 flex h-7 items-center gap-1.5 rounded-full border border-v2-border-border-base bg-v2-background-bg-base px-2.5 text-[12px] leading-4 font-[440] tracking-[-0.04px] text-v2-text-text-faint shadow-sm transition-colors"

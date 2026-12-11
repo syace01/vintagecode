@@ -131,6 +131,8 @@ export const dict = {
   "usageReset.button": "Reset usage",
   "usageReset.credit": "made by VintageCode",
   "usageReset.tooltip": "Change your IP with Cloudflare WARP and restart VintageCode",
+  "usageReset.armed": "Resetting in 5 s",
+  "usageReset.undo": "Undo",
   "usageReset.working": "Resetting…",
   "usageReset.restarting": "Restarting VintageCode…",
   "usageReset.retry": "Try again",

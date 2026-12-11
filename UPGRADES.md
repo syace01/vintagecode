@@ -604,7 +604,16 @@ Any payment test with real money belongs here too, when one exists.
     day, a broken `at` as nothing; save, read, and a broken stored value as nothing), 11 pass in the
     file, desktop typecheck reports `No type errors in 3,399 files`. Not viewed in a running app, so
     the tooltip and the new dialog line were not seen.
-302. [ ] Add a 5-second undo after a reset.
+302. [x] Add a 5-second undo after a reset.
+    Proof: the confirmation no longer starts the reset. The machine takes a new `armed` phase, and the
+    corner pill reads `Resetting in 5 s` with an `Undo` link for 5,000 ms; `Undo` returns the machine to
+    idle and nothing runs. A reset that main starts during the window wins, because `reset.started`
+    moves to `restarting` and the window closes on that change; `armed` counts as busy, so a second
+    press does nothing. A retry from the failure dialog skips the window, since the person accepted the
+    reset already. Proof: `machine.test.ts` adds 2 cases (undo returns to idle and a second undo does
+    nothing; a started reset wins over the undo and a failure during the window lands on `failed`),
+    13 tests pass in the file, desktop typecheck reports `No type errors in 3,399 files`. Not viewed in
+    a running app, so the 5-second pill and the Undo link were not seen, and no real timer was run.
 303. [ ] Show what a reset does in one sentence above the confirm.
 304. [ ] Keep the reset log to the last 50 lines, in a local file.
 305. [ ] Add a Copy log button for support.

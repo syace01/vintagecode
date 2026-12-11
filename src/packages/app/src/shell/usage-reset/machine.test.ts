@@ -18,7 +18,7 @@ describe("usage reset", () => {
     expect(confirming).toEqual({ status: "confirming" })
 
     const working = transitionUsageReset(confirming, { type: "reset.confirmed" })
-    expect(working).toEqual({ status: "working" })
+    expect(working).toEqual({ status: "armed" })
 
     const started = transitionUsageReset(working, { type: "reset.started" })
     expect(started).toEqual({ status: "restarting" })
@@ -72,7 +72,7 @@ describe("usage reset", () => {
     expect(failed).toEqual({ status: "failed", reason: "busy" })
 
     const dismissed = transitionUsageReset(failed, { type: "dialog.dismissed" })
-    expect(transitionUsageReset(dismissed, { type: "reset.confirmed" })).toEqual({ status: "working" })
+    expect(transitionUsageReset(dismissed, { type: "reset.confirmed" })).toEqual({ status: "armed" })
   })
 
   test("the boot after a reset shows the report once and dismisses it", () => {
@@ -102,7 +102,31 @@ describe("usage reset", () => {
         type: "reset.reported",
         outcome: { ok: false },
       }),
-    ).toEqual({ status: "working" })
+    ).toEqual({ status: "armed" })
+  })
+
+  test("an undo before the window closes leaves the app open", () => {
+    const armed = replay([{ type: "reset.requested" }, { type: "reset.confirmed" }])
+    expect(armed).toEqual({ status: "armed" })
+
+    // Armed counts as busy, so a second press starts nothing while the undo link is up.
+    expect(transitionUsageReset(armed, { type: "reset.requested" })).toBe(armed)
+
+    const undone = transitionUsageReset(armed, { type: "reset.undone" })
+    expect(undone).toEqual(IDLE_USAGE_RESET)
+    expect(transitionUsageReset(undone, { type: "reset.undone" })).toBe(undone)
+  })
+
+  test("a reset that starts during the undo window wins over the undo", () => {
+    const armed = replay([{ type: "reset.requested" }, { type: "reset.confirmed" }])
+    const restarting = transitionUsageReset(armed, { type: "reset.started" })
+    expect(restarting).toEqual({ status: "restarting" })
+
+    // The undo link is gone by then: it cannot pull a running reset back to idle.
+    expect(transitionUsageReset(restarting, { type: "reset.undone" })).toBe(restarting)
+
+    const failed = transitionUsageReset(armed, { type: "reset.failed", reason: "busy" })
+    expect(failed).toEqual({ status: "failed", reason: "busy" })
   })
 
   test("the last reset time is the clock time today, with the day before that", () => {
