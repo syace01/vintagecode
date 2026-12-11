@@ -10,6 +10,9 @@ import {
   isUsageResetBusy,
   isUsageResetConfirmOpen,
   isUsageResetDialogOpen,
+  lastReset,
+  resetTimeText,
+  saveLastReset,
   transitionUsageReset,
   usageResetLabelKey,
   type UsageResetEvent,
@@ -26,8 +29,14 @@ export function UsageResetButton() {
   const language = useLanguage()
   const dialog = useDialog()
   const [machine, setMachine] = createSignal<UsageResetState>(IDLE_USAGE_RESET)
+  const [last, setLast] = createSignal(lastReset())
 
   const dispatch = (event: UsageResetEvent) => setMachine((state) => transitionUsageReset(state, event))
+
+  const markLast = (at: number) => {
+    saveLastReset(at)
+    setLast(at)
+  }
 
   // The console runs while the app is closed, so its outcome waits on disk. This mount is the boot
   // that follows: read the report once, before anything else can claim the dialog.
@@ -35,6 +44,10 @@ export function UsageResetButton() {
     const report = await platform.getUsageResetReport?.().catch(() => undefined)
 
     if (!report) return
+
+    // The report carries the moment the console wrote it, which is the reset itself. It is the only
+    // place the exact finish time exists, so the button keeps it before the report is gone.
+    if (report.at) markLast(report.at)
 
     dispatch({ type: "reset.reported", outcome: report })
   })
@@ -54,9 +67,14 @@ export function UsageResetButton() {
     if (result.status === "failed")
       return dispatch({ type: "reset.failed", reason: result.reason, detail: result.detail })
 
-    if (result.status === "started") return dispatch({ type: "reset.started" })
+    if (result.status === "started") return finish("reset.started")
 
-    dispatch({ type: "reset.done" })
+    finish("reset.done")
+  }
+
+  const finish = (type: "reset.started" | "reset.done") => {
+    markLast(Date.now())
+    dispatch({ type })
   }
 
   const request = () => {
@@ -77,6 +95,7 @@ export function UsageResetButton() {
     void dialog.show(
       () => (
         <UsageResetConfirmDialog
+          last={last()}
           onConfirm={() => {
             dialog.close()
             dispatch({ type: "reset.confirmed" })
@@ -99,6 +118,7 @@ export function UsageResetButton() {
       started((data) => {
         if (!data.automatic && isUsageResetBusy(machine())) return
 
+        markLast(Date.now())
         dispatch({ type: "reset.started" })
       }),
     )
@@ -115,13 +135,25 @@ export function UsageResetButton() {
     )
   })
 
+  const lastText = () => {
+    const at = last()
+
+    if (!at) return undefined
+
+    const time = resetTimeText(at)
+
+    if (!time) return undefined
+
+    return language.t("usageReset.lastReset", { time })
+  }
+
   return (
     <Show when={platform.resetUsage}>
       <button
         type="button"
         data-component="usage-reset"
         aria-label={language.t("usageReset.tooltip")}
-        title={language.t("usageReset.tooltip")}
+        title={[language.t("usageReset.tooltip"), lastText()].filter(Boolean).join(" · ")}
         disabled={isUsageResetBusy(machine())}
         onClick={request}
         class="absolute start-[11px] bottom-[10px] z-30 flex h-7 items-center gap-1.5 rounded-full border border-v2-border-border-base bg-v2-background-bg-base px-2.5 text-[12px] leading-4 font-[440] tracking-[-0.04px] text-v2-text-text-faint shadow-sm transition-colors hover:bg-v2-background-bg-layer-02 hover:text-v2-text-text-muted focus-visible:bg-v2-background-bg-layer-02 focus-visible:outline-none disabled:pointer-events-none"

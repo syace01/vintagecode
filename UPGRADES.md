@@ -594,7 +594,16 @@ Any payment test with real money belongs here too, when one exists.
 
 ## 301–350 · Reset button and usage reset
 
-301. [ ] Show the reset time next to the button before the click.
+301. [x] Show the reset time next to the button before the click.
+    Proof: the button writes the moment of each reset to `vintagecode.usage-reset.last` (`saveLastReset`),
+    reads it back on boot (`lastReset`) and puts it in the button's tooltip as `Last reset 09:05`, with
+    the day (`Dec 11, 09:05`) when the reset was not today. The confirmation that opens on the press
+    shows the same line, or `No reset on this machine yet`. The boot after a reset also takes the
+    console's own `at` from the report, so the exact finish time is kept before the report is consumed.
+    Proof: `machine.test.ts` adds 2 cases (today as the clock time, an older day with its month and
+    day, a broken `at` as nothing; save, read, and a broken stored value as nothing), 11 pass in the
+    file, desktop typecheck reports `No type errors in 3,399 files`. Not viewed in a running app, so
+    the tooltip and the new dialog line were not seen.
 302. [ ] Add a 5-second undo after a reset.
 303. [ ] Show what a reset does in one sentence above the confirm.
 304. [ ] Keep the reset log to the last 50 lines, in a local file.

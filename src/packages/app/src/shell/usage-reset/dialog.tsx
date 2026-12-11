@@ -5,7 +5,7 @@ import { Icon } from "@opencode/ui/icon"
 import { createSignal, Show, type JSX } from "solid-js"
 import { useLanguage } from "@/runtime/i18n/language"
 import { usePlatform } from "@/runtime/platform/platform"
-import type { UsageResetFailure, UsageResetState } from "./machine"
+import { resetTimeText, type UsageResetFailure, type UsageResetState } from "./machine"
 
 type OpenState = Extract<UsageResetState, { status: "missing" | "failed" | "reported" }>
 
@@ -13,9 +13,20 @@ type OpenState = Extract<UsageResetState, { status: "missing" | "failed" | "repo
  * A reset closes the app and moves the network route, so the corner control asks before it starts.
  * The confirmation carries the same facts the console prints, in the place the person is looking.
  */
-export function UsageResetConfirmDialog(props: { onConfirm: () => void }) {
+export function UsageResetConfirmDialog(props: { last?: number; onConfirm: () => void }) {
   const dialog = useDialog()
   const language = useLanguage()
+
+  // The person decides here, so the last reset is named here too, not only in the button tooltip.
+  const lastText = () => {
+    const at = props.last
+
+    if (!at) return language.t("usageReset.noReset")
+
+    const time = resetTimeText(at)
+
+    return time ? language.t("usageReset.lastReset", { time }) : language.t("usageReset.noReset")
+  }
 
   return (
     <Dialog fit containerClass="w-[min(calc(100vw-32px),440px)]!">
@@ -25,6 +36,9 @@ export function UsageResetConfirmDialog(props: { onConfirm: () => void }) {
           description={language.t("usageReset.confirm.description")}
         />
       </DialogHeader>
+      <DialogBody>
+        <p class="m-0 px-4 text-[12px] leading-4 text-v2-text-text-faint">{lastText()}</p>
+      </DialogBody>
       <DialogFooter>
         <Button variant="ghost" autofocus onClick={() => dialog.close()}>
           {language.t("common.cancel")}

@@ -134,6 +134,8 @@ export const dict = {
   "usageReset.working": "Resetting…",
   "usageReset.restarting": "Restarting VintageCode…",
   "usageReset.retry": "Try again",
+  "usageReset.lastReset": "Last reset {{time}}",
+  "usageReset.noReset": "No reset on this machine yet",
   "usageReset.download": "Download WARP",
   "usageReset.missing.title": "Cloudflare WARP is not installed",
   "usageReset.missing.description":

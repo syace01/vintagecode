@@ -103,3 +103,42 @@ export function usageResetLabelKey(state: UsageResetState) {
 
   return "usageReset.button" as const
 }
+
+// The time of the last reset is a local note. The report on disk is consumed by the boot that reads
+// it, so a later boot would have nothing to show without this key.
+const LAST_RESET_KEY = "vintagecode.usage-reset.last"
+
+export function saveLastReset(at: number) {
+  try {
+    localStorage.setItem(LAST_RESET_KEY, String(at))
+  } catch {}
+}
+
+export function lastReset() {
+  try {
+    const raw = localStorage.getItem(LAST_RESET_KEY)
+
+    if (!raw) return undefined
+
+    const at = Number(raw)
+
+    return Number.isFinite(at) && at > 0 ? at : undefined
+  } catch {
+    return undefined
+  }
+}
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+
+/** The local clock time of the last reset, with the day only when it was not today. */
+export function resetTimeText(at: number, now = Date.now()) {
+  const date = new Date(at)
+
+  if (Number.isNaN(date.getTime())) return undefined
+
+  const time = `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`
+
+  if (new Date(now).toDateString() === date.toDateString()) return time
+
+  return `${MONTHS[date.getMonth()]} ${date.getDate()}, ${time}`
+}

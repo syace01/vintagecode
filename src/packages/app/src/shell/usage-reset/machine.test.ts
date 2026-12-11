@@ -1,5 +1,13 @@
 import { describe, expect, test } from "bun:test"
-import { IDLE_USAGE_RESET, transitionUsageReset, type UsageResetEvent, type UsageResetState } from "./machine"
+import {
+  IDLE_USAGE_RESET,
+  lastReset,
+  resetTimeText,
+  saveLastReset,
+  transitionUsageReset,
+  type UsageResetEvent,
+  type UsageResetState,
+} from "./machine"
 
 const replay = (events: UsageResetEvent[], state: UsageResetState = IDLE_USAGE_RESET) =>
   events.reduce((value, event) => transitionUsageReset(value, event), state)
@@ -95,6 +103,26 @@ describe("usage reset", () => {
         outcome: { ok: false },
       }),
     ).toEqual({ status: "working" })
+  })
+
+  test("the last reset time is the clock time today, with the day before that", () => {
+    const today = new Date(2026, 11, 11, 9, 5).getTime()
+    expect(resetTimeText(today, new Date(2026, 11, 11, 18, 0).getTime())).toBe("09:05")
+    expect(resetTimeText(today, new Date(2026, 11, 12, 0, 30).getTime())).toBe("Dec 11, 09:05")
+    expect(resetTimeText(Number.NaN)).toBe(undefined)
+  })
+
+  test("the last reset note survives a boot and refuses a broken value", () => {
+    localStorage.removeItem("vintagecode.usage-reset.last")
+    expect(lastReset()).toBe(undefined)
+
+    saveLastReset(1_800_000_000_000)
+    expect(lastReset()).toBe(1_800_000_000_000)
+
+    localStorage.setItem("vintagecode.usage-reset.last", "nope")
+    expect(lastReset()).toBe(undefined)
+
+    localStorage.removeItem("vintagecode.usage-reset.last")
   })
 
   test("a failure keeps the tool output only when there is some", () => {
