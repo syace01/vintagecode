@@ -79,6 +79,7 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
   const [copied, setCopied] = createSignal(false)
   const [canRetry, setCanRetry] = createSignal(false)
   const [pastDue, setPastDue] = createSignal(false)
+  const [noSeats, setNoSeats] = createSignal(false)
 
   let poll: ReturnType<typeof setInterval> | undefined
   let copiedTimer: ReturnType<typeof setTimeout> | undefined
@@ -87,6 +88,21 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
   // One network step at a time. While one runs, nothing that would start a second can be pressed,
   // and the card says which step holds the buttons.
   const busy = () => checkRunning(phase()) !== undefined
+
+  // Three cases wear the same card frame and each needs its own first line: a first run, a key that
+  // ran out, and a key that is already on three devices.
+  const heading = () =>
+    noSeats()
+      ? language.t("license.noSeats.title")
+      : pastDue()
+        ? language.t("license.pastDue.title")
+        : language.t("license.title")
+  const subhead = () =>
+    noSeats()
+      ? language.t("license.noSeats.copy")
+      : pastDue()
+        ? language.t("license.pastDue.copy")
+        : language.t("license.copy")
 
   function applyLadder(data: Partial<Ladder>) {
     if (typeof data.checkpoints !== "number" || typeof data.tierMax !== "number") return
@@ -234,6 +250,7 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
     const value = normalizeKey(raw)
     setCanRetry(false)
     setPastDue(false)
+    setNoSeats(false)
 
     if (!value) {
       setCode(errorCode("empty_key"))
@@ -266,6 +283,8 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
         const key = ERRORS[data.error ?? ""]
         // The server has a verdict, so taking the same key up again cannot help.
         localStorage.removeItem(STORAGE.pending)
+        setPastDue(false)
+        setNoSeats(data.error === "no_seats")
         setPhase("locked")
         setNotice("")
         setCode(errorCode(data.error ?? `http_${response.status}`))
@@ -316,6 +335,7 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
   async function startFree() {
     stopPoll()
     setPastDue(false)
+    setNoSeats(false)
     setPhase("waiting")
     setError("")
     setNotice("")
@@ -424,12 +444,8 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
                 <span>{language.t("license.brand")}</span>
               </div>
 
-              <h1 class="fc-gate-title">
-                {pastDue() ? language.t("license.pastDue.title") : language.t("license.title")}
-              </h1>
-              <p class="fc-gate-copy">
-                {pastDue() ? language.t("license.pastDue.copy") : language.t("license.copy")}
-              </p>
+              <h1 class="fc-gate-title">{heading()}</h1>
+              <p class="fc-gate-copy">{subhead()}</p>
 
               <Show when={pastDue()}>
                 <p class="fc-gate-note">
@@ -553,7 +569,8 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
 
                 <Show when={error()}>
                   <p class="fc-gate-error">
-                    {error()} <span class="fc-gate-code">{code()}</span>
+                    <Show when={!noSeats()}>{error()} </Show>
+                    <span class="fc-gate-code">{code()}</span>
                   </p>
                 </Show>
 

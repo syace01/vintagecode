@@ -159,8 +159,18 @@ Any payment test with real money belongs here too, when one exists.
     normal card, and a pending gate still wins over both. 45 license tests pass, desktop typecheck
     reports `No type errors in 3,399 files`, `language.test.ts` passes 3. Not viewed in a running
     app.
-19. [ ] Keep the app usable in read-only mode for 10 minutes after expiry.
-20. [ ] Add a "device changed" screen that explains the 3-seat limit.
+19. [ ] **Blocked — read-only mode needs app-wide write blocking.** The gate only decides whether the
+    app renders at all; nothing in the app takes a "no writes" flag, so a 10-minute read-only window
+    would either be a full window or no window. It needs the composer, file writes and tool runs to
+    check one flag first. That is a feature, not a line.
+20. [x] Add a "device changed" screen that explains the 3-seat limit.
+    Proof: `activate()` sets a `noSeats` signal when the server answers `no_seats`, and the same card
+    frame then shows `This key is on three devices.` with copy that names the rule and the way out
+    (keys `license.noSeats.*` in `en.ts`). The red error line keeps only the `E-NO_SEATS` code when
+    the screen already says the sentence, so the text is not printed twice; the code stays for
+    support. `activate()` and `startFree()` clear the signal. 45 license tests pass, desktop typecheck
+    reports `No type errors in 3,399 files`, `language.test.ts` passes 3. Not viewed in a running
+    app.
 21. [ ] Offer a "free a seat" action that lists this account's devices.
 22. [ ] Show the machine name next to the device id so a user can pick which seat to drop.
 23. [ ] Let the user name the device once, stored locally.
