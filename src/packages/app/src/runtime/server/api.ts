@@ -1,6 +1,7 @@
 import { OpenCode, withMediaRefs, type MediaRequestOptions } from "@opencode/client/promise"
 import type { ServerConnection } from "@/runtime/server/registry"
 import { decode64 } from "@/runtime/persistence/base64"
+import { withRequestLog } from "./fetch-log"
 import { withTimeout } from "./fetch-timeout"
 
 export function authTokenFromCredentials(input: { password: string }) {
@@ -27,8 +28,9 @@ export function createApiForServer(input: { server: ServerConnection.HttpBase; f
   return withMediaRefs(
     OpenCode.make({
       baseUrl: input.server.url,
-      // No request waits for a server that stopped answering; the event stream is left as it is.
-      fetch: withTimeout(input.fetch ?? globalThis.fetch),
+      // No request waits for a server that stopped answering; the event stream is left as it is. Each request
+      // writes one line, so a log says what the app asked for and when it stopped getting answers.
+      fetch: withRequestLog(withTimeout(input.fetch ?? globalThis.fetch), (line) => console.debug(line)),
       headers: input.server.password
         ? {
             Authorization: `Basic ${authTokenFromCredentials({

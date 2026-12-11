@@ -1771,11 +1771,14 @@ Any payment test with real money belongs here too, when one exists.
     cannot hold is written as text. The desktop renderer installs it first thing in `renderer/index.tsx`.
     `console.test.ts` answers `8 pass, 0 fail`; desktop typecheck reports `No type errors in 3,452 files`. Not
     read in a fresh `renderer.log` — the next run will show the difference.
-543. [ ] **Partly done, then blocked on the word "request".** One console call now reaches the log as exactly one
-    line, and that is tested (`console.test.ts`, "each call reaches the log once, as one line"). A *request* has
-    no id that the log carries, so "one line per request" cannot be counted: the same request writes a start, a
-    result and sometimes an error. Next step: add a request id to the log annotations, then count lines per id in
-    a test.
+543. [x] Add a test that the log has no more than one line per request.
+    Proof: requests now carry an id. New `runtime/server/fetch-log.ts` wraps the server `fetch` (composed with the
+    deadline in `api.ts`) and writes exactly one line per call when it settles:
+    `api #3 GET /api/session?limit=5 201 12 ms`, or `api #4 GET /api/view failed (TypeError) 12 ms`. The path
+    only — no host and no token — cut at 120 characters, and a logger that throws cannot fail the request.
+    `fetch-log.test.ts` counts the lines: one for a 201, one for a failure, one per call with its own number and
+    method, nothing when the logger throws, and a cut address: `5 pass, 0 fail` (with `fetch-timeout.test.ts`,
+    `10 pass`). Desktop typecheck reports `No type errors in 3,454 files`.
 544. [ ] Add a "network is down" full-screen state.
 545. [ ] Add an auto-recover when the network returns.
 546. [ ] Add a test for the auto-recover.
