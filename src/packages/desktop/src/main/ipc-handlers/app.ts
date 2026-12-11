@@ -103,6 +103,7 @@ export const appHandlers = AppRpcs.toLayer(
               ? scoped(
                   "usage-reset",
                   Effect.logInfo("reset finished", {
+                    version: app.getVersion(),
                     ok: report.ok,
                     via: report.via ?? "direct",
                     tries: report.tries,

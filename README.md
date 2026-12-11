@@ -31,12 +31,26 @@ The corner button asks first, then closes the app. A console clears the stored a
 checks whether free usage works on the current address, rotates Cloudflare WARP (or Tor when WARP
 is refused), verifies free usage on the new address, and reopens the app there.
 
+### The steps, in order
+
+1. Press **Reset usage** in the corner, use **Ctrl+Alt+R**, or pick **Help → Reset usage…**.
+2. Read the confirmation. It names the last reset, the current route, and says that projects and the
+   key are not touched. **Cancel** leaves everything as it is.
+3. Press **Reset now**. The pill shows **Resetting in 5 s** with an **Undo** link; **Undo** stops it.
+4. The app closes and the console runs: it backs up the login, stops the background engine, clears
+   the four browser caches, then tries WARP, then Tor, then a direct connection.
+5. The app reopens and shows the result once: the new address and the route, or that free usage was
+   not restored. **Copy log** puts the run's last 50 lines on the clipboard.
+
+The steps are text only; there are no pictures in this repository.
+
 - The route the reset settles on is saved to `usage-route.json` in the app folder, so a start from
 the shortcut keeps it. A route that no longer answers is dropped and the app restarts direct.
 - The next start shows the result once: the new address, or that free usage was not restored.
 - Two resets cannot run at once; the second asks you to wait.
 - Each run truncates and rewrites `usage-reset.log` in the app's userData folder, so it holds the
   latest reset only.
+- A data folder the app cannot write is refused before anything closes, with its own sentence.
 
 ## License service
 

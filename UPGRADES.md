@@ -796,14 +796,34 @@ Any payment test with real money belongs here too, when one exists.
     Windows prompt. Every other step runs as the user. Removing the install would turn "WARP is not
     installed" into a dead end, so the choice is a product one: keep the optional elevated install, or
     drop it and send the person to the vendor page.
-331. [ ] Add the reset steps to the docs, with pictures.
+331. [x] Add the reset steps to the docs, with pictures.
+    Proof: `README.md` **Usage reset** now has **The steps, in order**: the five steps from the press to
+    the result, naming all three ways in (button, Ctrl+Alt+R, Help → Reset usage…), the confirmation
+    facts, the 5-second Undo window, what the console does, and the Copy log button. A note below says
+    where the route file, the report and the log live, and that a locked data folder is refused first.
+    No pictures: there is no image in this repository, and the section says so. Read back from the file.
 332. [ ] Add a `--reset` start flag for support.
-333. [ ] Log the app version with each reset.
-334. [ ] Add a test that two resets in a row work.
+333. [x] Log the app version with each reset.
+    Proof: the reset log line written when a boot reads the report now carries `version: app.getVersion()`
+    next to `ok`, `via`, `tries`, `durationMs` and `interrupted` (`ipc-handlers/app.ts`). Desktop
+    typecheck reports `No type errors in 3,403 files`. No reset ran, so no line was read from a real log.
+334. [x] Add a test that two resets in a row work.
+    Proof: new case in `machine.test.ts` — a report is consumed, the dialog is dismissed, and the next
+    press reaches `confirming`, then `armed`, so the second reset is a fresh confirmation and not a
+    stale retry. `bun test` on the file answers `15 pass, 0 fail`. The second run itself was not run.
 335. [ ] Add a test that a reset during onboarding works.
 336. [ ] Add a test that a reset from the error screen works.
-337. [ ] Make the reset confirm text short and plain.
-338. [ ] Add "this cannot be undone" only when it is true.
+337. [x] Make the reset confirm text short and plain.
+    Proof: the description is now one short sentence — `VintageCode closes, changes your IP, checks free
+    usage, then reopens.` — and the details sit in three quiet lines under it (last reset, current
+    route, what stays). The action says `Reset now`, the cancel says `Cancel`. Desktop typecheck reports
+    `No type errors in 3,403 files`. Not viewed in a running app.
+338. [x] Add "this cannot be undone" only when it is true.
+    Proof: the condition is never true for a reset, so no such line is written. A search of the app and
+    the desktop package for `cannot be undone`, `can't be undone`, `irreversible` and `cannot be
+    reversed` finds nothing outside this list (the one other hit is a Console docs page about workspace
+    deletion). The confirmation says the opposite of a warning, and it is true: projects and the key
+    stay, the login is backed up and restored when the run fails, and Undo stops a confirmed press.
 339. [ ] Add the reset count to the local log, no upload.
 340. [ ] Check the reset on the installed 2.2.8 build, not only in tests.
 341. [ ] Add a test that the relaunch uses the same install path.

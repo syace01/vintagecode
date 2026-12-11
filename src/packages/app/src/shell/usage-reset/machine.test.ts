@@ -130,6 +130,19 @@ describe("usage reset", () => {
     expect(failed).toEqual({ status: "failed", reason: "busy" })
   })
 
+  test("a second reset after a finished one asks again", () => {
+    const reported = transitionUsageReset(IDLE_USAGE_RESET, {
+      type: "reset.reported",
+      outcome: { ok: true, ip: "203.0.113.9", via: "warp" },
+    })
+    const dismissed = transitionUsageReset(reported, { type: "dialog.dismissed" })
+
+    // The run left the machine idle, so the next press is a fresh confirmation, not a retry.
+    const second = replay([{ type: "reset.requested" }], dismissed)
+    expect(second).toEqual({ status: "confirming" })
+    expect(transitionUsageReset(second, { type: "reset.confirmed" })).toEqual({ status: "armed" })
+  })
+
   test("the reset shortcut is the bare chord, nothing more", () => {
     const key = { key: "r", ctrlKey: true, metaKey: false, altKey: true, shiftKey: false }
     expect(resetShortcut(key)).toBe(true)
