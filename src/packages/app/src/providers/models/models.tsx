@@ -7,7 +7,14 @@ type ModelKey = { providerID: string; modelID: string }
 
 type Visibility = "show" | "hide"
 
-const RECENT_LIMIT = 5
+export const RECENT_LIMIT = 5
+
+/** The recent list after one more pick: the newest first, no duplicates, never longer than the limit. */
+export function pushRecent(recent: ModelKey[], model: ModelKey, limit = RECENT_LIMIT): ModelKey[] {
+  const uniq = uniqueModels([model, ...recent])
+
+  return uniq.length > limit ? uniq.slice(0, limit) : uniq
+}
 
 // luxon's diffNow().as("months") used an average month; keep the same window.
 const sixMonths = 6 * 30.436875 * 24 * 60 * 60 * 1000
@@ -143,12 +150,7 @@ const createModelsController = (directory: Accessor<string | undefined>) => {
     update(model, state ? "show" : "hide")
   }
 
-  const push = (model: ModelKey) => {
-    const uniq = uniqueModels([model, ...store.recent])
-
-    if (uniq.length > RECENT_LIMIT) uniq.pop()
-    setStore("recent", uniq)
-  }
+  const push = (model: ModelKey) => setStore("recent", pushRecent(store.recent, model))
 
   // Newest favorite first, as in the TUI.
   const toggleFavorite = (model: ModelKey) => {

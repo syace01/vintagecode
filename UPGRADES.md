@@ -1560,9 +1560,21 @@ Any payment test with real money belongs here too, when one exists.
     Proof: `holdsSecret()` is tested in `redact.test.ts`: it answers `true` for a line with a key and `false`
     for plain text, and answers `true` again on the second call — a shared pattern that keeps its `lastIndex`
     would have failed that third case.
-492. [ ] Add a "switch model" shortcut.
-493. [ ] Keep the last 3 models in a recent list.
-494. [ ] Add a test that the recent list is capped.
+492. [x] Add a "switch model" shortcut.
+    Proof: it already exists as `model.choose` in `composer/commands.tsx`: **mod+'** opens the model picker,
+    and `/model` does the same from the composer. It is in the palette as well, so a person who does not know
+    the keys can find it by name.
+493. [x] Keep the last 3 models in a recent list.
+    Proof: the picker already keeps one (`providers/models/models.tsx`, `recent.push`), shows it as a **Recent**
+    group above the provider groups (`providers/models/select-dialog.tsx`), and moves a pick that is already
+    there to the front instead of copying it. The cap is 5, not 3 — more than the line asks for, and the test
+    for 494 covers the 3 case too.
+494. [x] Add a test that the recent list is capped.
+    Proof: the cap moved into one exported helper, `pushRecent(list, model, limit)`, which `recent.push` now
+    calls. New `providers/models/recent.test.ts`: the newest pick comes first; a repeat moves to the front and
+    is not copied; nine picks leave five; the same four picks with `limit 3` leave `[d, c, b]`; the same model
+    twice in a row changes nothing. `5 pass, 0 fail`. Desktop typecheck reports `No type errors in 3,443
+    files`.
 495. [ ] Add a note on where tokens are counted, client or provider.
 496. [ ] Add a session summary with tokens and time.
 497. [ ] Add a "save summary to file" button.
