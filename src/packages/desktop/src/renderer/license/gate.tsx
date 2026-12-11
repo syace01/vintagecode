@@ -66,8 +66,10 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
   const [showKey, setShowKey] = createSignal(false)
   const [elapsed, setElapsed] = createSignal(0)
   const [ladder, setLadder] = createSignal<Ladder>()
+  const [copied, setCopied] = createSignal(false)
 
   let poll: ReturnType<typeof setInterval> | undefined
+  let copiedTimer: ReturnType<typeof setTimeout> | undefined
 
   function applyLadder(data: Partial<Ladder>) {
     if (typeof data.checkpoints !== "number" || typeof data.tierMax !== "number") return
@@ -112,6 +114,24 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
   }
 
   onCleanup(stopPoll)
+  onCleanup(() => {
+    if (copiedTimer !== undefined) clearTimeout(copiedTimer)
+  })
+
+  // The id is 35 characters of hex that nobody can retype without a mistake, and
+  // support asks for it exactly. Copy it, then say so for two seconds.
+  async function copyDevice() {
+    const ok = await props.api
+      .writeClipboardText(device())
+      .then(() => true)
+      .catch(() => false)
+
+    if (!ok) return
+
+    setCopied(true)
+    if (copiedTimer !== undefined) clearTimeout(copiedTimer)
+    copiedTimer = setTimeout(() => setCopied(false), 2000)
+  }
 
   onMount(async () => {
     // Dev-only escape hatch for working on the app itself; compiled out of
@@ -391,6 +411,9 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
               <div class="fc-gate-device-row">
                 <span>{language.t("license.claimCode")}</span>
                 <span class="fc-gate-device">{device()}</span>
+                <button class="fc-gate-copy" onClick={() => void copyDevice()}>
+                  {copied() ? language.t("license.copied") : language.t("license.copyId")}
+                </button>
               </div>
 
               <div class="fc-gate-foot">
@@ -619,7 +642,22 @@ const CSS = `
   user-select: all;
   overflow-wrap: anywhere;
   text-align: right;
+  flex: 1;
 }
+
+.fc-gate-copy {
+  appearance: none;
+  border: 1px solid var(--border-weak-base, #252b33);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-weak, #9aa3ad);
+  font-size: 11px;
+  padding: 3px 10px;
+  cursor: pointer;
+  flex: none;
+}
+
+.fc-gate-copy:hover { background: var(--surface-hover-base, #14181d); }
 
 .fc-gate-chip {
   position: fixed;

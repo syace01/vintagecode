@@ -32,6 +32,8 @@ export const dict = {
   "license.error.timeout": "No key arrived. Finish the gate, then try again.",
   "license.error.browser": "Could not open the browser. Open the license site manually and paste the key.",
   "license.claimCode": "Claim code",
+  "license.copyId": "Copy",
+  "license.copied": "Copied",
   "license.foot": "Keys are free. Work.ink covers the server bill.",
   "license.chip": "{{plan}} · {{hours}}h left",
   "license.chip.detail": "{{plan}} · {{hours}} h {{minutes}} m left",

@@ -63,7 +63,11 @@ Any payment test with real money belongs here too, when one exists.
    prefix it showed before. It is the same string `/v1/activate` sends and `devices.hwid` stores
    (`keystore/schema.sql` says the full id, not a prefix). The old `fingerprint()` helper is gone.
    Desktop typecheck: `No type errors in 3,399 files`. Not viewed in the running app.
-4. [ ] Add a Copy button next to the device id.
+4. [x] Add a Copy button next to the device id.
+   Proof: `gate.tsx` has a `Copy` button beside the id that calls the existing
+   `api.writeClipboardText`, and swaps its own label to `Copied` for two seconds. A failed write
+   leaves the label alone. Desktop typecheck: `No type errors in 3,399 files`. Not viewed in the
+   running app, so the copied text was not read back from a real clipboard.
 5. [ ] Say which of the three seats this machine uses, for example "seat 2 of 3".
 6. [ ] Show the current tier on the gate: "checkpoint 1 of 3, 24 h".
 7. [ ] Tell the user the next tier hours before the gate opens.
