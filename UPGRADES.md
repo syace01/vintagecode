@@ -71,7 +71,11 @@ Any payment test with real money belongs here too, when one exists.
 5. [ ] **Blocked — needs a worker field and a deploy.** The gate cannot know the seat from the lease:
    `/v1/activate` answers `{lease}` only, and the seat lives in `devices` on the server. The live
    worker changes only on a deploy, which waits for a yes. Nothing to build until then.
-6. [ ] Show the current tier on the gate: "checkpoint 1 of 3, 24 h".
+6. [x] Show the current tier on the gate: "checkpoint 1 of 3, 24 h".
+   Proof: `gate.tsx` adds a second ladder line, `Checkpoint {{at}} of {{total}}, {{hours}} h now.`,
+   built from `checkpoints`, `tierMax` and `hours` that `/v1/status` already answers. The new key is
+   `license.ladder.checkpoint` in `en.ts`. Desktop typecheck: `No type errors in 3,399 files`.
+   Not viewed in the running app.
 7. [ ] Tell the user the next tier hours before the gate opens.
 8. [ ] Add a retry button when the lease check fails for a network reason.
 9. [ ] Give each gate error a short code, such as `E-DEVICE`, that support can ask for.

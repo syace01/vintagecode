@@ -341,6 +341,15 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
                           ? language.t("license.ladder.next", { hours: value().nextHours })
                           : language.t("license.ladder.max", { hours: value().hours })}
                     </div>
+                    <Show when={value().checkpoints > 0}>
+                      <div class="fc-gate-ladder-note">
+                        {language.t("license.ladder.checkpoint", {
+                          at: value().checkpoints,
+                          total: value().tierMax,
+                          hours: value().hours,
+                        })}
+                      </div>
+                    </Show>
                   </div>
                 )}
               </Show>
