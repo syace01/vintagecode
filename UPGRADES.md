@@ -113,7 +113,11 @@ Any payment test with real money belongs here too, when one exists.
     finished…`; an older note is dropped. No secret is written. 25 tests pass in the two license test
     files and desktop typecheck reports `No type errors in 3,399 files`. The resume path was not run
     in a real app, so a crash mid-gate is unverified.
-13. [ ] Clear that saved token as soon as the server answers.
+13. [x] Clear that saved token as soon as the server answers.
+    Proof: there is no token to clear; the saved note is the start time. The claim poll calls
+    `stopPoll()` the moment the server answers with `ready` and a key, before `activate()` runs, and
+    `stopPoll()` removes `STORAGE.pending`. Cancel and the deadline go through the same call. Not
+    viewed in a running app.
 14. [ ] Show a spinner with the step name: "checking key", "checking device".
 15. [ ] Block the Continue button while a check runs, and say why it is blocked.
 16. [ ] Show the key expiry date in local time.
