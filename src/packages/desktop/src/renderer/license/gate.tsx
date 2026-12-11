@@ -67,6 +67,7 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
   const [elapsed, setElapsed] = createSignal(0)
   const [ladder, setLadder] = createSignal<Ladder>()
   const [copied, setCopied] = createSignal(false)
+  const [canRetry, setCanRetry] = createSignal(false)
 
   let poll: ReturnType<typeof setInterval> | undefined
   let copiedTimer: ReturnType<typeof setTimeout> | undefined
@@ -175,6 +176,7 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
 
     setPhase("activating")
     setError("")
+    setCanRetry(false)
     setNotice(language.t("license.activating"))
 
     try {
@@ -220,6 +222,8 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
     } catch {
       setPhase("locked")
       setNotice("")
+      // The key is still in the input, so the same call can be made again without a paste.
+      setCanRetry(true)
       setError(language.t("license.error.unreachable"))
     }
   }
@@ -414,6 +418,14 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
 
                 <Show when={error()}>
                   <p class="fc-gate-error">{error()}</p>
+                </Show>
+
+                <Show when={canRetry()}>
+                  <div class="fc-gate-actions fc-gate-retry">
+                    <button class="fc-gate-secondary" onClick={() => void activate(input())}>
+                      {language.t("license.retry")}
+                    </button>
+                  </div>
                 </Show>
               </Show>
 
@@ -615,6 +627,8 @@ const CSS = `
   color: var(--text-weak, #9aa3ad);
   font-size: 13px;
 }
+
+.fc-gate-retry { margin-top: 10px; }
 
 .fc-gate-error {
   margin: 16px 0 0;

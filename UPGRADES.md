@@ -80,7 +80,11 @@ Any payment test with real money belongs here too, when one exists.
    Proof: a device with no gate now reads `Complete one gate for 24 h.`, taken from the first
    ladder step `/v1/status` answers; a device with a gate already reads `Next checkpoint: 36h.`
    as before. Desktop typecheck: `No type errors in 3,399 files`. Not viewed in the running app.
-8. [ ] Add a retry button when the lease check fails for a network reason.
+8. [x] Add a retry button when the lease check fails for a network reason.
+   Proof: a failed `/v1/activate` fetch sets `canRetry`, and the card shows a `Try again` button that
+   calls `activate(input())` with the key still in the field. A refusal from the server does not show
+   it, because a repeat would fail the same way. Desktop typecheck: `No type errors in 3,399 files`.
+   Not viewed in the running app, and no network failure was forced.
 9. [ ] Give each gate error a short code, such as `E-DEVICE`, that support can ask for.
 10. [ ] Write each gate error to a local log file with time and code.
 11. [ ] Add a "Why do I need this?" link that opens the key section of the site.

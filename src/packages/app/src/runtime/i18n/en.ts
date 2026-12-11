@@ -13,6 +13,7 @@ export const dict = {
   "license.hideKey": "Hide key",
   "license.placeholder": "VC-XXXXX-XXXXX-XXXXX-XXXXX",
   "license.activate": "Activate",
+  "license.retry": "Try again",
   "license.activating": "Checking the key…",
   "license.error.empty": "Paste the key first.",
   "license.error.noSeats": "That key is already active on another device. Deactivate it there, or get a new key.",
