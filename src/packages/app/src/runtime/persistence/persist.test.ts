@@ -67,6 +67,38 @@ describe("persistStore", () => {
     value.dispose()
   })
 
+  test("a stored value that cannot be read leaves the defaults and the app keeps working", async () => {
+    const value = setup({ initial: "{not json", delay: 5 })
+    expect(value.store).toEqual({ count: 0, label: "" })
+    value.set("count", 3)
+    await wait(20)
+    expect(value.writes).toEqual([JSON.stringify({ count: 3, label: "" })])
+    value.dispose()
+  })
+
+  test("a read that throws inside the decoder leaves the defaults too", () => {
+    const value = createRoot((dispose) => {
+      const [store, setStore] = createStore<State>({ count: 0, label: "" })
+
+      persistStore({
+        store,
+        setStore,
+        name: "state",
+        storage: { getItem: () => "{}", setItem: () => {}, removeItem: () => {} } satisfies SyncStorage,
+        serialize: JSON.stringify,
+        deserialize: () => {
+          throw new Error("bad value")
+        },
+        delay: 10_000,
+      })
+
+      return { store, dispose }
+    })
+
+    expect(value.store).toEqual({ count: 0, label: "" })
+    value.dispose()
+  })
+
   test("applies another window's value when clean and ignores it while dirty", () => {
     const listeners: PersistenceSyncCallback[] = []
     const sent: string[] = []

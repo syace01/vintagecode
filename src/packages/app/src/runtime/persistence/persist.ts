@@ -73,7 +73,17 @@ export function persistStore<T extends object>(input: {
   }
 
   const run = (effect: PersistStoreEffect) => {
-    if (effect.type === "hydrate") return input.setStore(reconcile(input.deserialize(effect.raw)))
+    if (effect.type === "hydrate") {
+      // A damaged or half-written value must not stop the app: the store keeps its defaults and the next save
+      // writes over the bad text. The raw value is not printed — it may hold anything the store held.
+      try {
+        input.setStore(reconcile(input.deserialize(effect.raw)))
+      } catch (error) {
+        console.error(`[persistence] could not read ${input.name}; keeping the defaults`, error)
+      }
+
+      return
+    }
 
     if (effect.type === "schedule-save") {
       pending.add(flush)

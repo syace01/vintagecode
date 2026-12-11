@@ -1521,7 +1521,9 @@ Any payment test with real money belongs here too, when one exists.
 475. [ ] Add a test for an HTTP endpoint warning.
 476. [ ] Handle a provider that returns HTML instead of JSON.
 477. [ ] Add a message for a wrong base URL.
-478. [ ] Add a "copy base URL" helper.
+478. [ ] **Blocked — there is no base URL in the app.** A provider is configured from the local server's catalog;
+    the app has no field where a person types an endpoint, so there is nothing to copy. The nearest thing is the
+    local server address, which belongs in diagnostics, not in a provider form.
 479. [ ] Add a preset for OpenAI-compatible endpoints.
 480. [ ] Add a preset for Anthropic.
 481. [ ] Add a preset for Google.
@@ -1588,8 +1590,18 @@ Any payment test with real money belongs here too, when one exists.
 502. [ ] Add a "restart the app" button on that screen.
 503. [ ] Keep a crash log with a rotation limit of 3 files.
 504. [ ] Add a test that a crash log never holds a key.
-505. [ ] Catch a failure to write settings and keep running.
-506. [ ] Catch a failure to read settings and use defaults.
+505. [x] Catch a failure to write settings and keep running.
+    Proof: a refused write already fails quietly and keeps working: `persist.ts` turns a sync `false` and a
+    rejected promise into `write.failed`, `persist-machine.ts` rolls the saved baseline back and retries on the
+    next save, `storage.ts` dispatches `write.failed` for `localStorage` and `shell/notifications/toast.tsx`
+    shows the notice once. Tested in `persist-machine.test.ts` and `persist.test.ts` ("a write the storage
+    refused is retried by the next save of the same value").
+506. [x] Catch a failure to read settings and use defaults.
+    Proof: a read that throws already returned nothing (`storage.ts` catches around `getItem` and answers from
+    the cache), but a value that reached the decoder and threw there escaped. `persist.ts` now wraps the
+    hydrate in `try`/`catch`: the store keeps its defaults and the next save writes over the bad text. Two new
+    cases in `persist.test.ts`: a stored `{not json` leaves `{ count: 0, label: "" }` and a later edit still
+    writes; a decoder that throws does the same. The file answers `13 pass, 0 fail`.
 507. [ ] Catch a locked data folder and say what to close.
 508. [ ] Catch a full disk and say how much is needed.
 509. [ ] Catch a dead network on every call that uses it.
