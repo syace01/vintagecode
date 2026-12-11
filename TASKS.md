@@ -1,5 +1,15 @@
 # Work list
 
+## Release without GitHub Actions
+
+    bash scripts/release/local-release.sh 2.2.9 --dry-run   # print every step, change nothing
+    bash scripts/release/local-release.sh 2.2.9             # build, publish, deploy, check
+
+It builds the installer, makes the release if the tag has none, uploads the installer, the
+blockmap and `latest.yml`, points `site/updates` at the new tag, deploys both Pages
+projects, then checks the three public URLs. The token comes from `git credential fill`
+and is never printed. `--skip-build` uses the installer already in `dist/`.
+
 The long backlog is in `UPGRADES.md`: 1000 upgrades in 20 areas. This file holds the
 current work; that file holds everything else.
 
