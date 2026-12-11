@@ -5,6 +5,7 @@ import { hasExistingAppState } from "../storage/install-state"
 import { FIRST_LAUNCH_ONBOARDING_COMPLETE_KEY } from "../storage/keys"
 import { getStore } from "../storage/store"
 import { nativeT } from "../native/translations"
+import { writeSample } from "./sample"
 
 export const initializeFirstLaunchOnboarding = Effect.fn("Onboarding.initialize")(function* (userDataPath: string) {
   const store = getStore()
@@ -53,7 +54,14 @@ export const finishFirstLaunchOnboarding = Effect.fn("Onboarding.finish")(functi
     ? path.join(app.getPath("documents"), nativeT("desktop.onboarding.defaultProject"))
     : null
 
-  if (defaultProject) yield* fs.makeDirectory(defaultProject, { recursive: true })
+  if (defaultProject) {
+    yield* fs.makeDirectory(defaultProject, { recursive: true })
+    // A sample a person can run at once. A folder that cannot take the files is still the project;
+    // onboarding must not fail over a README.
+    const written = yield* Effect.sync(() => writeSample(defaultProject)).pipe(Effect.catch(() => Effect.succeed([])))
+
+    yield* scoped("onboarding", Effect.logInfo("sample project written", { files: written }))
+  }
 
   getStore().set(FIRST_LAUNCH_ONBOARDING_COMPLETE_KEY, true)
   yield* scoped(

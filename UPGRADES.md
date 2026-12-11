@@ -1228,9 +1228,21 @@ Any payment test with real money belongs here too, when one exists.
     choice so it is there when a provider arrives. The file answers `15 pass, 0 fail`. This covers the
     decision path, not the paint: a test that the window itself opens needs a harness this repository does
     not have (see 335, 399).
-405. [ ] Add a sample project so a new user can press Run at once.
-406. [ ] Make the sample small: 2 files, 1 script.
-407. [ ] Add a "open the sample" button on the empty screen.
+405. [x] Add a sample project so a new user can press Run at once.
+    Proof: the first-run folder in Documents is no longer empty. New
+    `desktop/src/main/lifecycle/sample.ts` writes a README, a `hello.js` and a `package.json` with
+    `"start": "node hello.js"` into it, and `onboarding.ts` calls it right after it makes the folder. A
+    file that is already there is never overwritten, so a sample the person edited stays theirs. A write
+    that fails logs and leaves onboarding complete. `sample.test.ts` answers `4 pass, 0 fail`; one case runs
+    the script with Node and expects `Hello, Sam!`. Desktop typecheck reports `No type errors in 3,425 files`.
+    Not seen in a running app.
+406. [x] Make the sample small: 2 files, 1 script.
+    Proof: exactly that — `README.md` and `hello.js` are the two files and `npm start` (the script in
+    `package.json`) is the one script. `sample.test.ts` pins `SAMPLE_FILES` to 3 names and no more. The
+    script itself is 4 lines.
+407. [ ] Add a "open the sample" button on the empty screen. **Next step.** The renderer does not know where
+    the sample is once onboarding has finished, so this needs one small read (`AppGetSampleProjectPath`) and
+    a button on the new-session screen. Not built yet.
 408. [ ] Add a first-run checklist that ticks itself.
 409. [ ] Remember the checklist state, but keep it dismissible.
 410. [ ] Add a 1-minute "what this does" text, not a video.
