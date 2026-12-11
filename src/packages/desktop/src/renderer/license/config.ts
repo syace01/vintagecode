@@ -25,6 +25,17 @@ export const LICENSE_PUBLIC_KEY: string =
 // The key id inside every lease. It must match the kid the worker signs with.
 export const LICENSE_KID = "vc-w7p0mgby"
 
+// A rotation keeps the old key live for one build, so a lease signed before the change still opens the app.
+// Both are empty on a normal build; a rotation sets them, ships, then clears them in the next build.
+export const LICENSE_PREVIOUS_KEY: string = import.meta.env.VITE_VINTAGECODE_LICENSE_KEY_PREVIOUS || ""
+export const LICENSE_PREVIOUS_KID: string = import.meta.env.VITE_VINTAGECODE_LICENSE_KID_PREVIOUS || ""
+
+// Every key this build accepts, the current one first. A lease names its kid, and the verifier picks by that name.
+export const LICENSE_KEYS = [
+  { kid: LICENSE_KID, key: LICENSE_PUBLIC_KEY },
+  ...(LICENSE_PREVIOUS_KEY ? [{ kid: LICENSE_PREVIOUS_KID, key: LICENSE_PREVIOUS_KEY }] : []),
+]
+
 // Rotating the pair: `cd keystore && bun run keys` prints a new public key, kid and the four
 // `wrangler secret put` commands. Change the two values above in the same commit, then ship a build.
 // Leases signed with the old key stop verifying at that point, so never rotate ahead of a build.

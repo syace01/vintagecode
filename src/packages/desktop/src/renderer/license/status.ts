@@ -1,4 +1,4 @@
-import { LICENSE_PUBLIC_KEY, STORAGE } from "./config"
+import { LICENSE_KEYS, LICENSE_PUBLIC_KEY, STORAGE } from "./config"
 import { remaining } from "./display"
 import { verifyLease } from "./verify"
 
@@ -12,7 +12,7 @@ export async function licenseStatus(now = Date.now()): Promise<LicenseStatus | u
 
   if (!stored || !hwid) return undefined
 
-  const result = await verifyLease(stored, LICENSE_PUBLIC_KEY, { hwid })
+  const result = await verifyLease(stored, LICENSE_PUBLIC_KEY, { hwid, keys: LICENSE_KEYS })
 
   if (!result.ok) return { hours: 0, minutes: 0, expired: true }
 

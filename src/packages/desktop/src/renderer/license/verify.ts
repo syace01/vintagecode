@@ -17,9 +17,15 @@ export type Claims = {
   jti: string
 }
 
+/** A key this build accepts, with the id the worker signs into every lease under it. */
+export type AcceptedKey = { key: string; kid?: string }
+
 export type VerifyResult =
   | { ok: true; claims: Claims; expiresAt: Date }
-  | { ok: false; reason: "malformed" | "signature" | "expired" | "device" | "unsupported" | "lifetime" | "clock" }
+  | {
+      ok: false
+      reason: "malformed" | "signature" | "expired" | "device" | "unsupported" | "lifetime" | "clock" | "key"
+    }
 
 // A real lease is one gate's worth of hours (24, 36 or 42) capped by the key's own expiry, so this
 // ceiling never trips a lease the shop issued. It exists for the case a signing key leaves the shop:
@@ -320,7 +326,7 @@ function validSignature(publicKey: Uint8Array, message: Uint8Array, signature: U
 export async function verifyLease(
   lease: string,
   publicKeyB64: string,
-  options: { hwid?: string; now?: number } = {},
+  options: { hwid?: string; now?: number; keys?: AcceptedKey[] } = {},
 ): Promise<VerifyResult> {
   if (typeof lease !== "string") return { ok: false, reason: "malformed" }
 
@@ -344,18 +350,34 @@ export async function verifyLease(
     return { ok: false, reason: "malformed" }
   }
 
-  let publicKey: Uint8Array
-  try {
-    // /health prints the SPKI DER; the raw Ed25519 key is its final 32 bytes.
-    const der = base64ToBytes(publicKeyB64)
-    publicKey = der.length === 32 ? der : der.subarray(der.length - 32)
-  } catch {
-    return { ok: false, reason: "unsupported" }
+  // Rotation keeps two keys live: a lease that names the old kid still verifies while it lasts. The name has to
+  // be one this build knows, or a lease signed by a retired key would be taken as long as its hours allowed.
+  const accepted = options.keys?.length ? options.keys : [{ key: publicKeyB64 }]
+  const named = accepted.filter((item) => item.kid !== undefined)
+
+  if (named.length > 0 && !named.some((item) => item.kid === claims.kid)) return { ok: false, reason: "key" }
+
+  const candidates = named.length > 0 ? named.filter((item) => item.kid === claims.kid) : accepted
+
+  let verified = false
+
+  for (const candidate of candidates) {
+    let publicKey: Uint8Array
+    try {
+      // /health prints the SPKI DER; the raw Ed25519 key is its final 32 bytes.
+      const der = base64ToBytes(candidate.key)
+      publicKey = der.length === 32 ? der : der.subarray(der.length - 32)
+    } catch {
+      return { ok: false, reason: "unsupported" }
+    }
+
+    if (validSignature(publicKey, payload, signature)) {
+      verified = true
+      break
+    }
   }
 
-  if (!validSignature(publicKey, payload, signature)) {
-    return { ok: false, reason: "signature" }
-  }
+  if (!verified) return { ok: false, reason: "signature" }
 
   const now = options.now ?? Math.floor(Date.now() / 1000)
   if (claims.exp <= now) return { ok: false, reason: "expired" }

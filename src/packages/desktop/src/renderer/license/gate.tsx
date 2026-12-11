@@ -22,6 +22,7 @@ import {
   CLAIM_TIMEOUT_MS,
   CLAIM_URL,
   GATE_START,
+  LICENSE_KEYS,
   LICENSE_KID,
   LICENSE_PUBLIC_KEY,
   LICENSE_URL,
@@ -344,7 +345,7 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
       return
     }
 
-    const result = await verifyLease(stored, LICENSE_PUBLIC_KEY, { hwid: device() })
+    const result = await verifyLease(stored, LICENSE_PUBLIC_KEY, { hwid: device(), keys: LICENSE_KEYS })
 
     if (result.ok) {
       markChecked()
@@ -444,7 +445,7 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
         return
       }
 
-      const verified = await verifyLease(data.lease, LICENSE_PUBLIC_KEY, { hwid: device() })
+      const verified = await verifyLease(data.lease, LICENSE_PUBLIC_KEY, { hwid: device(), keys: LICENSE_KEYS })
 
       if (!verified.ok) {
         // The server already spent this key, so a resume would wait for nothing.

@@ -244,3 +244,55 @@ describe("lease verifier", () => {
     })
   })
 })
+
+// The lease names the key that signed it. Two keys can be live at once, because a rotation ships a build that
+// still takes the old one: without that, every lease already in the wild stops opening on the day of the change.
+describe("accepted keys", () => {
+  const current = { kid: "vc-current", key: PUBLIC_KEY }
+  const previous = { kid: "vc-previous", key: publicB64(stranger.publicKey) }
+
+  test("a lease names the kid this build knows", async () => {
+    const { claims, token } = lease({ kid: "vc-current" })
+    const result = await verifyLease(token, PUBLIC_KEY, { hwid: claims.hwid, now: NOW, keys: [current] })
+
+    expect(result.ok).toBe(true)
+  })
+
+  test("a lease that names no known kid is refused, even when one of the keys would verify it", async () => {
+    const { claims, token } = lease({ kid: "vc-retired" })
+
+    expect(await verifyLease(token, PUBLIC_KEY, { hwid: claims.hwid, now: NOW, keys: [current] })).toEqual({
+      ok: false,
+      reason: "key",
+    })
+  })
+
+  test("during a rotation a lease from the old kid still opens", async () => {
+    const { claims, token } = lease({ kid: "vc-previous" }, stranger.privateKey)
+    const result = await verifyLease(token, PUBLIC_KEY, {
+      hwid: claims.hwid,
+      now: NOW,
+      keys: [current, previous],
+    })
+
+    expect(result.ok).toBe(true)
+  })
+
+  test("after the rotation the old kid stops opening", async () => {
+    const { claims, token } = lease({ kid: "vc-previous" }, stranger.privateKey)
+
+    expect(await verifyLease(token, PUBLIC_KEY, { hwid: claims.hwid, now: NOW, keys: [current] })).toEqual({
+      ok: false,
+      reason: "key",
+    })
+  })
+
+  test("a lease signed by a key this build does not know is refused", async () => {
+    const { claims, token } = lease({ kid: "vc-current" }, stranger.privateKey)
+
+    expect(await verifyLease(token, PUBLIC_KEY, { hwid: claims.hwid, now: NOW, keys: [current] })).toEqual({
+      ok: false,
+      reason: "signature",
+    })
+  })
+})
