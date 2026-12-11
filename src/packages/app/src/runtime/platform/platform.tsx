@@ -197,6 +197,8 @@ type PlatformBase = {
   resetRequested?: boolean
   /** The stored lease, read and checked. `undefined` when the machine has no key. */
   licenseStatus?(): Promise<LicenseStatus | undefined>
+  /** The device id the key server knows this machine by. Shown in the gate and in diagnostics. */
+  licenseDeviceId?(): string | undefined
   getUsageResetRoute?(): Promise<UsageResetRoute | null>
   getUsageResetProgress?(): Promise<UsageResetProgress | null>
 

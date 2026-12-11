@@ -1012,9 +1012,24 @@ Any payment test with real money belongs here too, when one exists.
     not a URL prints `unreadable` and not its text; and a key or a token passed by mistake as an extra
     field never reaches the output. `bun test ./src/shell/diagnostics/diagnostics.test.ts` answers
     `5 pass, 0 fail`.
-362. [ ] Add a diagnostics page with version, OS, device id, lease state.
-363. [ ] Add a "save diagnostics to file" button.
-364. [ ] Trim the diagnostics file to 100 lines.
+362. [x] Add a diagnostics page with version, OS, device id, lease state.
+    Proof: new **Show diagnostics** palette entry (`app.diagnostics.page`) opens `shell/diagnostics/page.tsx`.
+    It names the version, the system, the route, the device id and the key state — `key: 23 h 41 m left`,
+    `key: ended` or `key: none`. The device id comes from a new `Platform.licenseDeviceId()` (the same
+    stored id the gate shows); the key state comes from `Platform.licenseStatus()`. `diagnostics.test.ts`
+    now has 8 cases, including the device line and both key lines, and answers `8 pass, 0 fail`; desktop
+    typecheck reports `No type errors in 3,414 files`. The dialog was not opened.
+363. [x] Add a "save diagnostics to file" button.
+    Proof: the dialog's footer has **Save to file**, which calls the existing `Platform.saveFile()` with
+    `vintagecode-diagnostics.txt` and the same text the copy button takes. The button appears only when
+    the platform has a save dialog (desktop), and its label becomes `Saved` or `Not saved` after the
+    attempt. The text is the one the tests above cover, so the file holds no key and no token. Desktop
+    typecheck reports `No type errors in 3,414 files`. No file was written from a running app.
+364. [x] Trim the diagnostics file to 100 lines.
+    Proof: `MAX_DIAGNOSTICS_LINES` is 100 and `capLines()` cuts a longer text to its last 100 lines;
+    `diagnosticsText()` runs every note through it, so both the copy and the file get the same capped
+    text. A case in `diagnostics.test.ts` feeds 150 lines, expects 100 back starting at `line 51`, and
+    leaves a short note untouched. The real note is 5 lines, so the cap is a guard, not a cut.
 365. [ ] Add a global error banner for network loss.
 366. [ ] Reconnect and clear the banner without a restart.
 367. [ ] Add a clear message when the model provider returns 401.

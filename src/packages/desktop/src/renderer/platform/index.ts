@@ -4,7 +4,7 @@ import { setPinchZoomEnabled, setZoomLevel, webviewZoom, zoomLevel } from "../wi
 import { windowFullscreen } from "../window/fullscreen"
 import { DragCancelEvent } from "../../shared/ipc-transport"
 import { createPluginBridge } from "../plugins"
-import { LICENSE_KID } from "../license/config"
+import { LICENSE_KID, STORAGE } from "../license/config"
 import { licenseStatus } from "../license/status"
 import { createDesktopFiles } from "./files"
 import { createDesktopMenuAction } from "./menu"
@@ -36,6 +36,7 @@ export function createDesktopPlatform(api: ElectronAPI, windowState: DesktopWind
     resetUsage: () => api.resetUsage(),
     resetRequested: api.getWindowBootstrap().resetRequested === true,
     licenseStatus: () => licenseStatus(),
+    licenseDeviceId: () => localStorage.getItem(STORAGE.device) ?? undefined,
     getUsageResetReport: () => api.getUsageResetReport(),
     getUsageResetRoute: () => api.getUsageResetRoute(),
     getUsageResetProgress: () => api.getUsageResetProgress(),
