@@ -99,6 +99,7 @@ Step "2. Build the Windows installer $Version"
 if ($SkipBuild) {
     Say '  skipped by --skip-build'
 } else {
+    Say "  would run: cd $Desktop && bun run script/sync-workspace.ts"
     Say "  would run: cd $Desktop && OPENCODE_CHANNEL=prod OPENCODE_VERSION=$Version bun run build"
     Say "  would run: OPENCODE_CHANNEL=prod OPENCODE_VERSION=$Version bunx electron-builder \"
     Say '             --win --x64 --publish never --config electron-builder.config.ts'

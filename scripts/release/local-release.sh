@@ -89,10 +89,15 @@ step "2. Build the Windows installer $VERSION"
 if [ "$SKIP_BUILD" = 1 ]; then
   say "  skipped by --skip-build"
 elif [ "$DRY" = 1 ]; then
+  say "  would run: cd $DESKTOP && bun run script/sync-workspace.ts"
   say "  would run: cd $DESKTOP && OPENCODE_CHANNEL=prod OPENCODE_VERSION=$VERSION bun run build"
   say "  would run: OPENCODE_CHANNEL=prod OPENCODE_VERSION=$VERSION bunx electron-builder \\"
   say "             --win --x64 --publish never --config electron-builder.config.ts"
 else
+  # The hoisted @opencode packages are real folders on this checkout, not links, so a source edit
+  # reaches electron-vite only after this copy. push.ts does the same before its build; without it
+  # the installer ships code from an older tree.
+  ( cd "$DESKTOP" && bun run script/sync-workspace.ts ) || die "workspace sync failed"
   # OPENCODE_CHANNEL is what names the app, its icons, its appId and its userData folder. Without
   # it the build falls back to the dev identity while the installer stays prod, so the packaged
   # app gets ai.vintagecode.desktop.dev and a userData folder the installer never installs into.

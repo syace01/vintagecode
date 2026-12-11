@@ -52,15 +52,16 @@ Requires Bun and Node 20+.
 ```powershell
 bun install
 cd src/packages/desktop
+bun run script/sync-workspace.ts   # hoisted @opencode copies are real folders here; skip it and the build runs old code
 $env:OPENCODE_CHANNEL = "prod"      # without this the app is built with the dev identity
-$env:OPENCODE_VERSION = "2.3.0"     # the version the installer and latest.yml carry
+$env:OPENCODE_VERSION = "2.3.0"     # change this to the version you ship; it names the installer and latest.yml
 bun run build
 bunx electron-builder --win --x64 --publish never --config electron-builder.config.ts
 ```
 
-These are the same two build commands `scripts/release/local-release.sh` runs in its step 2, so a
-build made by hand and a build made by the release script carry the same name and version. That
-script also uploads the assets and deploys the feed; use it unless you only need the file.
+These are the same steps `scripts/release/local-release.sh` runs in its step 2, so a build made by
+hand and a build made by the release script carry the same name, version and source. That script
+also uploads the assets and deploys the feed; use it unless you only need the file.
 
 `bun run build` copies the icons and metainfo, bundles the CLI from `src/packages/cli/dist` (a
 `prod` build stops here if that is not built), runs `electron-vite build` and checks the bundles.

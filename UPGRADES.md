@@ -445,15 +445,24 @@ Any payment test with real money belongs here too, when one exists.
 ## 201–250 · Downloads and releases
 
 201. [x] Write down the exact build command for the Windows installer in the README.
-    Proof: the README block was stale: it ran `script/sync-workspace.ts` (not part of the release
-    path), called `electron-vite build` by hand instead of `bun run build` (which also copies the
-    icons and metainfo, bundles the CLI and checks the bundles), and left out `OPENCODE_VERSION`,
-    so a build made from it could not match `latest.yml`. It now names the same two commands the
-    release script runs in step 2, read back from both files: `bun run build` and `bunx
-    electron-builder --win --x64 --publish never --config electron-builder.config.ts`, under
-    `OPENCODE_CHANNEL=prod` and `OPENCODE_VERSION`. It also says where the file lands. No build
-    was run this session, so the commands are matched against the script, not proven by a fresh
-    installer.
+    Proof: the README block was stale: it called `electron-vite build` by hand instead of
+    `bun run build` (which also copies the icons and metainfo, bundles the CLI and checks the
+    bundles), and left out `OPENCODE_VERSION`, so a build made from it could not match
+    `latest.yml`. A review of the first fix found a second fault: I had dropped the
+    `sync-workspace.ts` step, on the reading that the release script does not run it. It does not,
+    and it should. `src/node_modules/@opencode` holds real folders on this checkout, not links, so
+    without the copy electron-vite builds whatever the last sync left there. `push.ts` already ran
+    the sync before its build; `local-release.sh` did not, and would have shipped an installer cut
+    from an older tree. So the step came back to the README with the reason, and both lanes now run
+    it: `local-release.sh` step 2 executes `bun run script/sync-workspace.ts` before `bun run build`
+    and dies if it fails, and the PS mirror prints the same line. The README block is now the same
+    three steps: sync, `bun run build`, `bunx electron-builder --win --x64 --publish never --config
+    electron-builder.config.ts`, under `OPENCODE_CHANNEL=prod` and `OPENCODE_VERSION`. Proof: the
+    sync ran here (`synced util`, `synced web`, exit 0), `bash scripts/release/local-release.sh
+    2.3.0 --dry-run` prints the sync line and exits 0, the PS dry run prints it too, and
+    `local-release.test.ps1` still answers `21 passed, 0 failed`. No installer was built this
+    session, so the three steps are matched across the README and both scripts, not proven by a
+    fresh build.
 202. [ ] Write the exact build commands for macOS and Linux, ready for the day Actions works.
 203. [ ] Add a `package.json` script that wraps the Windows build.
 204. [ ] Add a `--dry-run` build flag that skips code signing.
