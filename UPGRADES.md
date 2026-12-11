@@ -2101,9 +2101,20 @@ Any payment test with real money belongs here too, when one exists.
     deploy check cannot spend the budget a real customer needs — a test pins that (`the dry-run oracle is not counted`,
     25 calls, no throttle row). The route that does write, `/v1/activate`, is limited. Adding a limit to a route that does
     not exist is not work; if an admin route is ever added, it needs a secret and its own bucket.
-596. [ ] Add a note on what to do if the signing key leaks.
-597. [ ] Write the 6 steps of that plan.
-598. [ ] Add a test that the plan's first step (disable route) works.
+596. [x] Add a note on what to do if the signing key leaks.
+    Proof: new `docs/leak.md`: what a leaked signing key lets someone do (mint a lease for any machine, with no way
+    for the app to tell), then the six steps in order, each with the command.
+597. [x] Write the 6 steps of that plan.
+    Proof: `docs/leak.md` has all six: (1) set `KILL_SWITCH` and the signer stops in the same second; (2) make a new
+    pair and put it in the worker; (3) ship a build with the new key and **no** previous key, or the leaked one stays
+    welcome; (4) look at the keys minted since the leak and remove what you do not recognize; (5) turn the signer back
+    on and finish one activation; (6) rotate the Work.ink key and `DRY_TOKEN`, and write it down.
+598. [x] Add a test that the plan's first step (disable route) works.
+    Proof: step 1 is now real code: a `KILL_SWITCH` secret (`1`, `on` or `true`) makes every route answer 503
+    `E-DISABLED` except `/health`. New `keystore/test/kill-switch.test.ts`, 9 cases: nothing is off when the secret is
+    unset; six routes are off for five spellings of the switch; the signer returns no lease (`503`, no `lease` in the
+    body); `/health` still answers 200; and `""`, `0`, `off`, `false`, `yes` leave the worker on. Whole worker: `110
+    pass, 0 fail`.
 599. [ ] Add a daily check of the worker's TLS and HSTS.
 600. [ ] Read the OWASP top 10 once and note what does not apply.
 

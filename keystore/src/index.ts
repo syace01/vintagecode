@@ -41,6 +41,7 @@ type Env = {
   TIERS?: string
   DRY_TOKEN?: string
   HWID_SALT?: string
+  KILL_SWITCH?: string
 }
 
 type Gate = { uid: string; checkpoints: number; updated_at: number }
@@ -82,6 +83,12 @@ const seatDropPath = /^\/v1\/key\/([A-Za-z0-9-]{4,64})\/devices\/([A-Za-z0-9-]{1
 // The app writes `vc-` and 32 hex characters for a device id, 35 in all, and that is the only shape
 // it has ever written. A lease bound to anything else is one the app cannot check.
 const deviceIDShape = /^vc-[a-f0-9]{32}$/
+
+function killSwitchOn(env: Env) {
+  const value = (env.KILL_SWITCH ?? "").trim().toLowerCase()
+
+  return value === "1" || value === "on" || value === "true"
+}
 
 function allowedMethods(pathname: string) {
   if (routes[pathname]) return routes[pathname]
@@ -136,6 +143,13 @@ function routeName(pathname: string, method: string) {
 // a response to log in every case, including the 500 one.
 async function dispatch(request: Request, url: URL, env: Env): Promise<Response> {
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors })
+
+  // The first step of the plan for a leaked key: one secret turns every route off except the health check, so the
+  // signer stops minting leases in the same second the secret is set. `/health` stays up, because the person who set
+  // the switch needs to see that it took effect. Nothing is deleted here: the data stays for the follow-up.
+  if (killSwitchOn(env) && url.pathname !== "/health") {
+    return json({ error: "disabled", code: errorCode("disabled") }, 503)
+  }
 
   try {
     const allowed = allowedMethods(url.pathname)
