@@ -28,6 +28,7 @@ import { createSidebarPeek } from "@/shell/sidebar-peek"
 import { UsageResetButton } from "@/shell/usage-reset/button"
 import { DiagnosticsCommand } from "@/shell/diagnostics/command"
 import { StatusBar } from "@/shell/status/bar"
+import { KeyTimeCommand } from "@/shell/status/command"
 import { windowDragEnabled } from "@/session/header/drag-area"
 
 type SidebarPose = { closed: number; peek: number | undefined }
@@ -327,6 +328,7 @@ export default function Layout(props: ParentProps) {
       <UsageResetButton />
       <DiagnosticsCommand />
       <StatusBar />
+      <KeyTimeCommand />
       <ToastRegion />
       <UploadToastHost />
     </div>

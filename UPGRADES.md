@@ -988,8 +988,17 @@ Any payment test with real money belongs here too, when one exists.
     confirmation as the button (item 314 added this with the Help menu item). `desktop-menu.test.ts`
     requires that command to be one its owner registers, and it passes; `machine.test.ts` and the menu
     test answer `29 pass, 0 fail` together. The palette was not opened in a running app.
-358. [ ] Add a command palette entry for "check for updates".
-359. [ ] Add a command palette entry for "show key time left".
+358. [ ] **Blocked — there is no update check to call.** A search of `desktop/src` for `autoUpdater`,
+    `electron-updater` and `checkForUpdates` finds nothing: the feed and the installer's `app-update.yml`
+    exist, but no code reads them. The palette entry would sit on top of a missing feature, so the
+    update check comes first (item 256 wants the same thing as an About button).
+359. [x] Add a command palette entry for "show key time left".
+    Proof: new `shell/status/command.tsx` registers `license.keyTime` ("Show key time left", Settings
+    category) and shows the key line as a toast: `key 23 h 41 m`, `key ended`, or `no key`. It reads
+    through `Platform.licenseStatus()`, the same bridge as the corner line, so it shows no key, no
+    signature and no device id. The words come from `keyLabel()`, which `label.test.ts` pins with 3
+    cases. `bun test` over the label and menu files answers `16 pass, 0 fail`; desktop typecheck reports
+    `No type errors in 3,413 files`. The palette and the toast were not opened.
 360. [x] Add a "copy diagnostics" action that hides secrets.
     Proof: new palette command `app.diagnostics` ("Copy diagnostics", Settings category) in
     `shell/diagnostics/command.tsx`, registered in the shell. It copies `version`, `system` and `route`
