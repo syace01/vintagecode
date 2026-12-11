@@ -16,8 +16,9 @@ const cooldown = 10 * 60_000
 const tail = 1024 * 1024
 
 
-const limit =
-  /free usage limit reached|free usage limit exceeded|go usage limit reached|provider\.free-limit|provider\.go-limit/i
+// Exact wrapper codes and the two exact sentences, not any line that happens to say "limit": a rate
+// limit or a quota warning must not rotate an address.
+const limit = /FreeUsageLimitError|provider\.free-limit|provider\.go-limit|free usage limit reached|free usage limit exceeded/i
 
 const readers = new Map<string, number>()
 
@@ -113,6 +114,15 @@ function tick() {
 }
 
 async function trigger(source: string) {
+  // A limit line can be a soft limit that clears by itself. Close the app and spend an address only when
+  // the same client says free usage is gone; an unverifiable probe keeps the old behaviour.
+  if ((await UsageReset.usageWorks()) === true) {
+    resetting = false
+    retryAt = Date.now() + cooldown
+    console.warn("usage auto-reset skipped: free usage still works", { source })
+    return
+  }
+
   armAutoContinue()
 
   const result = await UsageReset.resetUsage({ automatic: true }).catch(() => undefined)

@@ -194,26 +194,34 @@ function AddBadExit($ip) {
   if (-not $ip) { return }
 
   $now = [int64]((Get-Date).ToUniversalTime() - [datetime]'1970-01-01T00:00:00Z').TotalSeconds
-  $list = @(GetBadExits) + $ip
+  $kept = @()
 
-  Set-Content -LiteralPath $badExitsPath -Force -Value (
-    $list | Select-Object -Unique | Select-Object -Last 20 | ForEach-Object { "$_|$now" }
-  )
+  if (Test-Path -LiteralPath $badExitsPath -PathType Leaf) {
+    try {
+      $kept = @(Get-Content -LiteralPath $badExitsPath -ErrorAction Stop | Where-Object { $_.Split('|')[0] -ne $ip })
+    } catch { $kept = @() }
+  }
+
+  # Each line keeps the time the address was recorded. Refreshing the old lines would make a bad exit live
+  # longer the slower the resets get, which is backwards.
+  $lines = @(@($kept) + ($ip + '|' + $now))
+  Set-Content -LiteralPath $badExitsPath -Force -Value ($lines | Select-Object -Last 20)
 }
 
 function RemoveBadExit($ip) {
   if (-not $ip) { return }
   if (-not (Test-Path -LiteralPath $badExitsPath -PathType Leaf)) { return }
 
-  $kept = @(GetBadExits | Where-Object { $_ -ne $ip })
+  try {
+    $kept = @(Get-Content -LiteralPath $badExitsPath -ErrorAction Stop | Where-Object { $_.Split('|')[0] -ne $ip })
+  } catch { return }
 
   if ($kept.Count -eq 0) {
     Remove-Item -LiteralPath $badExitsPath -Force -ErrorAction SilentlyContinue
     return
   }
 
-  $now = [int64]((Get-Date).ToUniversalTime() - [datetime]'1970-01-01T00:00:00Z').TotalSeconds
-  Set-Content -LiteralPath $badExitsPath -Force -Value ($kept | ForEach-Object { "$_|$now" })
+  Set-Content -LiteralPath $badExitsPath -Force -Value $kept
 }
 
 function WaitDot { Write-Host '.' -NoNewline -ForegroundColor DarkGray }
@@ -362,7 +370,7 @@ function TestUsage {
 # Two clean answers, not one: an exit on the edge of a window can answer a single request and then
 # refuse the next. Limited answers in between do not erase the successes. An unverifiable probe returns
 # null so the caller keeps the old address-change-only behaviour instead of burning registrations.
-function ConfirmUsage([int]$Attempts = 3) {
+function ConfirmUsage([int]$Attempts = 2) {
   $successes = 0
 
   for ($attempt = 1; $attempt -le $Attempts; $attempt++) {
@@ -429,6 +437,18 @@ function StopEngine {
         try { Stop-Process -Id $_.ProcessId -Force -ErrorAction Stop } catch {}
       }
   } catch {}
+
+  # Reaped, not signalled: wait for the images to leave the process table before the fresh start reads auth.
+  $deadline = (Get-Date).AddSeconds(3)
+
+  while ((Get-Date) -lt $deadline) {
+    $left = @(Get-Process -Name 'opencode*', 'vintagecode*' -ErrorAction SilentlyContinue | Where-Object { $_.Id -ne $PID })
+
+    if ($left.Count -eq 0) { break }
+
+    $left | ForEach-Object { try { Stop-Process -Id $_.Id -Force -ErrorAction SilentlyContinue } catch {} }
+    Start-Sleep -Milliseconds 200
+  }
 
   Start-Sleep -Milliseconds 250
 }
@@ -518,12 +538,40 @@ function ClearAuth {
     $authRoots += (Join-Path $env:XDG_DATA_HOME 'opencode')
   }
 
+  # A backup, not a delete: a reset that finds no usable exit must not cost the user their login.
+  $backup = Join-Path $stateDirectory 'usage-reset-auth-backup'
+  $manifest = Join-Path $backup 'manifest.txt'
+
+  if (Test-Path -LiteralPath $backup) {
+    Remove-Item -LiteralPath $backup -Recurse -Force -ErrorAction SilentlyContinue
+  }
+
+  New-Item -ItemType Directory -Force -Path $backup | Out-Null
+
+  $entries = @()
+  $index = 0
+
   foreach ($root in $authRoots) {
     $auth = Join-Path $root 'auth.json'
 
-    if (Test-Path -LiteralPath $auth) {
-      Remove-Item -LiteralPath $auth -Force -ErrorAction SilentlyContinue
-      Ok ("removed " + $auth)
+    if (Test-Path -LiteralPath $auth -PathType Leaf) {
+      $index = $index + 1
+      $copy = Join-Path $backup ("auth-" + $index + ".json")
+      Copy-Item -LiteralPath $auth -Destination $copy -Force -ErrorAction Stop
+      $entries += ($auth + '|' + $copy)
+      Ok ("backed up " + $auth)
+    }
+  }
+
+  if ($entries.Count -gt 0) {
+    Set-Content -LiteralPath $manifest -Value $entries -Force
+
+    foreach ($root in $authRoots) {
+      $auth = Join-Path $root 'auth.json'
+
+      if (Test-Path -LiteralPath $auth -PathType Leaf) {
+        Remove-Item -LiteralPath $auth -Force -ErrorAction SilentlyContinue
+      }
     }
   }
 
@@ -532,6 +580,52 @@ function ClearAuth {
 
   Set-Content -LiteralPath (Join-Path $state 'vintagecode-auth-reset') -Value '' -NoNewline -Force
   Ok 'queued an auth purge for the next engine start'
+}
+
+# The login goes back on a failed reset, so the machine ends where it started instead of logged out.
+function RestoreAuth {
+  $backup = Join-Path $stateDirectory 'usage-reset-auth-backup'
+  $manifest = Join-Path $backup 'manifest.txt'
+
+  if (-not (Test-Path -LiteralPath $manifest -PathType Leaf)) { return }
+
+  foreach ($line in @(Get-Content -LiteralPath $manifest)) {
+    $parts = $line.Split('|')
+
+    if ($parts.Count -ne 2) { continue }
+    if (-not (Test-Path -LiteralPath $parts[1] -PathType Leaf)) { continue }
+
+    $directory = Split-Path -Parent $parts[0]
+    New-Item -ItemType Directory -Force -Path $directory | Out-Null
+    Copy-Item -LiteralPath $parts[1] -Destination $parts[0] -Force -ErrorAction SilentlyContinue
+
+    if (Test-Path -LiteralPath $parts[0] -PathType Leaf) { Ok ("restored " + $parts[0]) }
+  }
+
+  $state = Join-Path $stateRoot 'opencode'
+  Remove-Item -LiteralPath (Join-Path $state 'vintagecode-auth-reset') -Force -ErrorAction SilentlyContinue
+  Remove-Item -LiteralPath $backup -Recurse -Force -ErrorAction SilentlyContinue
+}
+
+function DiscardAuthBackup {
+  $backup = Join-Path $stateDirectory 'usage-reset-auth-backup'
+
+  if (Test-Path -LiteralPath $backup) {
+    Remove-Item -LiteralPath $backup -Recurse -Force -ErrorAction SilentlyContinue
+  }
+}
+
+# The app rewrites its caches on every start; a fresh login must not read a stale session from them.
+function ClearCache {
+  foreach ($name in @('Cache', 'GPUCache', 'Code Cache', 'DawnCache')) {
+    $path = Join-Path $stateDirectory $name
+
+    if (Test-Path -LiteralPath $path) {
+      Remove-Item -LiteralPath $path -Recurse -Force -ErrorAction SilentlyContinue
+    }
+  }
+
+  Ok 'cleared the app cache'
 }
 
 $failure = $null
@@ -618,8 +712,9 @@ try {
 
   Step 'stopping the background engine so the fresh session starts clean...'
   StopEngine
-  Step 'clearing the stored auth identity so the next start reconnects fresh...'
+  Step 'backing up the login and clearing the cached session...'
   ClearAuth
+  ClearCache
 
   $before = $null
   try { $before = TraceIp } catch {}
@@ -662,10 +757,12 @@ try {
 
     Step 'rotating the tunnel...'
 
-    for ($attempt = 1; $attempt -le 3; $attempt++) {
+    # Two route attempts, by result: tor has had its turn, so a third WARP registration would only burn
+    # the pool. A failed pass stops and reports instead of cascading.
+    for ($attempt = 1; $attempt -le 2; $attempt++) {
       if ($attempt -gt 1) {
         $backoff = [int](3 * [Math]::Pow(2, $attempt - 2) + (Get-Random -Minimum 0 -Maximum 3))
-        Step "attempt $attempt of 3: waiting $backoff seconds for the rate-limit window..."
+        Step "attempt $attempt of 2: waiting $backoff seconds for the rate-limit window..."
 
         Start-Sleep -Seconds $backoff
       }
@@ -962,6 +1059,13 @@ if (-not $warpDone) {
   }
 }
 
+# The login goes back before anything is written down: a failed reset must leave the machine as it was.
+if (-not $success) {
+  RestoreAuth
+} else {
+  DiscardAuthBackup
+}
+
 # A reset that could not find a usable address must not read as a success: the relaunched app would
 # fail again, and the auto-continue it armed before quitting would start the reset over. The marker is
 # consumed by the next start, which suppresses that resume and holds off the next automatic reset.
@@ -1100,6 +1204,63 @@ Start-Sleep -Seconds $settleSeconds
 
 if ($lockHeld) { Remove-Item -LiteralPath $lockFile -Force -ErrorAction SilentlyContinue }
 if ($failure -or ($probeCli -and -not $success)) { exit 1 }
+exit 0
+`
+}
+
+export type SupervisorOptions = {
+  /** The reset script this supervisor runs. */
+  script: string
+  /** Where the exit code lands, so the relaunched app can see how the run ended. */
+  exitFile: string
+  timeoutSeconds: number
+}
+
+/**
+ * Owns the reset child so a hang or a crash is visible: it waits with a hard timeout, kills the process
+ * tree when the deadline passes, writes the exit code, and retries once when the script died without
+ * reporting. The app quits during the reset, so this supervisor is the process that keeps the handle.
+ */
+export function supervisorScript(options: SupervisorOptions): string {
+  return `$ErrorActionPreference = 'Continue'
+$script = ${ps(options.script)}
+$exitFile = ${ps(options.exitFile)}
+$timeout = ${options.timeoutSeconds}
+
+# ProcessStartInfo on purpose: Start-Process -PassThru returns an object whose ExitCode stays null here,
+# which would report every run as a success. This one has a real exit code and shares the console.
+function Invoke-Reset {
+  $start = New-Object System.Diagnostics.ProcessStartInfo
+  $start.FileName = 'powershell.exe'
+  $start.Arguments = '-NoLogo -NoProfile -ExecutionPolicy Bypass -File "' + $script + '"'
+  $start.UseShellExecute = $false
+  $start.CreateNoWindow = $false
+
+  $process = New-Object System.Diagnostics.Process
+  $process.StartInfo = $start
+  $null = $process.Start()
+
+  if (-not $process.WaitForExit($timeout * 1000)) {
+    try { & taskkill.exe /PID $process.Id /T /F | Out-Null } catch {}
+    return 124
+  }
+
+  return $process.ExitCode
+}
+
+$code = Invoke-Reset
+
+# 0 is a reset, 1 is a reported failure, 124 is the timeout. Any other code means the script died.
+if ($code -ne 0 -and $code -ne 1 -and $code -ne 124) {
+  $code = Invoke-Reset
+}
+
+$payload = @{
+  code = [int]$code
+  at = [int64]((Get-Date).ToUniversalTime() - [datetime]'1970-01-01T00:00:00Z').TotalMilliseconds
+}
+
+[IO.File]::WriteAllText($exitFile, ($payload | ConvertTo-Json -Compress))
 exit 0
 `
 }

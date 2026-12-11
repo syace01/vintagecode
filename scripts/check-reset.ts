@@ -4,7 +4,7 @@ import { execFileSync } from "node:child_process"
 import { mkdirSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { consoleScript } from "../src/packages/desktop/src/main/usage-reset/console-script"
+import { consoleScript, supervisorScript } from "../src/packages/desktop/src/main/usage-reset/console-script"
 
 const work = join(tmpdir(), "vintagecode-reset-check")
 mkdirSync(work, { recursive: true })
@@ -20,8 +20,28 @@ const script = consoleScript({
   stateDirectory: "C:\\Users\\sample\\AppData\\Roaming\\VintageCode",
 })
 
+const supervisor = supervisorScript({
+  script: join(work, "reset.ps1"),
+  exitFile: "C:\\Users\\sample\\AppData\\Roaming\\VintageCode\\usage-reset-exit.json",
+  timeoutSeconds: 300,
+})
+
 const scriptPath = join(work, "reset.ps1")
 writeFileSync(scriptPath, script)
+
+const supervisorPath = join(work, "supervisor.ps1")
+writeFileSync(supervisorPath, supervisor)
+
+const supervisorParsePath = join(work, "parse-supervisor.ps1")
+writeFileSync(
+  supervisorParsePath,
+  [
+    "$errors = $null",
+    `$null = [System.Management.Automation.Language.Parser]::ParseFile(${JSON.stringify(supervisorPath)}, [ref]$null, [ref]$errors)`,
+    "if ($errors.Count -gt 0) { $errors | ForEach-Object { Write-Host $_.Message }; exit 1 }",
+    "exit 0",
+  ].join("\n"),
+)
 
 const parsePath = join(work, "parse.ps1")
 writeFileSync(
@@ -93,6 +113,26 @@ const checks: Array<[string, () => boolean]> = [
   ["58 the exit cache expires after one hour", () => script.includes("-lt 3600")],
   ["59 no hard-coded user path", () => !/C:\\\\Users\\\\[A-Za-z]/.test(script) || !script.includes("C:\\Users\\almod")],
   ["60 the generated script is under 60 KB", () => Buffer.byteLength(script, "utf8") < 60 * 1024],
+  ["61 the login is copied before it is deleted", () => {
+    const backup = script.indexOf("usage-reset-auth-backup")
+    const remove = script.indexOf("Remove-Item -LiteralPath $auth")
+    return backup > 0 && remove > backup && script.includes("Copy-Item -LiteralPath $auth")
+  }],
+  ["62 a failed reset restores the login", () => script.includes("if (-not $success) {\n  RestoreAuth") && script.includes("function RestoreAuth")],
+  ["63 the app cache is cleared with the login", () => script.includes("function ClearCache") && script.includes("  ClearCache")],
+  ["64 the exit cache keeps the recorded time", () => !script.includes('"$_|$now"') && script.includes("$_.Split('|')[0] -ne $ip")],
+  ["65 two route attempts at most", () => script.includes("$attempt -le 2") && !script.includes("$attempt -le 3")],
+  ["66 the engine is waited out, not just signalled", () => script.includes("Get-Process -Name 'opencode*', 'vintagecode*'") && script.includes("$left.Count -eq 0")],
+  ["67 the supervisor parses without a syntax error", () => {
+    try {
+      execFileSync("powershell.exe", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", supervisorParsePath], { stdio: "ignore" })
+      return true
+    } catch {
+      return false
+    }
+  }],
+  ["68 the supervisor has a hard timeout and kills the tree", () => supervisor.includes("WaitForExit($timeout * 1000)") && supervisor.includes("taskkill.exe /PID $process.Id /T /F") && supervisor.includes("$process.ExitCode")],
+  ["69 the supervisor records the exit code and retries once", () => supervisor.includes("$exitFile") && supervisor.includes("$code = Invoke-Reset\n") && (supervisor.match(/\$code = Invoke-Reset/g)?.length ?? 0) === 2],
 ]
 
 let failed = 0

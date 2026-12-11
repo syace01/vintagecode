@@ -1,7 +1,7 @@
 export * as UsageReset from "./index"
 
 import { execFile, spawn } from "node:child_process"
-import { existsSync, readdirSync, statSync, writeFileSync } from "node:fs"
+import { existsSync, mkdirSync, readdirSync, statSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { dirname, join, resolve } from "node:path"
 import { promisify } from "node:util"
@@ -11,7 +11,7 @@ import { Option, Schema } from "effect"
 import { UsageResetStarted } from "../../shared/ipc-rpc/events"
 import { emitIpcEvent } from "../ipc-events"
 import { getMainWindows } from "../windows"
-import { consoleScript, type RestartCommand } from "./console-script"
+import { consoleScript, supervisorScript, type RestartCommand } from "./console-script"
 import { UsageState } from "./state"
 
 const locate = promisify(execFile)
@@ -144,11 +144,24 @@ function openConsole(
   stateDirectory: string,
 ) {
   const script = join(tmpdir(), `vintagecode-usage-reset-${process.pid}.ps1`)
+  const supervisor = join(tmpdir(), `vintagecode-usage-reset-${process.pid}-supervisor.ps1`)
 
   
   writeFileSync(
     script,
     `\uFEFF${consoleScript({ cli, probe, restart, port, automatic, needsInstall, pid: process.pid, stateDirectory })}`,
+    "utf8",
+  )
+
+  // The reset script runs under a supervisor: the app quits before the run ends, so the supervisor is the
+  // process that keeps a handle, applies the timeout and records the exit code.
+  writeFileSync(
+    supervisor,
+    `\uFEFF${supervisorScript({
+      script,
+      exitFile: join(stateDirectory, "usage-reset-exit.json"),
+      timeoutSeconds: 300,
+    })}`,
     "utf8",
   )
 
@@ -159,7 +172,7 @@ function openConsole(
     "Bypass",
     ...(automatic ? ["-WindowStyle", "Hidden"] : []),
     "-File",
-    script,
+    supervisor,
   ]
 
   // Both shapes go through the cmd start relay. Spawning powershell.exe directly with
@@ -173,6 +186,61 @@ function openConsole(
     stdio: "ignore",
     windowsHide: automatic,
   }).unref()
+}
+
+/**
+ * Answers "does free usage work right now?" without touching the real profile: the same client runs in
+ * an isolated data folder, so a soft limit line in the log does not have to cost an address.
+ */
+export async function usageWorks(): Promise<boolean | undefined> {
+  const cli = probeCli()
+
+  if (!cli) return undefined
+
+  const root = join(tmpdir(), "vintagecode-usage-precheck")
+
+  for (const name of ["data", "config", "state", "cache"]) mkdirSync(join(root, name), { recursive: true })
+
+  return new Promise((resolve) => {
+    const child = spawn(
+      cli,
+      ["run", "--standalone", "--model", "opencode/deepseek-v4.1-flash-free", "Reply with exactly FC_OK and nothing else."],
+      {
+        cwd: root,
+        env: {
+          ...process.env,
+          XDG_DATA_HOME: join(root, "data"),
+          XDG_CONFIG_HOME: join(root, "config"),
+          XDG_STATE_HOME: join(root, "state"),
+          XDG_CACHE_HOME: join(root, "cache"),
+        },
+        windowsHide: true,
+        stdio: ["ignore", "pipe", "pipe"],
+      },
+    )
+
+    let text = ""
+
+    const timer = setTimeout(() => {
+      child.kill()
+      resolve(undefined)
+    }, 30_000)
+
+    child.stdout?.setEncoding("utf8").on("data", (chunk: string) => (text += chunk))
+    child.stderr?.setEncoding("utf8").on("data", (chunk: string) => (text += chunk))
+    child.once("error", () => {
+      clearTimeout(timer)
+      resolve(undefined)
+    })
+    child.once("close", (code) => {
+      clearTimeout(timer)
+
+      if (/free usage limit/i.test(text)) return resolve(false)
+      if (code === 0 && /FC_OK/.test(text)) return resolve(true)
+
+      resolve(undefined)
+    })
+  })
 }
 
 // The verifier is the same executable the app runs, staged under userData by DesktopCli. The newest
