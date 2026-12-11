@@ -45,7 +45,12 @@ import {
   statusFresh,
   type GatePhase,
 } from "./display"
+import { createKeyServerClient } from "./gate-net"
 import { verifyLease, type Claims } from "./verify"
+
+// One client for the three calls to the key server, so the breaker sees every one of them. It lives outside the
+// component: a second card for the same page must not start with a fresh allowance of failures.
+const keyServer = createKeyServerClient({ fetch: (input, init) => fetch(input, init) })
 
 type Phase = GatePhase
 
@@ -166,7 +171,7 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
     }
 
     try {
-      const response = await fetch(STATUS_URL(uid))
+      const response = await keyServer.request(STATUS_URL(uid))
       if (!response.ok) return
       const data = (await response.json()) as Partial<Ladder>
       statusCache = { uid, at: Date.now(), data }
@@ -401,7 +406,7 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
     setNotice(language.t("license.activating"))
 
     try {
-      const response = await fetch(`${LICENSE_URL}/v1/activate`, {
+      const response = await keyServer.request(`${LICENSE_URL}/v1/activate`, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ key: value, hwid: device() }),
@@ -479,7 +484,8 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
       // The last key this card tried is kept, so the same call can be made again without a paste.
       setCanRetry(true)
       setCode(errorCode("network"))
-      setError(language.t("license.error.unreachable"))
+      // After five failures the server is left alone for a minute: say that, not "check your connection".
+      setError(language.t(keyServer.isOpen() ? "license.error.serverDown" : "license.error.unreachable"))
       report()
     }
   }
@@ -540,7 +546,7 @@ export function LicenseGate(props: { api: ElectronAPI; children: JSX.Element }) 
       setElapsed(Math.floor((Date.now() - startedAt) / 1000))
 
       try {
-        const response = await fetch(CLAIM_URL(device()))
+        const response = await keyServer.request(CLAIM_URL(device()))
 
         if (response.status === 202) {
           applyLadder((await response.json()) as Partial<Ladder>)

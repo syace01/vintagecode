@@ -1674,11 +1674,28 @@ Any payment test with real money belongs here too, when one exists.
     `fetch`. The health check already had its own 30-second deadline with a test. `fetch-timeout.test.ts`
     covers a plain request, the deadline value, a kept cancel, three stream addresses, a `URL` and a `Request`:
     `5 pass, 0 fail`. Desktop typecheck reports `No type errors in 3,445 files`.
-511. [ ] Add a retry with backoff to 3 calls that matter.
-512. [ ] Add a test for each retry path.
-513. [ ] Add a circuit breaker for the key server after 5 failures.
-514. [ ] Add a user-visible note when the breaker is open.
-515. [ ] Add a test for the breaker.
+511. [x] Add a retry with backoff to 3 calls that matter.
+    Proof: the three key-server calls — status check, activation and claim poll (`gate.tsx`) — now go through one
+    client in `renderer/license/gate-net.ts`. A request that never arrived is tried again after 500 ms and then
+    1 s; a 5xx is retried the same way; a 4xx is an answer and is given back at once. After the second wait the
+    error reaches the card as it did before.
+512. [x] Add a test for each retry path.
+    Proof: `gate-net.test.ts`: an answer with no wait; one retry after a failed request (500 ms); two failures
+    then an answer (500 ms, then 1 s); three failures end with the error and three calls; a 503 is retried and
+    given back after the waits; a 400 is not retried.
+513. [x] Add a circuit breaker for the key server after 5 failures.
+    Proof: the same client counts failures in a row and opens after five (`BREAKER_FAILURES`). While open it
+    answers before touching the network. After a minute one call may try again: a success closes it, and a
+    failure opens it for another minute instead of spending five more failures on the same dead server.
+514. [x] Add a user-visible note when the breaker is open.
+    Proof: when the activation fails and the breaker is open, the card says "The key server is not answering. The
+    app will try once more in a minute." (`license.error.serverDown`) instead of "Check your internet
+    connection".
+515. [x] Add a test for the breaker.
+    Proof: `gate-net.test.ts`: it opens on the fifth failure and not the fourth; an answer closes it; an open
+    breaker refuses the next call without a single fetch; after the minute a call is allowed, a success closes it
+    and a failure re-opens it; and the minute is 60 s. `11 pass, 0 fail` (with `display.test.ts`, `55 pass`).
+    Desktop typecheck reports `No type errors in 3,455 files`.
 516. [x] Catch a corrupt lease file and ask for the gate again.
     Proof: a stored lease is never trusted on its shape. `verifyLease` refuses a payload that is not JSON, a
     string `exp`, an empty `kid`, a wrong version, a short signature and an unreadable string — each with a
