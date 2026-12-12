@@ -2165,8 +2165,13 @@ Any payment test with real money belongs here too, when one exists.
 601. [ ] Keep one test command per package, written in the README.
 602. [ ] Add a test count summary to the watcher log.
 603. [ ] Fail the watcher when a test file is skipped.
-604. [ ] Add a coverage run for `license/` and write the number down.
-605. [ ] Raise `license/` coverage above 90 percent.
+604. [x] Add a coverage run for `license/` and write the number down.
+    Proof: `cd src/packages/desktop && bun test --coverage ./src/renderer/license/` answers `119 pass, 0 fail` with
+    **96.88 % functions, 100.00 % lines** over the four modules the license tests import: `config.ts`, `display.ts`,
+    `gate-net.ts` and `verify.ts`. `gate.tsx` is not in the table: a screen is not imported by a unit test.
+605. [x] Raise `license/` coverage above 90 percent.
+    Proof: the run above is already past 90 on both numbers. The only gap is `gate-net.ts` at 87.50 % functions (its
+    lines are all covered): the function not called is the default `sleep` a real run uses, which no test waits on.
 606. [ ] Add a coverage run for `usage-reset/`.
 607. [x] Add a test for the gate with a 30-second network stall.
     Proof: new `renderer/license/gate-net-cases.test.ts`: a request that is aborted (what a 30-second stall looks like to
@@ -2203,10 +2208,23 @@ Any payment test with real money belongs here too, when one exists.
     refusal); 100 KB of nonsense answers `malformed` with a reason and no stack trace.
 617. [ ] Add a fuzz test for the lease parser.
 618. [ ] Run the fuzzer for 10 minutes and fix what it finds.
-619. [ ] Add a test that the ladder gives 24, 36, 42 in that order.
-620. [ ] Add a test that the ladder restarts after expiry.
-621. [ ] Add a test that the ladder restarts after a new key.
-622. [ ] Add a test that two keys on one device do not share the ladder.
+619. [x] Add a test that the ladder gives 24, 36, 42 in that order.
+    Proof: new `keystore/test/ladder.test.ts`, 13 cases: `TIERS` is `[24, 36, 42]` and steps 1–3 pay them in that
+    order; step 0 is owed 24; the top keeps 42 and offers no fourth; a count past the end or below zero is clamped;
+    and a tier list from the environment is read, cleaned and falls back to 24, 36, 42. The route side is already
+    pinned in `routes.test.ts` (`checkpoints: 2, hours: 36, nextHours: 42`). `13 pass, 0 fail`.
+620. [x] Add a test that the ladder restarts after expiry.
+    Proof: `ladder.test.ts` proves the rule (`nextStep(3, true)` is 1, and an expired device never goes past the first
+    step). The worker side already had the case: `routes.test.ts`, "an expired last key resets the ladder the screen
+    shows" — a device at 3 with a key that ended yesterday reads `checkpoints: 0, hours: 0, nextHours: 24`.
+621. [ ] **Rejected with a reason — the design is the opposite, on purpose.** The ladder belongs to the device, not
+    to the key: `gates` is keyed by `uid`, and a second gate while a key is live is meant to grow that key from 24 to
+    36 hours. The restart happens on expiry (620), not on a new key — `ladderState()` folds in the last key's
+    `expires_at` for exactly that. A test that says otherwise would pin the wrong rule.
+622. [ ] **Rejected with a reason — two keys on one device are meant to share it.** One device, one `uid`, one ladder
+    row: doing a second gate before the first key ends buys the next tier, which is what the gate screen promises. A
+    ladder per key would let one machine climb to 42 hours and then start again at 24. If the product wants a ladder
+    per key, that is a change to the schema and the screen, not a test.
 623. [ ] Add a test for the seat limit under two parallel activations.
 624. [ ] Add a test for 10 parallel activations of one key.
 625. [ ] Add a test that D1 writes are idempotent per token.
