@@ -89,6 +89,11 @@ while [ "$(date +%s)" -lt "$END" ]; do
   http updates-manifest "https://vintagecode-updates.pages.dev/latest.yml"
   follow release-latest "https://github.com/syace01/vintagecode/releases/latest"
   ranged installer "https://vintagecode-updates.pages.dev/vintagecode-desktop-win-x64.exe"
+  # Recorded, not counted. The live page is older than this tree and the owner has not deployed it yet, so a FAIL here
+  # every round would stop the loop after three and hide everything else. The daily `tls.yml` job reports it by name.
+  say "live page:   $(cd "$ROOT" && bun scripts/check-live.ts https://vintagecode.pages.dev site/index.html 2>&1 | head -1)"
+  say "live feed:   $(cd "$ROOT" && bun scripts/check-live.ts https://vintagecode-updates.pages.dev/latest.yml site/updates/latest.yml 2>&1 | head -1)"
+  say "release:     $(cd "$ROOT" && bun scripts/check-release.ts 2>&1 | head -1)"
   say "github actions: $(curl -s --max-time 20 \
     'https://api.github.com/repos/syace01/vintagecode/actions/runs?per_page=1' \
     | grep -o '"conclusion": *"[a-z_]*"' | head -1)"

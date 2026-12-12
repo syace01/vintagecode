@@ -824,7 +824,14 @@ Any payment test with real money belongs here too, when one exists.
     Proof: new step in `tls.yml`, **The download link is a redirect to the release**, runs daily: it reads the version
     from the live `latest.yml`, asks for the bare installer without following, and fails unless the answer is **302** and
 the target carries `/v<version>/`. Measured by hand 2026-12-12: `302 -> releases/download/v2.2.8/VintageCode-Setup-2.2.8-win-x64.exe`.
-198. [ ] Add the site check to the watcher, with the release link included.
+198. [x] Add the site check to the watcher, with the release link included.
+    Proof: `scripts/autonomy/watch.sh` already followed `releases/latest` and ranged the installer; it now also records
+    three lines each round — the live page against `site/index.html`, the live feed against `site/updates/latest.yml`, and
+    `scripts/check-release.ts`. Run 2026-12-12 for two rounds: every counted check `PASS` (typecheck, app-tests,
+    keystore-tests, reset-script, license-health, site, updates-manifest, release-latest, installer 206), and the recorded
+    lines read `live page: bad … 5649 against 5009`, `live feed: ok … same (359 bytes)`, `release: latest.yml 359`. They are
+    recorded, not counted, because the page is stale until the owner deploys `site/` and a counted FAIL would stop the loop
+    after three rounds. The daily `tls.yml` job reports that one by name.
 199. [ ] Add a screenshot of the key chip to the site.
 200. [ ] Read the whole page out loud once and cut every sentence that sounds like a brochure.
 
