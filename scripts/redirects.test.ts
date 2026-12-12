@@ -1,4 +1,6 @@
 import { describe, expect, test } from "bun:test"
+import { readFileSync } from "node:fs"
+import { join } from "node:path"
 import { redirectsFor } from "../src/script/redirects"
 
 const text = redirectsFor("2.3.0", "syace01/vintagecode")
@@ -40,6 +42,16 @@ describe("the feed host's redirects", () => {
 
   test("the file says where it came from, so nobody edits it by hand again", () => {
     expect(text.split("\n")[0]).toContain("Edit the script")
+  })
+
+  test("the shell release script uploads the asset the redirects name", () => {
+    // It builds `$ASSET_BASE-$VERSION.exe`; the base changed once and left `win-x64` on both ends of the name.
+    const shell = readFileSync(join(import.meta.dir, "..", "scripts", "release", "local-release.sh"), "utf8")
+    const base = shell.match(/^ASSET_BASE="([^"]+)"/m)?.[1]
+
+    expect(base).toBe("vintagecode-desktop-win-x64")
+    expect(shell).toContain(`ASSET="$ASSET_BASE-$VERSION.exe"`)
+    expect(redirectsFor("1.2.3", "syace01/vintagecode")).toContain(`/${base}-1.2.3.exe`)
   })
 
   test("the repository is the one it was given", () => {

@@ -57,7 +57,8 @@ esac
 printf '%s' "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || die "bad version: $VERSION (want x.y.z)"
 
 TAG="v$VERSION"
-ASSET="$ASSET_BASE-$VERSION-win-x64.exe"
+# Same name push.ts gives the asset, so the generator's redirect and the upload agree.
+ASSET="$ASSET_BASE-$VERSION.exe"
 INSTALLER="$DIST/vintagecode-desktop-win-x64.exe"
 BLOCKMAP="$INSTALLER.blockmap"
 MANIFEST="$DIST/latest.yml"
