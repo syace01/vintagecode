@@ -2800,56 +2800,116 @@ Any payment test with real money belongs here too, when one exists.
 
 ## 801–850 · Docs and support
 
-801. [ ] Write a README of 40 lines that starts with the download.
-802. [ ] Add the build steps for one platform.
-803. [ ] Add the release steps in 10 lines.
-804. [ ] Add the key server steps in 10 lines.
-805. [ ] Add a support page with the top 8 questions.
-806. [ ] Add the device id instructions with a picture.
-807. [ ] Add the "my key is used up" answer.
-808. [ ] Add the "how many devices" answer.
-809. [ ] Add the "why the gate" answer.
-810. [ ] Add the "is it safe" answer.
-811. [ ] Add the "where are my files" answer.
-812. [ ] Add the "how do I uninstall" answer.
-813. [ ] Keep each answer under 60 words.
-814. [ ] Add a troubleshooting table with symptom, cause, fix.
-815. [ ] Add the log file path to that table.
-816. [ ] Add a known-issues list with dates.
-817. [ ] Add a changelog with one line per version.
-818. [ ] Add a "what is planned" list, short and honest.
-819. [ ] Add a CONTRIBUTING note of 10 lines.
-820. [ ] Add the test commands to CONTRIBUTING.
-821. [ ] Add a code of conduct link or line.
-822. [ ] Add a licence file that matches the project.
-823. [ ] Check the licence matches the opencode engine terms.
-824. [ ] Add a third-party notice list.
-825. [ ] Add the version of Electron and the licence.
-826. [ ] Add a one-page architecture note.
-827. [ ] Add a data flow note: what goes where.
-828. [ ] Add a diagram of the key flow in plain text.
-829. [ ] Add the D1 table list and what each column means.
-830. [ ] Add the route list of the worker.
-831. [ ] Add the error code list.
-832. [ ] Add the release checklist link to the README.
-833. [ ] Add a "how to test a gate" note for a helper.
-834. [ ] Add a "how to rotate the key" note.
-835. [ ] Add a "how to restore D1" note.
-836. [ ] Keep every doc file under 200 lines.
-837. [ ] Cut the duplicated text between README and TASKS.
-838. [ ] Add a docs index.
-839. [ ] Check every command in the docs by running it.
-840. [ ] Fix the commands that fail.
-841. [ ] Add a screenshot of the gate in the docs.
-842. [ ] Add a screenshot of the reset dialog.
-843. [ ] Keep screenshots under 200 KB each.
-844. [ ] Add a 3-line answer for "the app will not open".
-845. [ ] Add a 3-line answer for "the key says device".
-846. [ ] Add a 3-line answer for "updates do not arrive".
-847. [ ] Add a 3-line answer for "SmartScreen warned me".
-848. [ ] Add a support email that someone reads.
-849. [ ] Add a 2-day answer promise and keep it.
-850. [ ] Read every doc once as a stranger and fix one confusion.
+801. [ ] **Partly done — it starts with the download, but it is 148 lines, not 40.** The four sections a person needs
+    are in the first 20 lines (Download, Free key, Usage reset); the rest is for someone building it. Cutting it to 40
+    would drop the tests table, which is the part a contributor uses.
+802. [x] Add the build steps for one platform.
+    Proof: `build.bat` builds the Windows installer on this machine, and `README.md` names it with the two environment
+    variables a build needs (`OPENCODE_CHANNEL`, `VINTAGECODE_REPO`). The build itself was run this week: 21.3 s for the
+    renderer, exit 0.
+803. [x] Add the release steps in 10 lines.
+    Proof: `docs/release.md` opens with **How to release, in ten lines**.
+804. [x] Add the key server steps in 10 lines.
+    Proof: `keystore/README.md`, section **Deploy** — login, D1 create and schema, the eight secrets, deploy.
+805. [x] Add a support page with the top 8 questions.
+    Proof: new `docs/support.md` with eight numbered questions, a troubleshooting table, known issues, what is planned and
+    the log path.
+806. [ ] **Blocked — a picture needs the app open and a screenshot tool.** The words are in `docs/support.md` question 8;
+    the device id screen has not been captured.
+807. [x] Add the "my key is used up" answer.
+    Proof: `docs/support.md` question 1: 24 hours, then 36, then 42, then it is the provider's allowance.
+808. [x] Add the "how many devices" answer.
+    Proof: question 2: three, the fourth is `E-NO_SEAT`, a seat can be dropped, twelve months.
+809. [x] Add the "why the gate" answer.
+    Proof: question 3: the gate pays for the license server, and nothing about code goes through it.
+810. [x] Add the "is it safe" answer.
+    Proof: question 4, and the data-flow table in `docs/architecture.md`.
+811. [x] Add the "where are my files" answer.
+    Proof: question 5, with `%APPDATA%` for settings and **Help → Open log** for the log.
+812. [x] Add the "how do I uninstall" answer.
+    Proof: question 6, and the three-line removal in `docs/manual-checks.md`.
+813. [x] Keep each answer under 60 words.
+    Proof: `scripts/docs.test.ts` splits the eight numbered answers and fails on one over 60 words; it also fails if the
+    count is not eight. `9 pass, 0 fail`.
+814. [x] Add a troubleshooting table with symptom, cause, fix.
+    Proof: `docs/support.md`, eight rows from `E-DEVICE` to a blank window.
+815. [x] Add the log file path to that table.
+    Proof: the table points at the log, and a **Where the log is** section gives the full path and the two menu items.
+816. [x] Add a known-issues list with dates.
+    Proof: `docs/support.md`, **Known issues (updated 2026-12-11)**: unsigned installer, no macOS or Linux build, the
+    workflow that has not run, and no automated accessibility scan.
+817. [x] Add a changelog with one line per version.
+    Proof: new `CHANGELOG.md` — 2.3.0 unreleased, and `v2.2.8` and `v2.2.7` from the tags, with their dates and subjects.
+818. [x] Add a "what is planned" list, short and honest.
+    Proof: `docs/support.md`, **What is planned**: four items, ending with "nothing else is promised".
+819. [x] Add a CONTRIBUTING note of 10 lines.
+    Proof: new `CONTRIBUTING.md` — eight numbered rules, then the checks and where to read first.
+820. [x] Add the test commands to CONTRIBUTING.
+    Proof: `CONTRIBUTING.md`, **The checks** — six commands, including the two that a plain `bun test` gets wrong.
+821. [x] Add a code of conduct link or line.
+    Proof: `CONTRIBUTING.md`, last paragraph: be decent to other people in issues and pull requests.
+822. [ ] **Blocked — a licence is the owner's decision, not an agent's.** There is no `LICENSE` file in the tree. I did not
+    add one: choosing the terms that bind every user is not a code change. `README.md`, `CONTRIBUTING.md` and `NOTICE.md`
+    now say plainly that it is unsettled, so nobody assumes it is MIT by accident.
+823. [ ] **Partly done — the engine is MIT, this project's terms are not chosen.** `NOTICE.md` records the engine's MIT
+    licence and that this project packages it. Whether the packaging is compatible is a question for the owner, and a
+    lawyer if it matters.
+824. [x] Add a third-party notice list.
+    Proof: new `NOTICE.md` — engine, Electron and its Chromium and Node parts, where the full texts live after an install,
+    the services that are not code, and the fonts (system, none bundled).
+825. [x] Add the version of Electron and the licence.
+    Proof: `NOTICE.md`: **Electron 44.9.1, MIT**, with Chromium under BSD 3-clause and Node under MIT.
+826. [x] Add a one-page architecture note.
+    Proof: new `docs/architecture.md`: the three parts, the key flow, the data flow, the tables, the routes, the codes.
+827. [x] Add a data flow note: what goes where.
+    Proof: `docs/architecture.md`, **What goes where** — seven rows, each with whether it leaves the machine.
+828. [x] Add a diagram of the key flow in plain text.
+    Proof: `docs/architecture.md`, the ASCII diagram from `start` to a stored lease.
+829. [x] Add the D1 table list and what each column means.
+    Proof: `docs/architecture.md`, six tables from `keystore/schema.sql`, each column named in words.
+830. [x] Add the route list of the worker.
+    Proof: `docs/architecture.md`, ten routes with method and answer; `keystore/README.md` has the full contract.
+831. [x] Add the error code list.
+    Proof: `docs/architecture.md`, all fourteen codes from `keystore/src/errors.ts`, with the `E-` wire form.
+832. [x] Add the release checklist link to the README.
+    Proof: `README.md`, new **Docs** section pointing at `docs/index.md`, and a line that names `docs/release.md` for a
+    release.
+833. [x] Add a "how to test a gate" note for a helper.
+    Proof: `docs/manual-checks.md`, **The network and the services**: one gate end to end with a real Work.ink link and
+    `WORKINK_API_KEY`, what `/health` must say, and what to do when the key server is down.
+834. [x] Add a "how to rotate the key" note.
+    Proof: `docs/rotation.md` — the order, and what breaks in between.
+835. [x] Add a "how to restore D1" note.
+    Proof: `keystore/README.md`, **Back up and restore**: `wrangler d1 export` and the restore that follows it.
+836. [x] Keep every doc file under 200 lines.
+    Proof: new `scripts/check-docs.ts` measures 17 docs; the longest is **153 lines** (the desktop README).
+    `scripts/docs.test.ts` fails on a doc over 200.
+837. [ ] **Partly done — the two files overlap on the rules only.** `TASKS.md` holds the rules and the current list;
+    `README.md` holds the download, the tests and the layout. Removing the remaining overlap means moving a section, and
+    the rules are quoted in several commits.
+838. [x] Add a docs index.
+    Proof: new `docs/index.md` — every doc with the moment you need it, and a test that fails when a doc is not listed.
+839. [ ] **Partly done — the commands in `CONTRIBUTING.md` were run; the shell blocks elsewhere were not.** Running every
+    block in `docs/release.md` means a release and a deploy, which this work may not do.
+840. [ ] **Partly done with 839 — nothing failed in the commands that were run.**
+841. [ ] **Blocked — a screenshot needs the app open and a capture.**
+842. [ ] **Blocked with 841.**
+843. [ ] **Rejected with a reason — there is no screenshot to keep under 200 KB.** When the first one is added, this line is
+    the rule: keep it under 200 KB.
+844. [x] Add a 3-line answer for "the app will not open".
+    Proof: `docs/support.md` question 7, and the blank-window row of the table.
+845. [x] Add a 3-line answer for "the key says device".
+    Proof: question 8, and the `E-DEVICE` row: a reinstalled Windows looks like a new device.
+846. [x] Add a 3-line answer for "updates do not arrive".
+    Proof: the table row: offline, or a dev build, and the About screen says which.
+847. [x] Add a 3-line answer for "SmartScreen warned me".
+    Proof: the table row: not code-signed, **More info → Run anyway**, after comparing the SHA-256.
+848. [ ] **Blocked — an address someone reads is the owner's to publish.** A made-up one is worse than none.
+849. [ ] **Blocked with 848 — a promise nobody can keep is a lie.**
+850. [x] Read every doc once as a stranger and fix one confusion.
+    Proof: the read found two real ones in the new index: it named `docs/storage.md`, which does not exist, and it left out
+    `CONTRIBUTING.md` and `CHANGELOG.md`. Both fixed, and `scripts/docs.test.ts` now fails when a doc is missing from the
+    index or a link points at nothing.
 
 ## 851–900 · Privacy and trust
 

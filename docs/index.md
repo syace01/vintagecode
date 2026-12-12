@@ -1,0 +1,26 @@
+# Docs
+
+Start here, then follow the one that matches what you are doing.
+
+| File | Read it when |
+| --- | --- |
+| `README.md` | you want the download, the free key, and the tests |
+| `docs/support.md` | someone has a problem: eight questions, a troubleshooting table, the log path |
+| `docs/glossary.md` | a word on a screen is unclear; ten words, one line each |
+| `docs/architecture.md` | you want the key flow, the tables, the routes and the error codes on one page |
+| `docs/release.md` | you are making a release: ten lines, the two paths, offline builds, the 2 GB limit |
+| `docs/manual-checks.md` | you are about to check a build by hand |
+| `docs/perf.md` | you are taking a number: start marks, memory, scan time, the monthly review |
+| `docs/keyboard.md` | you are checking the keyboard path |
+| `docs/recovery.md` | the key server is down, or a device is stuck |
+| `docs/rotation.md` | a secret has to change |
+| `docs/leak.md` | a secret may have leaked |
+| `CONTRIBUTING.md` | you are sending a change: the rules and the checks |
+| `CHANGELOG.md` | you want one line per version |
+| `NOTICE.md` | you want to know what this app is built on, and under which licence |
+| `TASKS.md` | you want what is being worked on now, and the rules |
+| `MISSION.md` | you want the reason this exists |
+| `UPGRADES.md` | you want the long list, with a proof on every ticked line |
+
+A doc over 200 lines is a doc nobody finishes. Keep each one short and put the detail in the tool that already knows it
+(the script, the test, the schema).

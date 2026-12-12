@@ -1,0 +1,35 @@
+# Contributing
+
+Short version: change one thing, prove it, say why in the commit.
+
+1. One change per commit. The commit message says **why**, not what the diff shows.
+2. Run the checks for the part you touched before you push; `bun scripts/install-hooks.ts` runs the typecheck for you.
+3. A ticked line in `UPGRADES.md` carries a proof next to it: a command and its result, or a file and its line.
+4. Do not print secrets. They stay in `keystore/.dev.vars` and in Cloudflare secrets.
+5. Do not deploy or publish from a branch. `main` is what ships.
+6. Write user-facing text in plain English: short sentences, common words, active voice.
+7. A UI change you have not seen is not verified. Say so, and ask someone with the app open.
+8. New work goes in `UPGRADES.md` as a line, not in a message that gets lost.
+
+## The checks
+
+```bash
+bun test ./scripts                        # scripts, workflows, site, versions, sizes
+cd keystore && bun test                   # the key server
+cd src/packages/desktop && bun run typecheck
+cd src/packages/app && bun run test       # a plain `bun test` there needs the built preload
+bun scripts/check-a11y.ts                 # the landing page, as a file
+bun scripts/check-css.ts                  # dead rules and the 12 KB budget
+```
+
+A failing check is fixed, not skipped.
+
+## Where to read first
+
+`docs/index.md` is the map. `docs/architecture.md` is one page of how the parts fit.
+
+Nothing here is behind a sign-in, and no contribution needs an account.
+
+By contributing you agree to keep the project's own licence and to be decent to other people in issues and pull
+requests. **Note:** there is no `LICENSE` file in the tree yet, so the project's own terms are not settled; the engine it
+builds on is MIT. Do not add a licence without the owner's decision.

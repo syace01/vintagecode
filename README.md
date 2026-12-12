@@ -111,6 +111,14 @@ and installs on restart. The feed location is baked in at build time:
 
 `VINTAGECODE_UPDATE_URL` overrides the feed at runtime for local testing.
 
+## Docs
+
+`docs/index.md` is the map. The three a person needs first: `docs/support.md` (a problem, the log path), `docs/glossary.md`
+(the words on a screen) and `docs/architecture.md` (the key flow, the tables, the routes).
+
+**Making a release?** Follow `docs/release.md` — ten lines, the two release paths, and the checklist that ends with
+"tag only after a green check".
+
 ## Tests
 
 One command per package, nothing else to install:
@@ -140,4 +148,5 @@ process only: a screen is not opened by a test, so a change to one is checked by
 ## License
 
 The engine is open source under the MIT license. The packaging, licensing, updater and
-support layer are ours.
+support layer are ours. There is no `LICENSE` file in this tree yet: the project's own terms are
+not settled, and only the owner can choose them.

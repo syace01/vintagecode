@@ -27,6 +27,9 @@ jobs:
         run: bun install --frozen-lockfile
         working-directory: src
 
+      - name: Every doc is short, and every link resolves
+        run: bun scripts/check-docs.ts
+
       - name: The landing page is reachable and readable
         run: bun scripts/check-a11y.ts
 
