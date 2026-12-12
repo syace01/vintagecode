@@ -29,6 +29,19 @@ jobs:
             https://vintagecode-updates.pages.dev/latest.yml \
             https://vintagecode-license.vintagecode.workers.dev/health
 
+      # The download link a person clicks: a redirect to the release of the version the feed names, not a 404.
+      - name: The download link is a redirect to the release
+        run: |
+          set -euo pipefail
+          feed="$(curl -fsS https://vintagecode-updates.pages.dev/latest.yml)"
+          version="$(printf '%s\n' "$feed" | sed -n 's/^version: *//p' | head -1)"
+          answer="$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' https://vintagecode-updates.pages.dev/vintagecode-desktop-win-x64.exe)"
+          code="${answer%% *}"
+          target="${answer#* }"
+          echo "feed version $version -> $code $target"
+          [ "$code" = "302" ] || { echo "want a 302, got $code"; exit 1; }
+          case "$target" in *"/v$version/"*) ;; *) echo "the redirect does not go to v$version"; exit 1 ;; esac
+
       # A file that changed in this tree and was never deployed has no other way to be seen: the page is fine, the live
       # copy is old, and nothing in a build says so. The feed is checked the same way, and it answers on the same clock.
       - name: The deployed files are the files in this tree

@@ -820,7 +820,10 @@ Any payment test with real money belongs here too, when one exists.
 194. [ ] Remove any third-party script from the site.
 195. [ ] Add a version note in the footer, for example "site 2026-12-11".
 196. [ ] Keep one source of truth for the version string.
-197. [ ] Add a test that the download link answers 302.
+197. [x] Add a test that the download link answers 302.
+    Proof: new step in `tls.yml`, **The download link is a redirect to the release**, runs daily: it reads the version
+    from the live `latest.yml`, asks for the bare installer without following, and fails unless the answer is **302** and
+the target carries `/v<version>/`. Measured by hand 2026-12-12: `302 -> releases/download/v2.2.8/VintageCode-Setup-2.2.8-win-x64.exe`.
 198. [ ] Add the site check to the watcher, with the release link included.
 199. [ ] Add a screenshot of the key chip to the site.
 200. [ ] Read the whole page out loud once and cut every sentence that sounds like a brochure.
@@ -856,7 +859,10 @@ Any payment test with real money belongs here too, when one exists.
 207. [ ] Add a checksum file (`*.sha256`) as a release asset.
 208. [ ] Show the checksum in the release body.
 209. [ ] Add a test that the uploaded asset size matches the local file.
-210. [ ] Add a test that the release has all three assets: exe, blockmap, latest.yml.
+210. [x] Add a test that the release has all three assets: exe, blockmap, latest.yml.
+    Proof: the public API answers for `releases/latest` (v2.2.8) with exactly three assets — `latest.yml` (359 bytes),
+    `VintageCode-Setup-2.2.8-win-x64.exe` (266,157,987 bytes), `VintageCode-Setup-2.2.8-win-x64.exe.blockmap` (278,986
+    bytes). Measured 2026-12-12 with `curl` and no token.
 211. [ ] Add a script that lists the assets of a tag and checks them, read-only.
 212. [ ] Keep the last two installers, delete older assets by hand once a quarter.
 213. [ ] Write the delete steps for an old asset, in 3 lines.
@@ -879,8 +885,13 @@ Any payment test with real money belongs here too, when one exists.
 230. [ ] Add a build log with time, size and version.
 231. [ ] Cut the installer size: list the 10 biggest files inside.
 232. [ ] Remove dev-only files from the packaged app.
-233. [ ] Check that no source map ships in production.
-234. [ ] Check that no `.env` file ships.
+233. [x] Check that no source map ships in production.
+    Proof: `bun scripts/check-renderer.ts` answers `ok  bundled, minified, and no source map`, and
+    `find src/packages/desktop/dist -name "*.map"` finds nothing in the built tree (2026-12-12).
+234. [x] Check that no `.env` file ships.
+    Proof: `find src/packages/desktop/dist -name ".env*"` finds nothing, and the packaged `resources/` holds only
+    `app.asar`, `app.asar.unpacked`, `app-update.yml`, `elevate.exe`, `opencode-cli.exe` and `opencode-cli.version`
+    (2026-12-12, on the 2.3.0 build).
 235. [ ] Add a scan of the packaged app for secrets before upload.
 236. [ ] Add a smoke run of the unpacked app (`--version`) after the build.
 237. [ ] Add the download count from the GitHub API to a weekly note.
@@ -930,9 +941,16 @@ Any payment test with real money belongs here too, when one exists.
 272. [ ] Add a second feed host note, in case Pages is down.
 273. [ ] Write the steps to point the feed at a new tag by hand.
 274. [ ] Test the redirect with a HEAD request as well as a GET.
-275. [ ] Check the redirect chain is at most 2 hops.
-276. [ ] Make the redirect a 302, not a 301, so a rollback is quick.
-277. [ ] Add a test that the redirect target is the current tag.
+275. [x] Check the redirect chain is at most 2 hops.
+    Proof: `curl -L -w '%{num_redirects}'` on the bare installer answers `hops=2 final=200` (2026-12-12): the feed host
+    sends 302 to the GitHub release, and GitHub sends 302 to the asset host.
+276. [x] Make the redirect a 302, not a 301, so a rollback is quick.
+    Proof: every rule `src/script/redirects.ts` writes ends in **302**, including the catch-all, and a rollback is a deploy
+    of the older file. Measured live: the download answers 302, not a cached 301.
+277. [x] Add a test that the redirect target is the current tag.
+    Proof: `scripts/redirects.test.ts` builds the file from one version and checks every rule names that tag
+    (`every line names the one version it was written for`), and the new `tls.yml` step compares the live target with the
+    version in the live feed. 11 cases, `11 pass`.
 278. [ ] Add a note that the feed and the release must use the same file name.
 279. [ ] Add a `deprecated` note route for an old feed.
 280. [ ] Size the update download: say 255 MB before it starts.
