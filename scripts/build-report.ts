@@ -9,6 +9,7 @@
  *      bun scripts/build-report.ts --write FILE    (write it into FILE, for the release notes)
  */
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs"
+import { execFileSync } from "node:child_process"
 import { join } from "node:path"
 
 const ROOT = join(import.meta.dir, "..")
@@ -17,6 +18,22 @@ const ARTIFACTS = join(DESKTOP, "dist")
 const BASELINE = join(ROOT, "bundle-size.json")
 
 const mb = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(1)} MB`
+
+/**
+ * The commit, from the environment when a release sets it, and from git otherwise. A local report used to say
+ * "unknown", which is the one line that ties a build to a source.
+ */
+export function head(dir = ROOT) {
+  const set = process.env.VINTAGECODE_COMMIT ?? process.env.GITHUB_SHA
+
+  if (set) return set
+
+  try {
+    return execFileSync("git", ["rev-parse", "--short", "HEAD"], { cwd: dir, encoding: "utf8" }).trim() || undefined
+  } catch {
+    return undefined
+  }
+}
 
 /** The installer files a person downloads, with their sizes. */
 export function downloads(dir = ARTIFACTS) {
@@ -47,7 +64,7 @@ if (import.meta.main) {
     : undefined
 
   const text = [
-    ...lines({ version: pkg.version, commit: process.env.VINTAGECODE_COMMIT ?? process.env.GITHUB_SHA, sizes: downloads() }),
+    ...lines({ version: pkg.version, commit: head(), sizes: downloads() }),
     ...(baseline?.js ? [`- Renderer (last measured): ${mb((baseline.js ?? 0) + (baseline.css ?? 0))}`] : []),
     "",
   ].join("\n")

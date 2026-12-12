@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { downloads, lines } from "./build-report"
+import { downloads, head, lines } from "./build-report"
 
 describe("the build report", () => {
   test("it names the version, the commit and the toolchain", () => {
@@ -31,5 +31,22 @@ describe("the build report", () => {
 
     // Whatever is in dist now, the filter holds: a `.blockmap` is never a download a person wants.
     expect(found.some((name) => name.endsWith(".blockmap"))).toBe(false)
+  })
+})
+
+describe("the commit a report names", () => {
+  test("a local report reads it from git, not from a CI variable that is not set", () => {
+    // It printed `unknown` outside Actions, and this line is what ties a build to a source.
+    const saved = process.env.VINTAGECODE_COMMIT
+
+    delete process.env.VINTAGECODE_COMMIT
+    expect(head()).toMatch(/^[0-9a-f]{7,40}$/)
+    if (saved !== undefined) process.env.VINTAGECODE_COMMIT = saved
+  })
+
+  test("a release that sets it keeps its own value", () => {
+    process.env.VINTAGECODE_COMMIT = "abc1234"
+    expect(head()).toBe("abc1234")
+    delete process.env.VINTAGECODE_COMMIT
   })
 })

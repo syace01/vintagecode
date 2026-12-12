@@ -2793,9 +2793,10 @@ the target carries `/v<version>/`. Measured by hand 2026-12-12: `302 -> releases
     Two seconds was the line; the measured value is a thirty-sixth of it. A cold GPU cache and a slower disk will be
     worse, and that is what the bench's `install` target is for.
 703. [x] Measure memory after 10 minutes of use.
-    Proof: the installer built today was left open for ten minutes, then read with PowerShell: **5 processes, 540.1 MB**
-    total working set; largest 152.7, 145.5, 103.2, 88.5 and 50.0 MB. "Use" here is the start screen with no session:
-    a run with a long conversation and a big project will be higher, and that is the number that matters for 704.
+    Proof: the installer built that day was left open, then read with PowerShell: **5 processes**. The figure quoted here
+    first was 540.1 MB of total working set, which is the wrong column (see 704): the same run reads **168.5 MB** the way
+    Task Manager counts it. "Use" here is the start screen with no session; a run with a long conversation and a big project
+    will be higher, and that is the number that matters for 704. The method is now `scripts/profile-idle.ps1`.
 704. [x] **Met — 168.5 MB idle. The 540 MB reading was the wrong number.**
     Proof, measured 2026-12-12 on the built 2.3.0 app, 25 s after start, with new `scripts/profile-idle.ps1` (Task
     Manager's own column, `WorkingSetPrivate`): main **77.2**, renderer **56.1**, GPU **22.7**, utility **7.9**, crashpad
@@ -2805,9 +2806,10 @@ the target carries `/v<version>/`. Measured by hand 2026-12-12: `302 -> releases
     its own. The line's own method (`docs/perf.md`) always said Task Manager, so the target was met before this work; the
     number in this line was what was wrong.
 705. [x] Add a size report for the installer and write it down.
-    Proof: `bun scripts/build-report.ts` prints each installer with its size from `dist`. Here: `
-    vintagecode-desktop-win-x64.exe: 252.6 MB` (the installer built before this work), beside the version, the commit, the
-    toolchain and the last measured renderer (30.9 MB). `4 pass` in `scripts/build-report.test.ts`.
+    Proof: `bun scripts/build-report.ts` prints each installer with its size from `dist`. Run 2026-12-12: `Version 2.3.0`,
+    `vintagecode-desktop-win-x64.exe: 211.5 MB`, beside the commit, the toolchain and the last measured renderer (30.8 MB).
+    The commit used to read `unknown` outside Actions; it now falls back to `git rev-parse --short HEAD` (`head()`), so a
+    local report names it too: `722e8fd`. `scripts/build-report.test.ts`: 6 cases, `6 pass`.
 706. [x] Cut the installer under 250 MB.
     Proof: two installers were built today. Dev channel: **237.1 MB** (248,665,177 bytes). Prod channel: **211.5 MB**
     (221,804,245 bytes). Both under the line, and `scripts/check-installer.ts` fails at 250 MB now, so a later build cannot
