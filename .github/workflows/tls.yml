@@ -42,6 +42,10 @@ jobs:
           [ "$code" = "302" ] || { echo "want a 302, got $code"; exit 1; }
           case "$target" in *"/v$version/"*) ;; *) echo "the redirect does not go to v$version"; exit 1 ;; esac
 
+      # What the tag holds, and whether the name in the feed resolves on the feed host. Read-only, no token.
+      - name: The release holds what the feed names
+        run: bun scripts/check-release.ts
+
       # A file that changed in this tree and was never deployed has no other way to be seen: the page is fine, the live
       # copy is old, and nothing in a build says so. The feed is checked the same way, and it answers on the same clock.
       - name: The deployed files are the files in this tree

@@ -863,7 +863,12 @@ the target carries `/v<version>/`. Measured by hand 2026-12-12: `302 -> releases
     Proof: the public API answers for `releases/latest` (v2.2.8) with exactly three assets — `latest.yml` (359 bytes),
     `VintageCode-Setup-2.2.8-win-x64.exe` (266,157,987 bytes), `VintageCode-Setup-2.2.8-win-x64.exe.blockmap` (278,986
     bytes). Measured 2026-12-12 with `curl` and no token.
-211. [ ] Add a script that lists the assets of a tag and checks them, read-only.
+211. [x] Add a script that lists the assets of a tag and checks them, read-only.
+    Proof: `scripts/check-release.ts` — no token, reads `releases/latest` or a named tag, lists every asset with its size,
+    and fails when the installer, its blockmap or `latest.yml` is missing, when the installer is empty, or when the name
+    the feed gives does not resolve on the feed host (200 or 302). Run 2026-12-12 against v2.2.8: `ok  v2.2.8  3 asset(s)`.
+    It also names the family it found (`older setup name`), and compares the uploaded size with the local build **only**
+    when the versions match. `scripts/check-release.test.ts`: 7 cases, `7 pass`. A daily step in `tls.yml` runs it.
 212. [ ] Keep the last two installers, delete older assets by hand once a quarter.
 213. [ ] Write the delete steps for an old asset, in 3 lines.
 214. [ ] Add a portable zip as a second Windows asset.
@@ -951,7 +956,11 @@ the target carries `/v<version>/`. Measured by hand 2026-12-12: `302 -> releases
     Proof: `scripts/redirects.test.ts` builds the file from one version and checks every rule names that tag
     (`every line names the one version it was written for`), and the new `tls.yml` step compares the live target with the
     version in the live feed. 11 cases, `11 pass`.
-278. [ ] Add a note that the feed and the release must use the same file name.
+278. [x] Add a note that the feed and the release must use the same file name.
+    Proof: not a note — a check. `scripts/check-release.ts` reads the `path` the live feed gives and asks the feed host for
+    it: anything other than 200 or 302 fails the daily run. Measured 2026-12-12: the feed names
+    `vintagecode-desktop-win-x64.exe`, the tag holds `VintageCode-Setup-2.2.8-win-x64.exe`, and the name resolves through
+    `_redirects` — which is why the check asks the host, not the tag.
 279. [ ] Add a `deprecated` note route for an old feed.
 280. [ ] Size the update download: say 255 MB before it starts.
 281. [ ] Add a "download only on unmetered" option.
