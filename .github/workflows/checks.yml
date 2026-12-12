@@ -27,6 +27,9 @@ jobs:
         run: bun install --frozen-lockfile
         working-directory: src
 
+      - name: The site stylesheet is used and small
+        run: bun scripts/check-css.ts
+
       - name: The icons a release needs are there
         run: |
           bun scripts/check-assets.ts

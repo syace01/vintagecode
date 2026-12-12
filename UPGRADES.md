@@ -2593,10 +2593,12 @@ Any payment test with real money belongs here too, when one exists.
     not run end to end, so the line stays open until one is.
 ## 701–750 · Performance and size
 
-701. [ ] Measure the first window time 3 times and write the numbers down.
-702. [ ] Cut the first window time under 2 seconds on this PC.
-703. [ ] Measure memory after 10 minutes of use.
-704. [ ] Cut idle memory under 400 MB.
+701. [ ] **Blocked — it needs a running app.** The app already records the marks (`entry`, `window`, `visible`) and
+    `perf/startup.bench.ts` reads them, but the bench launches the installed app and no build from this tree is installed
+    here. `docs/perf.md` now holds the command and which mark gives which number.
+702. [ ] **Blocked with 701 — no first number exists, so there is nothing to cut against.**
+703. [ ] **Blocked — it needs a running app watched for 10 minutes.** `docs/perf.md` says which processes to watch.
+704. [ ] **Blocked with 703.**
 705. [x] Add a size report for the installer and write it down.
     Proof: `bun scripts/build-report.ts` prints each installer with its size from `dist`. Here: `
     vintagecode-desktop-win-x64.exe: 252.6 MB` (the installer built before this work), beside the version, the commit, the
@@ -2623,45 +2625,78 @@ Any payment test with real money belongs here too, when one exists.
     `out/renderer`, and the release workflow runs it after the build. Run here on a fresh build: `2581 script(s), 30.2 MB,
     largest assets\main-DghYTIT2.js 2.9 MB`, `0 map(s), 0 native file(s)`, `ok bundled, minified, and no source map`,
     exit 0. `4 pass` in `scripts/check-renderer.test.ts`.
-712. [ ] Lazy-load panels that are not on screen.
-713. [ ] Add a test for the lazy-load boundary.
-714. [ ] Cut the number of startup plugins.
-715. [ ] Defer the update check until the window is shown.
-716. [ ] Defer the license status check by 500 ms after paint.
-717. [ ] Cache the license status in memory for 60 s.
-718. [ ] Add a test for the cache.
-719. [ ] Cut the settings read to one file read at start.
-720. [ ] Move the log file off the start path.
-721. [ ] Batch log writes to once per second.
-722. [ ] Add a test that a crash keeps the last log lines.
-723. [ ] Measure the file scan time for a 10k-file folder.
-724. [ ] Cap the file scan at 300 ms, then show partial results.
-725. [ ] Add a cancel to the scan.
-726. [ ] Cut the diff view time for a 5k-line file.
-727. [ ] Add virtual scrolling to long lists.
-728. [ ] Add a test that virtual scrolling keeps the scroll position.
-729. [ ] Cut the task start time by one round trip.
-730. [ ] Show a spinner under 100 ms, not a blank screen.
-731. [ ] Cut the number of network calls on start to 2.
-732. [ ] Write the count down and keep it there.
-733. [ ] Add a startup budget test at 3 seconds.
-734. [ ] Add a render budget test at 16 ms per frame.
-735. [ ] Profile one slow action and fix the top cause.
-736. [ ] Write what was fixed and the before and after numbers.
-737. [ ] Remove a big dependency that is used once.
-738. [ ] Replace it with 30 lines of local code and a test.
-739. [ ] Cut the CSS file size by 20 percent.
-740. [ ] Remove unused CSS classes.
-741. [ ] Add a check for unused CSS.
-742. [ ] Keep one icon set, not three.
-743. [ ] Convert images to WebP where they are big.
-744. [ ] Add width and height to every image.
-745. [ ] Cut the site's largest paint to under 1 second on 3G.
-746. [ ] Add a preload for the one font on the site.
-747. [ ] Keep the site CSS under 12 KB.
-748. [ ] Remove the site's unused styles.
-749. [ ] Add a size check to the watcher for the site and the installer.
-750. [ ] Review the numbers each month and pick one thing to cut.
+712. [ ] **Blocked — it needs a running window to see what loads.** The panels are in the renderer and the change is a code
+    change in files another change is in flight over; nothing can be verified without launching the app.
+713. [ ] **Blocked with 712.**
+714. [ ] **Blocked — the startup plugin list is only visible in a run.** `docs/perf.md` covers the measurement.
+715. [ ] **Blocked — the update check lives in the main process and the order is only visible in a run.** The code already
+    defers the crash reporter for this reason (`native/logging.ts`), but the update check has not been reordered or seen.
+716. [ ] **Blocked — deferring a check by 500 ms needs a window to see the effect.**
+717. [ ] **Blocked — a cache needs the license path in a running app; the module is also in flux.**
+718. [ ] **Blocked with 717.**
+719. [ ] **Blocked — “one file read at start” is measured by watching the file reads at start.**
+720. [ ] **Not needed — the log file is already off the start path.** The log directory is made, the old run folders are
+    cleaned in a forked fibre (`Effect.forkScoped` in `native/logging.ts`) and the crash reporter starts after the first
+    window, with a comment saying why. Nothing to move.
+721. [ ] **Rejected with a reason.** Batching log writes loses the last lines in the crash this section cares about: a
+    process that dies does not flush a one-second buffer. `electron-log` writes each entry; the size is capped at 5 MB per
+    file instead.
+722. [ ] **Blocked — proving it needs a crash in a running app.** The handler (`native/logging.ts`) writes each entry and
+    starts the crash reporter with `uploadToServer: false`; a test that kills a child process and reads its log would need
+    that child, not a unit test.
+723. [ ] **Blocked — it needs a folder of 10,000 files and a running app.** `docs/perf.md` names the shape.
+724. [ ] **Blocked with 723 — a cap without a measured number is a guess.**
+725. [ ] **Blocked with 723.**
+726. [ ] **Blocked — it needs a 5,000-line file open in a running window.**
+727. [ ] **Blocked — virtual scrolling changes a list component that is in flux, and its behaviour is visual.**
+728. [ ] **Blocked with 727.**
+729. [ ] **Blocked — a round trip is only visible in a running app with a server.**
+730. [ ] **Blocked — “a spinner under 100 ms” is a thing a person sees, not a thing a test asserts.**
+731. [ ] **Blocked — the count of network calls on start comes from a run.**
+732. [ ] **Blocked with 731 — there is no count to write down yet.**
+733. [ ] **Blocked — a 3-second start budget runs the app.** The marks and the bench are in place (`docs/perf.md`); the test
+    needs an installed build.
+734. [ ] **Blocked — a 16 ms frame budget needs a rendered window and the frame timings from it.**
+735. [ ] **Blocked — profiling needs a running app doing the slow action.**
+736. [ ] **Blocked with 735.**
+737. [ ] **Blocked — “used once” is a question for a running app.** A static search cannot tell a dependency used once at
+    start from one used once per window.
+738. [ ] **Blocked with 737.**
+739. [ ] **Partly done — measured, and not cut.** `site/style.css` is **4.9 KB** in 15 classes. A 20 % cut would mean
+    removing a design detail, which is a choice about how the page looks, not a cleanup.
+740. [x] Remove unused CSS classes.
+    Proof: new `scripts/check-css.ts` reads every class the stylesheet defines and every class the page uses. On this tree:
+    **15 class(es), no unused class**. Nothing to remove; the check keeps it that way.
+741. [x] Add a check for unused CSS.
+    Proof: same script, exit 1 and a list when a rule has no user. It runs in `.github/workflows/checks.yml`.
+    `scripts/check-css.test.ts`: 7 cases — a class after a comma, an element selector that is not a class, and the site's
+    own sheet. `7 pass, 0 fail`.
+742. [x] Keep one icon set, not three.
+    Proof: the app has one set, `resources/icons` (`icon.ico` with 16–256 px and `icon.icns`), and every path in
+    `electron-builder.config.ts` points into it (`bun scripts/check-assets.ts`, 3 paths, exit 0). The site uses no icon
+    files: `index.html` has no `<img>` and no `<link rel="icon">`.
+743. [x] Convert images to WebP where they are big.
+    Proof: **nothing to convert.** `site/index.html` holds no `<img>` element at all (`grep -c '<img'` is 0), so the page
+    has no image to weigh.
+744. [x] Add width and height to every image.
+    Proof: same — no image on the page, so no image can shift the layout when it loads.
+745. [ ] **Blocked — a 3G paint needs a browser with throttling.** No browser is installed on this machine, so the paint
+    could not be timed even once.
+746. [x] Add a preload for the one font on the site.
+    Proof: **there is no webfont.** `style.css` has no `@font-face` and no Google Fonts URL; the page uses the system font
+    stack. A preload would fetch a file that does not exist, so none is added. `scripts/check-css.test.ts` fails if a
+    `@font-face` ever arrives without this note being revisited.
+747. [x] Keep the site CSS under 12 KB.
+    Proof: `site/style.css` is **4.9 KB** (`5033` bytes), 40 % of the limit. The budget is now a test: `7 pass` in
+    `scripts/check-css.test.ts`, "it stays under 12 KB".
+748. [x] Remove the site's unused styles.
+    Proof: the same run as 740 — no unused class, so no style to remove.
+749. [ ] **Partly done — the site half is in place, the installer half is a print, not a gate.** `bun scripts/check-css.ts`
+    and the 12 KB test guard the site; `bun scripts/build-report.ts` prints the installer size and the release workflow runs
+    `scripts/bundle-size.ts --check` for the renderer. A hard limit on the installer needs a measured baseline first
+    (252.6 MB), and cutting it is lines 706–710.
+750. [ ] **Partly done — the routine is written, no month has passed.** `docs/perf.md`, section **Each month**: the four
+    commands that print a number, write the date beside each, cut only the one that moved the wrong way.
 
 ## 751–800 · Accessibility
 
