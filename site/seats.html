@@ -42,23 +42,22 @@
             <desc id="seats-desc">
               One key connects to three device slots that are open, and to a fourth slot that is crossed out.
             </desc>
-            <rect x="200" y="12" width="240" height="52" rx="12" fill="#0d1014" stroke="#24e07a" stroke-width="1.5" />
-            <text x="320" y="44" text-anchor="middle" fill="#eceef1" font-family="ui-sans-serif, system-ui, sans-serif" font-size="16" font-weight="600">one key</text>
-            <path d="M240 64 L110 128" stroke="#1e242c" stroke-width="1.5" />
-            <path d="M320 64 L320 128" stroke="#1e242c" stroke-width="1.5" />
-            <path d="M400 64 L530 128" stroke="#1e242c" stroke-width="1.5" />
-            <path d="M470 64 L610 84" stroke="#1e242c" stroke-width="1.5" stroke-dasharray="4 4" />
-            <rect x="40" y="128" width="140" height="66" rx="12" fill="#0d1014" stroke="#1e242c" />
-            <text x="110" y="168" text-anchor="middle" fill="#eceef1" font-family="ui-sans-serif, system-ui, sans-serif" font-size="14">device 1</text>
-            <rect x="250" y="128" width="140" height="66" rx="12" fill="#0d1014" stroke="#1e242c" />
-            <text x="320" y="168" text-anchor="middle" fill="#eceef1" font-family="ui-sans-serif, system-ui, sans-serif" font-size="14">device 2</text>
-            <rect x="460" y="128" width="140" height="66" rx="12" fill="#0d1014" stroke="#1e242c" />
-            <text x="530" y="168" text-anchor="middle" fill="#eceef1" font-family="ui-sans-serif, system-ui, sans-serif" font-size="14">device 3</text>
-            <rect x="460" y="208" width="140" height="34" rx="10" fill="#0d1014" stroke="#7d8792" stroke-dasharray="5 4" />
-            <text x="530" y="230" text-anchor="middle" fill="#7d8792" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12">fourth: refused</text>
-            <path d="M40 30 L54 44 M54 30 L40 44" stroke="#7d8792" stroke-width="1.5" />
-            <text x="40" y="80" fill="#7d8792" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12">3 seats</text>
-            <text x="40" y="100" fill="#7d8792" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12">per key</text>
+            <rect class="key" x="200" y="12" width="240" height="52" rx="12" fill="#0d1014" stroke="#24e07a" stroke-width="1.5" />
+            <text class="label" x="320" y="44" text-anchor="middle" fill="#eceef1" font-family="ui-sans-serif, system-ui, sans-serif" font-size="16" font-weight="600">one key</text>
+            <path class="wire" d="M240 64 L110 128" stroke="#1e242c" stroke-width="1.5" />
+            <path class="wire" d="M320 64 L320 128" stroke="#1e242c" stroke-width="1.5" />
+            <path class="wire" d="M400 64 L530 128" stroke="#1e242c" stroke-width="1.5" />
+            <path class="wire" d="M470 64 L610 84" stroke="#1e242c" stroke-width="1.5" stroke-dasharray="4 4" />
+            <rect class="frame" x="40" y="128" width="140" height="66" rx="12" fill="#0d1014" stroke="#1e242c" />
+            <text class="label" x="110" y="168" text-anchor="middle" fill="#eceef1" font-family="ui-sans-serif, system-ui, sans-serif" font-size="14">device 1</text>
+            <rect class="frame" x="250" y="128" width="140" height="66" rx="12" fill="#0d1014" stroke="#1e242c" />
+            <text class="label" x="320" y="168" text-anchor="middle" fill="#eceef1" font-family="ui-sans-serif, system-ui, sans-serif" font-size="14">device 2</text>
+            <rect class="frame" x="460" y="128" width="140" height="66" rx="12" fill="#0d1014" stroke="#1e242c" />
+            <text class="label" x="530" y="168" text-anchor="middle" fill="#eceef1" font-family="ui-sans-serif, system-ui, sans-serif" font-size="14">device 3</text>
+            <rect class="refused" x="460" y="208" width="140" height="34" rx="10" fill="#0d1014" stroke="#7d8792" stroke-dasharray="5 4" />
+            <text class="quiet" x="530" y="230" text-anchor="middle" fill="#7d8792" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12">fourth: refused</text>
+            <text class="quiet" x="40" y="80" fill="#7d8792" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12">3 seats</text>
+            <text class="quiet" x="40" y="100" fill="#7d8792" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12">per key</text>
           </svg>
           <figcaption>Three devices take a seat. The fourth device is refused with a 403.</figcaption>
         </figure>

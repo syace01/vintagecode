@@ -1,7 +1,7 @@
 # Posts
 
 The text to paste when the project is shared, and the limits that must go with it. The card to attach is
-`site/share.png`, made by `bun scripts/make-share.ts` from `site/share.svg`.
+`branding/share.png`, made by `bun scripts/make-share.ts` from `branding/share.svg`.
 
 ## Three lines for X
 

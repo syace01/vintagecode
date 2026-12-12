@@ -852,7 +852,17 @@ Any payment test with real money belongs here too, when one exists.
     all), the narrow block exists and wraps the nav, and the narrow block sets `width: 100%`. `bun test
     ./scripts/site.test.ts` answers `17 pass, 0 fail`; `check-css` reports every class used; `check-a11y`
     passes. Not seen in a browser at 360 px, so the wrap was not watched.
-138. [ ] Add a dark and light theme that follows the system.
+138. [x] Add a dark and light theme that follows the system.
+    Proof: `site/style.css` now sets `color-scheme: light dark` and has a `@media (prefers-color-scheme: light)`
+    block that sets all seven colour variables again (bg `#f7f8fa`, surface `#ffffff`, line `#d9dee5`, text
+    `#14181d`, muted `#4a535d`, faint `#5c6672`, accent `#0b7a44`) plus the three hard-coded dark values: the
+    sticky nav background, the text on a filled button and the skip link, and the focus ring. Ratios on the
+    light background, computed: text 16.8:1, muted 7.4:1, faint 5.5:1, accent 5.1:1, white on accent 5.4:1.
+    The seats picture takes its colours from the theme through classes, so it is white boxes on light grey
+    wires there; the light version was rendered and looked at. Three new cases in `scripts/site.test.ts` keep
+    it: the block exists, every variable the dark rule sets is set again, and the nav and the filled button
+    are both in the block. `bun test ./scripts/site.test.ts` answers `20 pass, 0 fail`. Not seen in a browser
+    with a light system setting, so only the picture was looked at, not the page.
 139. [x] Add a favicon and an app icon that match.
     Proof: new `site/favicon.svg`: the same mark as `src/packages/desktop/icons/prod/icon.png` (dark rounded
     square, cyan V, amber bar under it). All three pages carry `<link rel="icon" href="favicon.svg"
@@ -873,11 +883,10 @@ Any payment test with real money belongs here too, when one exists.
     holds three entries. Not live: a Pages deploy is needed before a crawler can read either file.
 143. [ ] Check the site with PageSpeed and fix the top 3 issues.
 144. [x] Keep the site under 100 KB total.
-    Proof: the ten files in `site/` add to 99,695 bytes (`changelog.html` 2,479, `index.html` 6,856,
-    `seats.html` 5,822, `style.css` 7,651, `favicon.svg` 384, `share.svg` 1,894, `share.png` 73,221,
-    `robots.txt` 75, `sitemap.xml` 621, `_headers` 692). The PNG is the card a post attaches and no page loads
-    it, so the three pages, the stylesheet and the favicon are 23,192 bytes (about 23 KB). Only 305 bytes are
-    left under the limit, so the next page must be small, or the PNG moves out of `site/`.
+    Proof: the eight files in `site/` add to 25,978 bytes (`changelog.html` 2,479, `index.html` 6,856,
+    `seats.html` 5,953, `style.css` 8,918, `favicon.svg` 384, `robots.txt` 75, `sitemap.xml` 621,
+    `_headers` 692). The share card moved to `branding/` when the site reached 99,695 bytes of 100 KB: no page
+    loads the card, so it is not part of the site's weight. That leaves room for the light theme added here.
 145. [ ] Add a short "how the key works" diagram in plain HTML.
 146. [ ] Add a receipt of which version the user runs, in the key email.
 147. [ ] Write a rule: no ads inside the app, the gate is the only door.

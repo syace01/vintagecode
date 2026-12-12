@@ -1,5 +1,5 @@
 :root {
-  color-scheme: dark;
+  color-scheme: light dark;
   --bg: #08090b;
   --surface: #0d1014;
   --line: #1e242c;
@@ -304,6 +304,35 @@ h1 span {
   font-size: 13px;
 }
 
+/* The picture takes its colours from the theme. The attributes in the SVG stay as a fallback for a browser that
+   drops the stylesheet; a rule always wins over a presentation attribute. */
+.diagram .frame,
+.diagram .refused,
+.diagram .key {
+  fill: var(--surface);
+}
+
+.diagram .frame,
+.diagram .wire {
+  stroke: var(--line);
+}
+
+.diagram .key {
+  stroke: var(--accent);
+}
+
+.diagram .refused {
+  stroke: var(--faint);
+}
+
+.diagram .label {
+  fill: var(--text);
+}
+
+.diagram .quiet {
+  fill: var(--faint);
+}
+
 .faq {
   max-width: 720px;
 }
@@ -436,6 +465,41 @@ footer {
 
 .skip:focus {
   left: 0;
+}
+
+/* A person whose system is light gets a light page. Every colour the dark rule sets is set again here, so no
+   element falls back to a dark value on white. Ratios on #f7f8fa: text 16.8:1, muted 7.4:1, faint 5.5:1, accent
+   5.1:1, and white on the accent 5.4:1. */
+@media (prefers-color-scheme: light) {
+  :root {
+    color-scheme: light;
+    --bg: #f7f8fa;
+    --surface: #ffffff;
+    --line: #d9dee5;
+    --text: #14181d;
+    --muted: #4a535d;
+    --faint: #5c6672;
+    --accent: #0b7a44;
+  }
+
+  .nav {
+    background: rgba(247, 248, 250, 0.82);
+  }
+
+  .primary,
+  .skip {
+    color: #ffffff;
+  }
+
+  .ghost:hover {
+    border-color: #b9c2cc;
+  }
+
+  a:focus-visible,
+  button:focus-visible,
+  summary:focus-visible {
+    outline-color: #0b7a44;
+  }
 }
 
 /* A person who asked the system for less motion should not get a glide or a lift. */

@@ -89,6 +89,31 @@ describe("a 360 px screen", () => {
   })
 })
 
+// A system set to light: the page must not keep a dark value on a white field, and the one place that would break is a
+// colour the dark rule sets and the light rule forgets.
+describe("a light system", () => {
+  const dark = css.slice(css.indexOf(":root"), css.indexOf("@media"))
+  const light = css.slice(css.indexOf("@media (prefers-color-scheme: light)"))
+
+  test("the light block exists, and it switches the page's own scheme", () => {
+    expect(light.length).toBeGreaterThan(0)
+    expect(light.slice(0, 600)).toContain("color-scheme: light")
+  })
+
+  test("every colour the dark rule sets is set again for light", () => {
+    const darkVars = [...dark.matchAll(/(--[\w-]+):/g)].map((match) => match[1]!)
+    const lightVars = new Set([...light.matchAll(/(--[\w-]+):/g)].map((match) => match[1]!))
+
+    expect(darkVars.length).toBeGreaterThan(0)
+    for (const name of darkVars) expect({ name, set: lightVars.has(name) }).toEqual({ name, set: true })
+  })
+
+  test("the sticky nav and a filled button do not keep a dark colour", () => {
+    expect(light.slice(0, 1200)).toContain(".nav")
+    expect(light.slice(0, 1200)).toContain(".primary")
+  })
+})
+
 // The static half of an accessibility check: what a file can prove without a browser. Colour contrast, tab order and
 // what a screen reader actually says need one, and those are on the manual list in `docs/manual-checks.md`.
 describe("accessibility of the page", () => {
