@@ -466,6 +466,49 @@ describe("activation and seats", () => {
     expect(after.status).toBe(202)
     expect(pending.length).toBe(0)
   })
+
+  // The seat is decided by one statement (`INSERT ... SELECT ... WHERE COUNT < limit`), so two activations that
+  // arrive together cannot both read "room" and both insert. This fake database runs them one after the other, so
+  // what these cases pin is the branch and the count — D1's own atomicity is the part a fake cannot show.
+  test("two activations that arrive together take one seat, not two", async () => {
+    const devices: Row[] = [
+      { key: key.key, hwid: `vc-${"1".repeat(32)}`, first_seen: now },
+      { key: key.key, hwid: `vc-${"2".repeat(32)}`, first_seen: now },
+    ]
+    const answers = await Promise.all([
+      post("/v1/activate", { key: key.key, hwid: `vc-${"a".repeat(32)}` }, { keys: [key], devices }),
+      post("/v1/activate", { key: key.key, hwid: `vc-${"b".repeat(32)}` }, { keys: [key], devices }),
+    ])
+
+    expect(answers.map((response) => response.status).sort()).toEqual([200, 403])
+    expect(devices).toHaveLength(3)
+  })
+
+  test("ten activations that arrive together leave a full key full, never over it", async () => {
+    const devices: Row[] = []
+    const answers = await Promise.all(
+      Array.from({ length: 10 }, (_, index) =>
+        post("/v1/activate", { key: key.key, hwid: `vc-${String(index).repeat(32)}`.slice(0, 35) }, { keys: [key], devices }),
+      ),
+    )
+    const granted = answers.filter((response) => response.status === 200).length
+
+    expect(granted).toBe(3)
+    expect(devices).toHaveLength(3)
+    expect(answers.filter((response) => response.status === 403)).toHaveLength(7)
+  })
+
+  test("the same device twice in one moment takes one seat", async () => {
+    const devices: Row[] = []
+    const hwid = "vc-0123456789abcdef0123456789abcdef"
+    const answers = await Promise.all([
+      post("/v1/activate", { key: key.key, hwid }, { keys: [key], devices }),
+      post("/v1/activate", { key: key.key, hwid }, { keys: [key], devices }),
+    ])
+
+    expect(answers.map((response) => response.status)).toEqual([200, 200])
+    expect(devices).toHaveLength(1)
+  })
 })
 
 describe("seat list", () => {

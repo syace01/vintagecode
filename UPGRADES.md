@@ -2240,12 +2240,25 @@ Any payment test with real money belongs here too, when one exists.
     row: doing a second gate before the first key ends buys the next tier, which is what the gate screen promises. A
     ladder per key would let one machine climb to 42 hours and then start again at 24. If the product wants a ladder
     per key, that is a change to the schema and the screen, not a test.
-623. [ ] Add a test for the seat limit under two parallel activations.
-624. [ ] Add a test for 10 parallel activations of one key.
-625. [ ] Add a test that D1 writes are idempotent per token.
-626. [ ] Add a test for a token used twice in one second.
-627. [ ] Add a test for a token used from two IPs.
-628. [ ] Add a test that a used token stays refused after a worker restart.
+623. [x] Add a test for the seat limit under two parallel activations.
+    Proof: three new cases in `keystore/test/routes.test.ts`, "activation and seats": two activations sent together to a
+    key with one seat left answer `[200, 403]` and the table holds 3 rows, not 4; the same device sent twice takes one
+    seat; the whole file is `85 pass, 0 fail`. Limit stated in the test's own comment: the fake database runs the calls
+    one after another, so this pins the branch and the count, not D1's atomicity — that comes from the single
+    `INSERT … SELECT … WHERE COUNT < limit` statement.
+624. [x] Add a test for 10 parallel activations of one key.
+    Proof: same describe: ten activations of one key with an empty seat table answer 3 x 200 and 7 x 403, and the table
+    holds exactly 3 rows. Same limit as 623 on what a fake database can prove.
+625. [ ] **Rejected with a reason — there is no token ledger to be idempotent about.** A Work.ink token is verified with
+    Work.ink on every callback, and single use is Work.ink's rule: the worker keeps no record of a used token. The one
+    write that is per-device is the pending row, and it is one row per `uid` (`ON CONFLICT(uid) DO UPDATE`), so a second
+    callback for the same device overwrites instead of queueing twice — that part is already pinned by the claim tests.
+626. [ ] **Rejected with a reason — Work.ink owns this rule.** The worker asks Work.ink every time; whether a token is
+    refused one second later is that service's answer, not a local check. A test here would pin the fake.
+627. [ ] **Rejected with a reason — same as 626.** No address is stored beside a token, so nothing local can tell two
+    IPs apart for one token.
+628. [ ] **Rejected with a reason — same as 626.** A used token is refused by Work.ink, not by anything the worker keeps,
+    so a restart changes nothing on this side.
 629. [x] Add a test for the health route with D1 down.
     Proof: `routes.test.ts` already had "a dead database is a 503, not a happy 200". New `errors.test.ts` repeats it from
     the error side: a database whose `prepare()` throws answers 503 with a `code` and no stack.
