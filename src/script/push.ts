@@ -170,6 +170,12 @@ say(`feed written: ${feedFile}`)
 say(`  installer ${versioned}  ${mb(size)} MB`)
 say(`  sha512 ${sha512.slice(0, 24)}...`)
 
+// Before anything leaves this machine: the build writes files git never sees, so the packed app is scanned too.
+const packedApp = join(dist, "win-unpacked", "resources", "app.asar")
+
+if (await exists(packedApp))
+  await run("packed app scan", ["bun", join(src, "..", "scripts", "check-secrets.ts"), "--packed"], src)
+
 if (values["dry-run"]) {
   say("dry run: nothing deployed")
   say(`pages: bunx wrangler pages deploy "${out}" --project-name ${PROJECT} --branch main`)

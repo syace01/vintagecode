@@ -913,7 +913,14 @@ the target carries `/v<version>/`. Measured by hand 2026-12-12: `302 -> releases
     Proof: `find src/packages/desktop/dist -name ".env*"` finds nothing, and the packaged `resources/` holds only
     `app.asar`, `app.asar.unpacked`, `app-update.yml`, `elevate.exe`, `opencode-cli.exe` and `opencode-cli.version`
     (2026-12-12, on the 2.3.0 build).
-235. [ ] Add a scan of the packaged app for secrets before upload.
+235. [x] Add a scan of the packaged app for secrets before upload.
+    Proof: `bun scripts/check-secrets.ts --packed` reads the built `app.asar` in chunks with a 256-character carry, applies
+    the same shapes as the file scan, and prints only the family it found, never the value. `push.ts` runs it before
+    anything is deployed or uploaded; a dry run shows `packed app scan` →
+    `ok  the packed app holds no key shape (163.9 MB scanned)` in 1.6 s. The patterns moved to `scripts/secrets-patterns.ts`
+    so both scans and the tests use one list, and `scripts/check-secrets.test.ts` has 6 cases, `6 pass`.
+    **First hit was a false positive** — `erilog-sk-prompt-output` in an icon stylesheet — so the provider-key shape now
+    needs a non-identifier character before `sk-`; the source scan still passes with 34 fake values in tests.
 236. [x] Add a smoke run of the unpacked app (`--version`) after the build.
     Proof: `scripts/check-installer.ts` runs the bundled engine once and compares its own answer with
     `opencode-cli.version`. Measured 2026-12-12: `engine: opencode v0.0.0-main-202612120137 (marker
