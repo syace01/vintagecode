@@ -2470,9 +2470,21 @@ Any payment test with real money belongs here too, when one exists.
 673. [ ] Add the billing fix steps to the TASKS file.
 674. [ ] Add a local GitHub Actions runner note.
 675. [ ] Compare a local release with a workflow release, one line each.
-676. [ ] Keep one source of truth for the version string.
-677. [ ] Add a bump script that edits all version places.
-678. [ ] Add a test that the bump script touches every place.
+676. [x] Keep one source of truth for the version string.
+    Proof: `src/packages/desktop/package.json` is the truth, and `src/script/sync-workspace.ts` copies it to every other
+    manifest — the file `push.ts` already ran and which **did not exist** (`bun run script/sync-workspace.ts` was part of
+    the release and would have failed at that step). New `scripts/version.ts` walks the tree and reports each manifest;
+    `.github/workflows/checks.yml` runs it, so a release cannot go out under two numbers. The first run found the real
+    drift: desktop **2.3.0**, every other manifest **2.2.5**. It is aligned now — 35 files changed to 2.3.0, and every
+    manifest says 2.3.0.
+677. [x] Add a bump script that edits all version places.
+    Proof: `bun scripts/version.ts --set 2.4.0`, `--bump patch|minor|major`, or `--from-desktop` writes the version in all
+    36 manifests, changing only the version line of each. `bun install --frozen-lockfile` still answers "no changes", so
+    the lockfile does not pin these numbers.
+678. [x] Add a test that the bump script touches every place.
+    Proof: `scripts/version.test.ts`, 7 cases, including one that walks the tree a second, independent way and asserts the
+    set of manifests is the same as the script's — a manifest added later cannot be missed. Also: only the version line
+    changes, a dependency's version is not touched, and the three bump kinds move the right part. `7 pass, 0 fail`.
 679. [ ] Tag only after a green check.
 680. [ ] Add a pre-push hook that runs the typecheck.
 681. [ ] Keep the hook optional, with a one-line install.
