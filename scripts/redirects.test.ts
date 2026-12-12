@@ -17,7 +17,15 @@ describe("the feed host's redirects", () => {
   test("every line names the one version it was written for", () => {
     const tags = [...text.matchAll(/releases\/download\/(v[\d.]+)\//g)].map((match) => match[1])
 
-    expect(tags).toEqual(["v2.3.0", "v2.3.0"])
+    expect(tags).toEqual(["v2.3.0", "v2.3.0", "v2.3.0", "v2.3.0"])
+  })
+
+  test("the path in the feed resolves too, because the app asks for the versioned name", () => {
+    // Without this rule the app's own request falls through to the catch-all and gets a 404 from the landing page.
+    expect(text).toContain(
+      "/vintagecode-desktop-win-x64-2.3.0.exe          https://github.com/syace01/vintagecode/releases/download/v2.3.0/vintagecode-desktop-win-x64-2.3.0.exe 302",
+    )
+    expect(text).toContain("releases/download/v2.3.0/vintagecode-desktop-win-x64-2.3.0.exe.blockmap 302")
   })
 
   test("the feed itself is served, not redirected", () => {

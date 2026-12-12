@@ -31,6 +31,15 @@ would have downloaded a build older than the feed advertised, or a 404. `push.ts
 `latest.yml`, from the same version (`src/script/redirects.ts`), so the two cannot disagree. The copy committed today is
 still the old hand-written one; the next release replaces it.
 
+## The feed folder held the installer itself, which Pages cannot take
+
+`push.ts` copied the 211.5 MB installer into the folder it deploys to Pages. Cloudflare's
+[limits page](https://developers.cloudflare.com/pages/platform/limits) says the largest single asset is **25 MiB**, and one
+file over that stops the whole deploy. So the feed was never published, and a `latest.yml` that never updates is an app
+that never updates. The copy is gone: the installer stays on the GitHub release, and `_redirects` sends both the bare name
+and the versioned name (the one the feed's `path` carries) to that asset. A dry run now writes a **234 KB** folder
+(`_redirects`, `latest.yml`, the blockmap), not a 211 MB one.
+
 **Checked by running it** (2026-12-12, `--no-build --dry-run --version 2.3.0`, no deploy): the script wrote
 `_redirects` naming `v2.3.0` and `vintagecode-desktop-win-x64-2.3.0.exe`, and `latest.yml` names the same asset and the
 same version. The dry run also printed the Pages command it would have run:

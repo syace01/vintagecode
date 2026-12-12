@@ -119,8 +119,9 @@ for (const entry of await readdir(channelDir)) {
   }
 }
 
-await cp(installer, join(channelDir, versioned))
-
+// The installer is **not** copied into the feed folder: Cloudflare Pages rejects any asset over 25 MiB and one such file
+// stops the whole deploy, while this installer is 211 MB. The feed's `path` redirects to the asset on the GitHub release
+// instead (see redirects.ts). The blockmap is small, so it stays local.
 if (await exists(blockmap)) {
   await cp(blockmap, join(channelDir, `${versioned}.blockmap`))
 }
