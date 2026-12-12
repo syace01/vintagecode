@@ -448,15 +448,18 @@ Any payment test with real money belongs here too, when one exists.
     lease. A `tier` column would duplicate `keys.hours`.
 63. [x] Write the ladder reset time on the row, not in code only.
     Proof: `gates` gains `reset_at`, with the one-line `ALTER TABLE` written beside it for a database
-    that already exists. The first request that sees an expired last key writes that key's expiry into
-    the row with `UPDATE ... WHERE reset_at IS NULL`, so later polls read the same stamp instead of
-    moving it; a completed gate clears it, because the ladder started over. `/v1/status` now answers
-    `resetAt` from the row (null when there is none). All three accesses sit in a guard: a database
-    without the column logs a warning and keeps working, losing only the stamp. Four cases: the first
-    poll stamps the expiry and reports it, a second poll with a stamp already there does not move it,
-    a live key reports null, and a finished gate clears the stamp. 167 keystore tests pass, and
-    `bun run local` applies the new schema (6 tables). Not deployed, so the live table has no column
-    yet: the code warns and runs until someone applies the ALTER.
+    that already exists. The gate row is read with `reset_at` in the same query, so a poll reads one
+    row and writes nothing in the steady state; the `UPDATE ... WHERE reset_at IS NULL` runs only
+    when the stamp is absent, which is once per reset. A completed gate clears it, because the ladder
+    started over. `/v1/status` answers `resetAt` from the row, and from the expired key's time when
+    there is no row to stamp (a device that never finished a gate), with null when the ladder is
+    live. Every access sits in a guard, and one `reset_at is missing` answer sets a flag that stops
+    the retry and its warning for the life of the isolate. Five cases: the first poll stamps the
+    expiry and reports it, a second poll with a stamp already there does not move it, an expired key
+    with no gate row names the time and writes nothing, a live key reports null, and a finished gate
+    clears the stamp. 168 keystore tests pass, and `bun run local` applies the new schema (6 tables).
+    Not deployed, so the live table has no column yet: the code warns once and runs until someone
+    applies the ALTER.
 64. [x] Add a `/v1/status` answer that names the next tier hours.
    Proof: live `/v1/status?uid=...` answers `{checkpoints:1,hours:24,nextHours:36,steps:[24,36,42]}`;
    `routes.test.ts` pins a step-2 device as 36 h with 42 h next.

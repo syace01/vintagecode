@@ -594,6 +594,16 @@ describe("ladder reset stamp", () => {
     expect(tables.gates?.[0]?.reset_at).toBe(spent.expires_at - 12_345)
   })
 
+  test("an expired key with no gate row still names the reset time and writes nothing", async () => {
+    // There is no row to stamp, so the answer carries the time that would have been stored and the
+    // table stays empty rather than growing a row for a device that never finished a gate.
+    const tables: Parameters<typeof makeDB>[0] = { keys: [spent], gates: [] }
+    const body = await (await call("/v1/status?uid=vc-test", tables)).json()
+
+    expect(body).toMatchObject({ checkpoints: 0, resetAt: spent.expires_at })
+    expect(tables.gates).toHaveLength(0)
+  })
+
   test("a live key reports no reset time", async () => {
     const live = { ...key, created_at: now - 3_600_000, expires_at: now + 3_600_000 }
     const tables: Parameters<typeof makeDB>[0] = {

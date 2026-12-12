@@ -50,7 +50,7 @@ type Env = {
   KILL_SWITCH?: string
 }
 
-type Gate = { uid: string; checkpoints: number; updated_at: number }
+type Gate = { uid: string; checkpoints: number; updated_at: number; reset_at?: number | null }
 type Pending = { uid: string; key: string; hours: number; created_at: number }
 type KeyRow = { key: string; uid: string; hours: number; created_at: number; expires_at: number }
 
@@ -463,11 +463,11 @@ async function status(url: URL, env: Env) {
 
   if (!uid) return json({ error: "bad_request" }, 400)
 
-  const { effective, tiers } = await ladderState(uid, env)
+  const { effective, tiers, resetAt } = await ladderState(uid, env)
 
-  // The ladder itself is computed; the reset time is a fact on the row, so a support call can say when
+  // The ladder itself is computed; the reset time comes from the row, so a support call can say when
   // the ladder restarted instead of guessing from the last key's expiry.
-  return json({ ...ladder(effective, tiers), resetAt: await resetAt(uid, env) })
+  return json({ ...ladder(effective, tiers), resetAt })
 }
 
 async function claim(url: URL, env: Env) {
@@ -726,24 +726,53 @@ function deviceID(url: URL) {
 // The ladder a device is actually on right now. `callback()` pays a fresh first tier when the last
 // key has expired, so every route that renders the ladder has to fold in the same expiry - otherwise
 // a device that ran out is shown "42h, max" on the gate screen and is then handed 24h.
-async function ladderState(uid: string, env: Env, now = Date.now()) {
-  const gate = await env.DB.prepare("SELECT uid, checkpoints, updated_at FROM gates WHERE uid = ?")
+// Set once the database says the column is missing, so a deploy that lands before the ALTER does not
+// retry — and log a warning — on every poll for the life of the isolate.
+let resetColumnMissing = false
+
+async function gateRow(uid: string, env: Env) {
+  if (!resetColumnMissing) {
+    try {
+      return await env.DB.prepare("SELECT uid, checkpoints, updated_at, reset_at FROM gates WHERE uid = ?")
+        .bind(uid)
+        .first<Gate>()
+    } catch (error) {
+      resetColumnMissing = true
+      console.warn("gates.reset_at is missing; the reset time is not kept", { error: String(error) })
+    }
+  }
+
+  return await env.DB.prepare("SELECT uid, checkpoints, updated_at FROM gates WHERE uid = ?")
     .bind(uid)
     .first<Gate>()
+}
+
+async function ladderState(uid: string, env: Env, now = Date.now()) {
+  // One read carries the reset stamp, so the steady state costs no write. The write below only runs
+  // when the stamp is absent, which is once per reset rather than once per poll.
+  const gate = await gateRow(uid, env)
   const last = await env.DB.prepare("SELECT expires_at FROM keys WHERE uid = ? ORDER BY created_at DESC LIMIT 1")
     .bind(uid)
     .first<{ expires_at: number }>()
 
   const expired = last !== null && last.expires_at <= now
+  const stored = gate?.reset_at ?? null
 
-  if (expired) await stampReset(uid, last.expires_at, env)
+  if (expired && gate && stored === null) await stampReset(uid, last.expires_at, env)
 
-  return { effective: expired ? 0 : Math.max(gate?.checkpoints ?? 0, 0), expired, tiers: parseTiers(env.TIERS) }
+  return {
+    effective: expired ? 0 : Math.max(gate?.checkpoints ?? 0, 0),
+    expired,
+    tiers: parseTiers(env.TIERS),
+    resetAt: stored ?? (expired ? last.expires_at : null),
+  }
 }
 
 // The reset is written once, by the first request that sees the expired key, and keeps the time of that
 // expiry. A later poll reads the same value instead of recomputing it from the key table.
 async function stampReset(uid: string, at: number, env: Env) {
+  if (resetColumnMissing) return
+
   try {
     await env.DB.prepare("UPDATE gates SET reset_at = ? WHERE uid = ? AND reset_at IS NULL").bind(at, uid).run()
   } catch (error) {
@@ -751,20 +780,12 @@ async function stampReset(uid: string, at: number, env: Env) {
   }
 }
 
-async function resetAt(uid: string, env: Env) {
-  try {
-    const row = await env.DB.prepare("SELECT reset_at FROM gates WHERE uid = ?").bind(uid).first<{ reset_at: number | null }>()
 
-    return row?.reset_at ?? null
-  } catch (error) {
-    console.warn("gates.reset_at is missing; the reset time is not read", { error: String(error) })
-
-    return null
-  }
-}
 
 // A completed gate starts the ladder again, so the old reset stamp no longer describes the row.
 async function clearReset(uid: string, env: Env) {
+  if (resetColumnMissing) return
+
   try {
     await env.DB.prepare("UPDATE gates SET reset_at = NULL WHERE uid = ?").bind(uid).run()
   } catch (error) {
