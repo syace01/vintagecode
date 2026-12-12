@@ -23,6 +23,24 @@ One thing fixed :        (a sentence, with the issue number)
 
 Read-only queries only. A number that needs a write is not a measurement.
 
+## The funnel, one row a week
+
+One row per week, newest at the top. This is the table a page change or a price is argued from.
+
+| Week | Downloads | New keys | Seats | Keys per 100 downloads |
+| --- | --- | --- | --- | --- |
+| 2026-12-07 | 43 | 2 | 4 | 4.7 |
+
+- **Downloads** — `bun scripts/weekly-numbers.ts` prints the total on the newest release. The API gives a running
+  total, so a week is this week's figure minus last week's. The first row is the running total on v2.2.8, read on
+  2026-12-12, so it covers more than one week.
+- **New keys** — `bun run weekly` in `keystore/`, the row for that Monday.
+- **Seats** — `SELECT COUNT(*) FROM devices` against the live D1, read only.
+- **Keys per 100 downloads** — keys ÷ downloads × 100. A week under 10 is a week to read the gate screen before
+  anything else.
+
+Rows start on 2026-12-12; the weeks before that were not written down, and a number guessed now is worth nothing.
+
 ## The maths, without invented numbers
 
 The two numbers a price decision needs, as formulas. Fill them with what the dashboard says; do not guess.

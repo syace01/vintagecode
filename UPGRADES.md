@@ -796,16 +796,23 @@ Any payment test with real money belongs here too, when one exists.
     heading now says ten, every answer is still under 60 words, and the symptom table is unchanged.
 123. [ ] **Blocked — waits on 121.** A form needs an address to send to. The site also runs with
     `form-action 'none'` in its CSP, so the form would have to be a mailto link or live in the app.
-124. [ ] Add an A/B test of the button text on the site: Download vs Get it free.
+124. [ ] **Blocked — waits on the site deploy, and on a decision about tracking.** Two versions of the
+    button need either two URLs per button or per-user tracking, and the site has no analytics on purpose.
 125. [ ] **Partly done, and the rest is rejected with a reason.** The one number that exists without tracking, from the
     public API on 2026-12-12: the v2.2.8 installer has **43** downloads (`latest.yml` 6, blockmap 1), against 1 on v2.2.7.
     Which **button** got them cannot be told: the site link and the release page both resolve to the same file, so one count
     cannot split them, and splitting them needs either separate URLs per button or per-user tracking. Separate URLs (two
     paths that both 302 to the asset) would work with no tracking at all and need the `site/` deploy plus the Pages
     analytics — so it waits on the deploy.
-126. [ ] Add a first-week target: 100 downloads, 30 keys.
-127. [ ] Add a month target: 1,000 downloads, 300 keys.
-128. [ ] Write the funnel numbers in a simple table each week.
+126. [ ] **Blocked — a target is the owner's call.** A number to reach in the first week is a promise to
+    yourself, and the five weeks of history above it do not exist yet.
+127. [ ] **Blocked — a target is the owner's call.** Same reason as 126, one month out.
+128. [x] Write the funnel numbers in a simple table each week.
+    Proof: `docs/weekly.md` has a new section, **The funnel, one row a week**: columns for downloads, new keys,
+    seats and keys per 100 downloads, one filled row (`2026-12-07`, 43, 2, 4, 4.7), and the command or query
+    behind each number. The numbers are live readings taken this turn: `bun scripts/weekly-numbers.ts`
+    printed 43 on v2.2.8, `bun run weekly` printed 2 for that Monday, `SELECT COUNT(*) FROM devices` answered
+    4, and 2 ÷ 43 × 100 is 4.7.
 129. [ ] Add a share card image for social posts.
 130. [ ] Add a 3-line post text for X and Reddit.
 131. [ ] Write the honest limits of the app for the post.
