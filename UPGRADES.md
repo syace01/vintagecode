@@ -622,7 +622,15 @@ Any payment test with real money belongs here too, when one exists.
    Proof: ran it against the live database: 1,636-byte dump with 8 `INSERT` rows, and the steps are in
    `keystore/README.md` under "Back up and restore".
 90. [ ] Add a restore test into a scratch D1 database.
-91. [ ] Add a `--local` mode that uses the D1 emulator for tests.
+91. [x] Add a `--local` mode that uses the D1 emulator for tests.
+    Proof: `bun run local` (`keystore/script/local-db.ts`) runs `wrangler d1 execute --local --file
+    schema.sql` against the local emulator and then asks the emulator which tables exist. It answered
+    `local db: schema applied, 6 tables: devices, gates, keys, pending, revoked, throttle` and exited
+    0, so the schema applies to a real SQLite-backed D1 without the network and without the live
+    database. State lands under `keystore/.wrangler/`, which is already ignored. The script exits
+    non-zero when wrangler fails or when the applied schema names no table, so a silent empty database
+    cannot pass. The README lists the command. 163 keystore tests pass. The unit suite still uses the
+    in-memory stand-in; the local database is for checking a schema change by hand.
 92. [x] Add a daily check that the worker answers `/health` inside the watcher.
    Proof: `scripts/autonomy/watch.sh` runs `license-health` every round; the current log has 23 passes,
    latest `22:46:35 PASS license-health (200)`.

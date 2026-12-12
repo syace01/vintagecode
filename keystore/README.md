@@ -44,6 +44,7 @@ bunx wrangler d1 create vintagecode-license          # paste the id into wrangle
 bunx wrangler d1 execute vintagecode-license --remote --file schema.sql
 bun run keys                                        # prints the pair and the commands below
 bun run scan                                        # builds the worker and fails if a secret shape is inside it
+bun run local                                       # applies schema.sql to the local D1 and names the tables
 bunx wrangler secret put LICENSE_PRIVATE_KEY
 bunx wrangler secret put LICENSE_PUBLIC_KEY
 bunx wrangler secret put LICENSE_KID
