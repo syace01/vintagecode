@@ -102,6 +102,16 @@ describe("the workflows", () => {
     expect({ keystore: text.includes("keystore") && text.includes("bun test") }).toEqual({ keystore: true })
   })
 
+  test("a contributor runs what the checks run, so the list in CONTRIBUTING omits none", () => {
+    // It used to name six of the ten scripts checks.yml runs, so a push that passed locally could fail in CI.
+    const checks = parsed.find((file) => file.name.startsWith("checks"))!
+    const named = new Set([...JSON.stringify(checks.doc).matchAll(/scripts\/([a-z-]+\.ts)/g)].map((match) => match[1]!))
+    const contributing = readFileSync(join(import.meta.dir, "..", "CONTRIBUTING.md"), "utf8")
+
+    expect(named.size).toBeGreaterThan(5)
+    for (const name of named) expect({ name, listed: contributing.includes(name) }).toEqual({ name, listed: true })
+  })
+
   test("no workflow prints a secret", () => {
     for (const { name } of parsed) {
       const text = readFileSync(join(DIR, name), "utf8")

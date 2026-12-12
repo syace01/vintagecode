@@ -131,6 +131,8 @@ One command per package, nothing else to install:
 | license service | `cd keystore && bun test` | the worker against a fake D1 and a fake Work.ink |
 | repo scripts | `bun test ./scripts` | the release sums, the TLS check, the site headers |
 
+The checks themselves are in `scripts/`, and `scripts/README.md` says what each one answers.
+
 A single file is `bun test ./path/to/file.test.ts` from the same folder. The desktop suite runs on the main
 process only: a screen is not opened by a test, so a change to one is checked by running the app.
 

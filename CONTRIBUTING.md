@@ -14,16 +14,28 @@ Short version: change one thing, prove it, say why in the commit.
 
 ## The checks
 
+This is what `checks.yml` runs on every push, in one block, so a push that passes here passes there:
+
 ```bash
-bun test ./scripts                        # scripts, workflows, site, versions, sizes
-cd keystore && bun test                   # the key server
+cd src && bun install --frozen-lockfile
+bun scripts/check-privacy.ts        # PRIVACY.md against the files
+bun scripts/check-docs.ts           # short docs, live links, both indexes complete
+bun scripts/check-a11y.ts           # the landing page, as a file
+bun scripts/check-css.ts            # dead rules and the size budget
+bun scripts/check-assets.ts         # the three icons a release needs
+bun scripts/version.ts              # one version in every manifest
+bun scripts/check-toolchain.ts      # the pinned versions
+bun scripts/check-secrets.ts        # no key shape in a tracked file
+bun scripts/check-user-strings.ts   # no user text outside the dictionary
+bun scripts/check-path-safety.ts    # a path with a space and an accent
+bun test ./scripts
 cd src/packages/desktop && bun run typecheck
-cd src/packages/app && bun run test       # a plain `bun test` there needs the built preload
-bun scripts/check-a11y.ts                 # the landing page, as a file
-bun scripts/check-css.ts                  # dead rules and the 12 KB budget
+cd keystore && bun install --frozen-lockfile && bun test
+cd src/packages/app && bun run test # a plain `bun test` there needs the built preload
 ```
 
-A failing check is fixed, not skipped.
+A failing check is fixed, not skipped. `scripts/README.md` says what each script answers and where it is wired; the rest
+run on a clock or during a release (`docs/release.md`).
 
 ## Where to read first
 
