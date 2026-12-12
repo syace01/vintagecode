@@ -53,8 +53,18 @@ test("minifies only builds, previews onboarding only in development, and ships s
   }
 
   const renderer = (await load("build")).config.renderer
-  // Sentry uploads the renderer source maps, then deletes them.
-  expect(renderer?.build?.sourcemap).toBe(true)
+
+  // A release build carries no source map unless someone asks for one: a map beside the app is the readable source of
+  // everything in it. The switch is `VINTAGECODE_SOURCEMAP=1`, and a dev server always has maps.
+  expect(renderer?.build?.sourcemap).toBe(false)
+
+  process.env.VINTAGECODE_SOURCEMAP = "1"
+
+  const asked = (await load("build")).config.renderer
+
+  delete process.env.VINTAGECODE_SOURCEMAP
+  expect(asked?.build?.sourcemap).toBe(true)
+  expect((await load("serve")).config.renderer?.build?.sourcemap).toBe(true)
 
   // Vite resolves publicDir from the renderer root, not from the config file.
   const root = renderer?.root ?? ""

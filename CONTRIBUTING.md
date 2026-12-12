@@ -37,6 +37,10 @@ cd src/packages/app && bun run test # a plain `bun test` there needs the built p
 A failing check is fixed, not skipped. `scripts/README.md` says what each script answers and where it is wired; the rest
 run on a clock or during a release (`docs/release.md`).
 
+One test in the desktop suite needs PowerShell 7 (`pwsh`) to compile the installer script, and a machine with only Windows
+PowerShell 5.1 cannot run it: `script/windows-installer.test.ts` fails with `Executable not found in $PATH: "pwsh"`. That
+is a missing tool, not a broken test.
+
 ## Where to read first
 
 `docs/index.md` is the map. `docs/architecture.md` is one page of how the parts fit.

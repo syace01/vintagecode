@@ -46,6 +46,9 @@ Three actions and one file. None is a code change, and each closes named lines i
 - A prod build needs the bundled CLI first. One target is enough and takes 14.5 s; the full CLI build emits every platform
   and did not finish in twelve minutes here.
 - First window, three starts: shown **54–81 ms** after the entry module (median 78), every layer ready at 228–265 ms.
+- The desktop suite is **663 pass, 1 fail** here on 2026-12-12; the failure is `script/windows-installer.test.ts`, which
+  needs PowerShell 7 (`pwsh`) to compile the installer script. This machine has Windows PowerShell **5.1.19041.3803** and no
+  `pwsh`, so that one test cannot run here.
 - Windows 11, a fresh user account, no GPU drivers and antivirus on: **not tested.** Those are separate lines in
   `UPGRADES.md` for that reason.
 
