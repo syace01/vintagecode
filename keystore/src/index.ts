@@ -150,6 +150,15 @@ export default {
 
     if (!startedAt) startedAt = Date.now()
 
+    // A worker answers a plain-http request, and this one did: `http://…/health` returned 200 on 2026-12-12. A licence
+    // and a seat list are not worth sending down a channel anyone can read, so a plain request is sent to the same
+    // address over https, path and query included.
+    if (url.protocol === "http:") {
+      url.protocol = "https:"
+
+      return new Response(null, { status: 308, headers: { ...safe, location: url.toString() } })
+    }
+
     const response = corsFor(await dispatch(request, url, env), request.headers.get("origin"), env)
 
     // One line per request, in JSON, so a log query can chart route, status and time without

@@ -2295,6 +2295,12 @@ Any payment test with real money belongs here too, when one exists.
     site — both take effect at the next deploy, so I have not seen them live.
     Also fixed while running it: `keystore/test/routes.test.ts` had `const now = Date.UTC(2026, 11, 11)`, so nine cases
     started failing today when that date passed. It now reads `Date.now()`. Whole worker: `111 pass, 0 fail`.
+    **Measured again 2026-12-12:** `bun scripts/check-tls.ts https://vintagecode-license.vintagecode.workers.dev/health`
+    exits 1 with no HSTS, no `nosniff`, and "plain http did not redirect (200)". So the live worker is still the older
+    build: the repository is ahead of production in **two** places (`site/` and the worker), and only this job said so.
+    The plain-http gap is closed in code now — a `http:` request gets a **308** to https with its path and query — and
+    `keystore/test/transport.test.ts` pins it with 5 cases. `site/updates/_headers` now covers the feed host, and the
+    daily check asks for that host too. Worker total: `174 pass, 0 fail`. Neither fix is live until a deploy.
 600. [ ] Read the OWASP top 10 once and note what does not apply.
 
 ## 601–650 · Tests and quality

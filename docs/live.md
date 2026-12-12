@@ -67,6 +67,24 @@ and the versioned name (the one the feed's `path` carries) to that asset. A dry 
 same version. The dry run also printed the Pages command it would have run:
 `bunx wrangler pages deploy <out> --project-name vintagecode-updates --branch main`.
 
+## The license worker is behind this tree too
+
+`bun scripts/check-tls.ts https://vintagecode-license.vintagecode.workers.dev/health` exits **1**:
+
+```
+no Strict-Transport-Security header
+no X-Content-Type-Options: nosniff
+plain http did not redirect (200)
+```
+
+`keystore/src/index.ts` sets HSTS and `nosniff` on every JSON answer (`safe`, applied in `json()`), so the **deployed
+worker is older than the code**. The plain-http answer is a real gap in the code, and it is closed now: a request over
+`http:` gets a **308** to the same address over https, path and query kept (`keystore/test/transport.test.ts`, 5 cases).
+Both need `wrangler deploy` in `keystore/` to reach the live worker.
+
+So there are **two stale deploys**, not one: `site/` and the worker. The repository is ahead of production in both places,
+and only the clock job said so.
+
 ## Why the headers never arrive
 
 `src/script/push.ts` deploys **`site/updates`** to the Pages project `vintagecode-updates`. The landing page is in

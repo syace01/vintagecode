@@ -1,0 +1,9 @@
+# Headers for the feed host. Pages applies this file on the next deploy of site/updates.
+#
+# The small page here loads no script, no style and no image, so nothing may be loaded at all. The feed itself is YAML
+# that the app reads, never rendered.
+/*
+  Content-Security-Policy: default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; script-src 'none'
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin

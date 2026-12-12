@@ -26,6 +26,7 @@ jobs:
         run: |
           bun scripts/check-tls.ts \
             https://vintagecode.pages.dev \
+            https://vintagecode-updates.pages.dev/latest.yml \
             https://vintagecode-license.vintagecode.workers.dev/health
 
       # A file that changed in this tree and was never deployed has no other way to be seen: the page is fine, the live
