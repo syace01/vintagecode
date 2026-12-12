@@ -1364,7 +1364,6 @@ $report = @{
 if ($finalIp) { $report.ip = $finalIp }
 if ($originalIp) { $report.previous = $originalIp }
 if ($routeVia) { $report.via = $routeVia }
-if ($routeVia) { $report.via = $routeVia }
 [IO.File]::WriteAllText($reportFile, ($report | ConvertTo-Json -Compress))
 AddLog ('finished success=' + $success + ' via=' + $routeVia)
 
