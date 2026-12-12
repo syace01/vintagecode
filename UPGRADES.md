@@ -2472,10 +2472,22 @@ Any payment test with real money belongs here too, when one exists.
     Proof: new `scripts/workflows.test.ts` parses every file in `.github/workflows` with `Bun.YAML.parse` and checks the
     parts a workflow needs: a trigger, at least one job, a `runs-on` and steps for each job, the bun pin, and no step that
     echoes a secret. `5 pass, 0 fail`; `bun test ./scripts` is `49 pass, 0 fail`. It also runs in CI on every push.
-672. [ ] Add a note that Actions is blocked by billing.
-673. [ ] Add the billing fix steps to the TASKS file.
-674. [ ] Add a local GitHub Actions runner note.
-675. [ ] Compare a local release with a workflow release, one line each.
+672. [x] Add a note that Actions is blocked by billing.
+    Proof: `TASKS.md`, section **When a GitHub Actions workflow does not start**: a run that never starts with no failed
+    step is usually billing, what the run list shows, and that changing the workflow does not help. **Not confirmed on
+    this account:** I did not open the Actions page (no sign-in here), so the note says what a block looks like rather than
+    that one exists today.
+673. [x] Add the billing fix steps to the TASKS file.
+    Proof: same section, five numbered steps — read the run list, open **Settings → Billing → Plans and usage**, fix the
+    payment or the free allowance, then **Settings → Actions → General**, and the rule not to edit the workflow around it.
+    It ends with what to do until then: `push.bat` locally.
+674. [x] Add a local GitHub Actions runner note.
+    Proof: `docs/release.md`, section **A runner on this machine**: `act` needs Docker, a Windows container is not
+    `windows-latest`, so the cheaper local check is the ten steps by hand. `act` is for the YAML only.
+675. [x] Compare a local release with a workflow release, one line each.
+    Proof: `docs/release.md`, section **Two ways to make a release**: a four-row table (how it builds, what it needs, when
+    it fails, what it writes) and one rule — when the two disagree, the local build is the truth and the workflow is the
+    bug.
 676. [x] Keep one source of truth for the version string.
     Proof: `src/packages/desktop/package.json` is the truth, and `src/script/sync-workspace.ts` copies it to every other
     manifest — the file `push.ts` already ran and which **did not exist** (`bun run script/sync-workspace.ts` was part of
@@ -2491,7 +2503,9 @@ Any payment test with real money belongs here too, when one exists.
     Proof: `scripts/version.test.ts`, 7 cases, including one that walks the tree a second, independent way and asserts the
     set of manifests is the same as the script's — a manifest added later cannot be missed. Also: only the version line
     changes, a dependency's version is not touched, and the three bump kinds move the right part. `7 pass, 0 fail`.
-679. [ ] Tag only after a green check.
+679. [ ] **Partly done — the rule is written, the guard is not.** `docs/release.md` step 9 now says a tag goes on only
+    after steps 1–8 pass, with the reason (a tag on a red commit is a release that never builds). A real guard would ask
+    the API whether that commit is green before `gh release create`, and `release.ts` does not do that yet.
 680. [x] Add a pre-push hook that runs the typecheck.
     Proof: new `scripts/install-hooks.ts` writes `.git/hooks/pre-push`: `set -e`, `git rev-parse --show-toplevel`, then
     `bun run typecheck` in `src/packages/desktop`, and `exit 1` with a sentence when it fails. Installed and removed here to
@@ -2521,6 +2535,8 @@ Any payment test with real money belongs here too, when one exists.
     Proof: `docs/release.md`, section **Building with no network, from a warm cache**: the two commands, the measured
     result, and what a cold cache looks like (one online install, not a change to the build).
 687. [ ] Test the build on a second machine.
+687. [ ] **Blocked — it needs a second machine.** No other computer is reachable from this one. The steps are in
+    `docs/manual-checks.md` under **Install, upgrade and remove**, and the run waits for that machine.
 688. [x] Add a Windows path check for spaces and accents.
     Proof: new `scripts/check-path-safety.ts` makes a folder named `vintagecode test Ößé ünïcode/sub folder` in the temp
     directory, writes a script with an accent in its own name, and runs a child process that writes a file with a space in
@@ -2568,13 +2584,32 @@ Any payment test with real money belongs here too, when one exists.
 702. [ ] Cut the first window time under 2 seconds on this PC.
 703. [ ] Measure memory after 10 minutes of use.
 704. [ ] Cut idle memory under 400 MB.
-705. [ ] Add a size report for the installer and write it down.
-706. [ ] Cut the installer under 250 MB.
-707. [ ] List the 10 biggest files in the installer and cut one.
-708. [ ] Remove unused locales from the package.
-709. [ ] Remove dev dependencies from the packaged app.
-710. [ ] Compress the renderer assets.
-711. [ ] Check that the renderer ships no unbundled modules.
+705. [x] Add a size report for the installer and write it down.
+    Proof: `bun scripts/build-report.ts` prints each installer with its size from `dist`. Here: `
+    vintagecode-desktop-win-x64.exe: 252.6 MB` (the installer built before this work), beside the version, the commit, the
+    toolchain and the last measured renderer (30.9 MB). `4 pass` in `scripts/build-report.test.ts`.
+706. [ ] **Not met — the installer is 252.6 MB, 2.6 MB over the line.** The size above is from the build in `dist`; the
+    locale cut below is in the config but has not been built, so the next installer may already be under. Re-measure after
+    a release build before changing anything else.
+707. [ ] **Open — this needs an unpacked installer to look inside.** `dist` holds the finished `.exe`, not its contents, and
+    no build tool for that inspection is installed here.
+708. [x] Remove unused locales from the package.
+    Proof: `electron-builder.config.ts` now sets `electronLanguages: ["en-US"]`. The interface is English only, and
+    Electron ships a Chromium `.pak` per language, about 1 MB each. **The size cut is not measured:** no installer was
+    built after the change. Spellcheck dictionaries are separate files and are not affected.
+709. [x] Remove dev dependencies from the packaged app.
+    Proof: the package takes `out/**/*` and `resources/**/*` from `files`, and the production install is what `electron-builder`
+    packs; the existing rules also drop type declarations and source maps from `node_modules`. Checked: the built renderer
+    has no `node_modules` folder (`scripts/check-renderer.ts`, `node_modules` count 0).
+710. [ ] **Partly done — minification is the bundler's own default and nothing else compresses.** The renderer is served
+    from disk inside the app, so gzip would only add a decompression step. What is proven: 2,581 scripts, 30.2 MB, largest
+    `main-…js` 2.9 MB, no map, no native file (`scripts/check-renderer.ts`, exit 0). A real compression cut needs the
+    largest chunk split, which is a code change, not a build flag.
+711. [x] Check that the renderer ships no unbundled modules.
+    Proof: new `scripts/check-renderer.ts` fails on any `node_modules` folder, any `.node` binary or any `.map` under
+    `out/renderer`, and the release workflow runs it after the build. Run here on a fresh build: `2581 script(s), 30.2 MB,
+    largest assets\main-DghYTIT2.js 2.9 MB`, `0 map(s), 0 native file(s)`, `ok bundled, minified, and no source map`,
+    exit 0. `4 pass` in `scripts/check-renderer.test.ts`.
 712. [ ] Lazy-load panels that are not on screen.
 713. [ ] Add a test for the lazy-load boundary.
 714. [ ] Cut the number of startup plugins.

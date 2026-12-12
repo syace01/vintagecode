@@ -105,6 +105,21 @@ item by starting a new one: mark it blocked and move on.
 - [ ] Check the reset flow on a clean machine: no saved route, no Tor, then one with a
       dead saved route (it must relaunch on a direct route once).
 
+## When a GitHub Actions workflow does not start
+
+A workflow that never runs, with no failed step, is usually money, not code.
+
+1. Open **github.com/syace01/vintagecode/actions** and read the top of the run list. A block says **billing** or
+   **payment** in place of the run.
+2. Open **Settings → Billing → Plans and usage**. Private repositories use paid minutes; a public repository is free.
+3. Fix the payment method, or spend the free allowance. Then the workflow starts on the next push.
+4. If it still does not run, check **Settings → Actions → General**: actions must be allowed, and the workflow must be in
+   the default branch.
+5. Do not change the workflow file to get around a billing block: it fails the same way.
+
+Until billing is fixed, the release path is the local one: `push.bat` builds the installer and the feed on this machine,
+and `bun scripts/build-report.ts` gives the lines for the notes. The workflow only repeats what the script does.
+
 ## Rules
 
 - Change code only after its check passes. A failing check is fixed, not skipped.

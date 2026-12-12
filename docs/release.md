@@ -8,8 +8,27 @@
 6. `bun scripts/bundle-size.ts --check` is under 10 %.
 7. Install it once, from the build, and open it.
 8. Commit and push the version bump that `push.ts` wrote.
-9. Tag `v<version>` only after steps 1–8 pass, then watch the release workflow.
+9. Tag `v<version>` only after steps 1–8 pass, then watch the release workflow. A tag on a red commit is a release that
+   never builds.
 10. Put the build lines in the notes: `bun scripts/build-report.ts`.
+
+# Two ways to make a release
+
+|  | on this machine (`push.bat`) | in GitHub Actions |
+| --- | --- | --- |
+| Builds with | the tools installed here | `windows-latest`, pinned by `.bun-version` |
+| Needs | this laptop awake, a warm cache | a runner, and Actions minutes |
+| Fails when | the machine sleeps, or a disk is full | billing is blocked, or a step breaks on a clean box |
+| Writes | installer, `latest.yml`, checksums, release | the same, plus the build lines in the notes |
+
+The local path is the one that has worked so far. The workflow is the one that runs without a person. When they disagree,
+the local build is the truth and the workflow is the bug.
+
+# A runner on this machine
+
+A workflow can be run locally with `act` (`brew install act`, `choco install act-cli`), but it needs Docker, and a Windows
+runner in Docker is not the same as `windows-latest`. For this repository the cheaper local check is the same steps by
+hand: the ten lines at the top of this file. Use `act` only to debug the YAML, not to trust a build.
 
 # Building with no network, from a warm cache
 

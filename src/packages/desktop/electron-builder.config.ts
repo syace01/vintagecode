@@ -65,6 +65,10 @@ const getBase = (appId: string): Configuration => {
 
   return {
     artifactName: "vintagecode-desktop-${os}-${arch}.${ext}",
+    // The interface is English only, and Electron ships a Chromium `.pak` per language — about 1 MB each, dozens of
+    // them. One language keeps the windows, menus and dialogs in English and drops the rest from the package.
+    // Spellcheck dictionaries are separate files and are not affected.
+    electronLanguages: ["en-US"],
     directories: {
       output: "dist",
       buildResources: "resources",

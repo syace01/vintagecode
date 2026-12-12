@@ -78,6 +78,10 @@ jobs:
         shell: pwsh
         run: bun "$env:GITHUB_WORKSPACE/scripts/bundle-size.ts" --check
 
+      - name: The renderer is bundled, and carries no source map
+        shell: pwsh
+        run: bun "$env:GITHUB_WORKSPACE/scripts/check-renderer.ts"
+
       # What a bug report needs: the version, the commit, the toolchain and the size of the download, on the page a
       # person lands on.
       - name: Say what was built, in the release notes
