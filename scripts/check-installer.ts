@@ -20,6 +20,13 @@ const DIST = join(DESKTOP, "dist")
 
 export const NAMES = { prod: "VintageCode", dev: "VintageCode Dev", beta: "VintageCode Beta" } as const
 
+/** The host the release script publishes to, read from its one constant. */
+export function publishedFeed() {
+  const push = readFileSync(join(ROOT, "src", "script", "push.ts"), "utf8")
+
+  return `${/const PUBLIC_FEED = "([^"]+)"/.exec(push)?.[1]}/`
+}
+
 export type Installer = { path: string; bytes: number; productName?: string; fileVersion?: string }
 
 /** The installer files in `dist`, largest first: the main one is the biggest by far. */
@@ -49,6 +56,31 @@ export function check(
   if (mb >= limit) problems.push(`the installer is ${mb.toFixed(1)} MB, at or over the ${limit} MB line`)
 
   return { problems, mb }
+}
+
+/** What an installed copy asks for, read from the `app-update.yml` electron-updater ships beside the app. */
+export function readUpdater(file = join(DIST, "win-unpacked", "resources", "app-update.yml")) {
+  if (!existsSync(file)) return undefined
+
+  const text = readFileSync(file, "utf8")
+
+  return { url: /^url: *(\S+)/m.exec(text)?.[1], channel: /^channel: *(\S+)/m.exec(text)?.[1] }
+}
+
+/**
+ * The packaged app must ask the host the release script publishes to, over https, on the `latest` feed. A wrong host is
+ * an app that never updates and never says so.
+ */
+export function checkUpdater(updater: { url?: string; channel?: string } | undefined, expectedUrl: string) {
+  if (!updater) return ["the app carries no app-update.yml"]
+
+  const url = updater.url ?? ""
+
+  return [
+    !url.startsWith("https://") ? `the update url is not https: ${url || "missing"}` : undefined,
+    url !== expectedUrl ? `the update url is ${url || "missing"}, the release script publishes to ${expectedUrl}` : undefined,
+    updater.channel && updater.channel !== "latest" ? `the channel is ${updater.channel}, want latest` : undefined,
+  ].filter((problem): problem is string => problem !== undefined)
 }
 
 /** The four values, read from the file's version resource with PowerShell. */
@@ -89,10 +121,14 @@ if (import.meta.main) {
 
   console.log(`${path.split(/[\\/]/).pop()}  ${result.mb.toFixed(1)} MB  "${info.productName}"  ${info.fileVersion}`)
 
+  const updater = checkUpdater(readUpdater(), publishedFeed())
+
+  result.problems.push(...updater)
+
   if (result.problems.length > 0) {
     for (const problem of result.problems) console.error(`- ${problem}`)
     process.exit(1)
   }
 
-  console.log(`ok  a ${channel} installer for ${pkg.version}, under 250 MB`)
+  console.log(`ok  a ${channel} installer for ${pkg.version}, under 250 MB, asking ${publishedFeed()}`)
 }

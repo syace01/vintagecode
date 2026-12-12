@@ -892,7 +892,11 @@ the target carries `/v<version>/`. Measured by hand 2026-12-12: `302 -> releases
 225. [ ] Add a `VINTAGECODE_REPO=syace01/vintagecode` build for GitHub update feeds.
 226. [ ] Compare both update providers and pick one for good.
 227. [ ] Write why the provider was picked, in 3 lines.
-228. [ ] Add a test that `app-update.yml` inside the built app points at a live host.
+228. [x] Add a test that `app-update.yml` inside the built app points at a live host.
+    Proof: `scripts/check-installer.ts` now reads the packaged `app-update.yml` and fails when the `url` is not https, when
+    it is not the host `push.ts` publishes to (read from `PUBLIC_FEED`, not copied), or when the channel is not `latest`.
+    Measured 2026-12-12 on the built 2.3.0 app: `url: https://vintagecode-updates.pages.dev/`, `channel: latest`, and that
+    host answers **200** for `latest.yml`. `scripts/check-installer.test.ts`: 13 cases, `13 pass`.
 229. [ ] Run that test against `win-unpacked` after every build.
 230. [ ] Add a build log with time, size and version.
 231. [ ] Cut the installer size: list the 10 biggest files inside.
