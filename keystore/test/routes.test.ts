@@ -1442,6 +1442,25 @@ describe("gate start", () => {
   })
 })
 
+describe("a blocked gate link", () => {
+  test("the help page is served, and a wrong method is a 405", async () => {
+    const response = await call("/v1/gate/workink/blocked", {})
+    const html = await response.text()
+
+    expect(response.status).toBe(200)
+    expect(html).toContain("The gate link did not open")
+    expect(html).toContain("Nothing was charged")
+    // No key is minted or shown by a help page.
+    expect(html).not.toContain("id=\"copy\"")
+    expect(html).not.toMatch(/VC-[A-Z0-9]{5}-[A-Z0-9]{5}/)
+
+    const wrong = await post("/v1/gate/workink/blocked", {}, {})
+
+    expect(wrong.status).toBe(405)
+    expect(wrong.headers.get("allow")).toBe("GET")
+  })
+})
+
 describe("gate start throttle", () => {
   test("the twenty-first start in a window is a 429 with a retry-after", async () => {
     // The one outbound hop is stubbed with a constant answer, so the twenty allowed starts stay

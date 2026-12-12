@@ -107,6 +107,7 @@ const routes: Record<string, string[]> = {
   "/v1/status": ["GET"],
   "/v1/gate/workink/start": ["GET"],
   "/v1/gate/workink/callback": ["GET"],
+  "/v1/gate/workink/blocked": ["GET"],
   "/v1/gate/workink/status": ["GET"],
   "/v1/claim": ["GET"],
   "/v1/activate": ["POST"],
@@ -231,6 +232,8 @@ async function dispatch(request: Request, url: URL, env: Env): Promise<Response>
     if (url.pathname === "/v1/gate/workink/start") return await start(request, url, env)
 
     if (url.pathname === "/v1/gate/workink/callback") return await callback(url, env)
+
+    if (url.pathname === "/v1/gate/workink/blocked") return blocked()
 
     if (url.pathname === "/v1/gate/workink/status") return await status(url, env)
 
@@ -394,6 +397,19 @@ async function start(request: Request, url: URL, env: Env) {
   const sr = await overrideDestination(env.WORKINK_API_BASE, destination)
 
   return Response.redirect(`${env.WORKINK_LINK}${env.WORKINK_LINK.includes("?") ? "&" : "?"}sr=${sr}`, 302)
+}
+
+// A page a person can read when the gate link does not open. From the app a blocker, a school network
+// and a dead route look the same, so the page lists what to try instead of saying "error". It is not
+// linked from the app yet: support sends this address, and the app's gate card has the address in
+// `license/config.ts`.
+function blocked() {
+  return page(
+    "The gate link did not open",
+    "A blocker, a network rule or a school or work filter can stop the gate page. Turn the blocker off for this site, try another browser, or try another network, then start the gate again from VintageCode. No key was spent and nothing was charged.",
+    200,
+    "Nothing was charged",
+  )
 }
 
 async function callback(url: URL, env: Env) {

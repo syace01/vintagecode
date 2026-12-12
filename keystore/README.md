@@ -14,6 +14,7 @@ the app checks offline.
 | `GET /v1/gate/workink/start?uid=` | builds a per-device return URL and redirects to the Work.ink link |
 | `GET /v1/gate/workink/callback?uid=&token=` | verifies the Work.ink token and mints the key |
 | `GET /v1/gate/workink/status?uid=` | the same ladder the gate screen polls; identical to `/v1/status` |
+| `GET /v1/gate/workink/blocked` | a help page for a blocker or a network rule that stopped the gate link. Mints nothing |
 | `GET /v1/claim?uid=` | `202` + ladder while waiting, `{ready, key}` when the key exists |
 | `GET /v1/key/<key>` | support lookup: `found`, `live`, `hours`, `ends`, `ladder`. Never returns a device id. `429` past 20 calls per address per 10 minutes |
 | `POST /v1/activate` | `{key, hwid}` to `{lease}`. `429` + `retry-after` past 20 calls per address per 10 minutes |

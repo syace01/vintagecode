@@ -718,7 +718,14 @@ Any payment test with real money belongs here too, when one exists.
     tap, so a refusal selects the text instead and the button says `Press Ctrl+C`, which also works on
     a phone by long-press. The case checks that the button and its label are on the page. Not tried in
     a browser, so the clipboard call itself was not observed working.
-104. [ ] Add a fallback page for users who block the gate link.
+104. [x] Add a fallback page for users who block the gate link.
+    Proof: `GET /v1/gate/workink/blocked` serves a page titled "The gate link did not open" that names
+    the likely causes (a blocker, a network rule, a school or work filter) and what to do (allow the
+    site, another browser, another network, then start again from the app), with the chip "Nothing was
+    charged". A help page mints nothing and shows no key: the case checks both, and that a POST is a
+    405 with `allow: GET`. The README lists the route. 175 keystore tests pass. Not deployed, and the
+    app does not link to it yet: support sends this address, and the gate card's error line is where a
+    link would go next.
 105. [ ] Add a short video or GIF of the gate, under 2 MB.
 106. [ ] Add a "what the gate pays for" paragraph: servers, signing, hosting.
 107. [ ] Add a price table: free key, paid skip, supporter tier.
