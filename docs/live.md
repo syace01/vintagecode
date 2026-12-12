@@ -31,6 +31,11 @@ would have downloaded a build older than the feed advertised, or a 404. `push.ts
 `latest.yml`, from the same version (`src/script/redirects.ts`), so the two cannot disagree. The copy committed today is
 still the old hand-written one; the next release replaces it.
 
+**Checked by running it** (2026-12-12, `--no-build --dry-run --version 2.3.0`, no deploy): the script wrote
+`_redirects` naming `v2.3.0` and `vintagecode-desktop-win-x64-2.3.0.exe`, and `latest.yml` names the same asset and the
+same version. The dry run also printed the Pages command it would have run:
+`bunx wrangler pages deploy <out> --project-name vintagecode-updates --branch main`.
+
 ## Why the headers never arrive
 
 `src/script/push.ts` deploys **`site/updates`** to the Pages project `vintagecode-updates`. The landing page is in
