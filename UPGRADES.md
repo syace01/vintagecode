@@ -782,7 +782,11 @@ Any payment test with real money belongs here too, when one exists.
     7 paragraphs, 4 details, 1 svg, 7 texts, 1 figure); the SVG parses as XML; the site is 18,317 bytes
     across three files. Not deployed and not viewed in a browser.
 119. [ ] Add a "my key" email option: key sent to an address after a sale.
-120. [ ] Keep no email for gate users.
+120. [x] Keep no email for gate users.
+    Proof: the rule is now checked, not just written. New `keystore/test/privacy.test.ts` reads `schema.sql` and
+    every `src/` file and fails on the word `email`, on `<input`, or on `<form`; the worker has none of the
+    three today, so the gate cannot ask for an address. `PRIVACY.md` says the same in one bullet, under what
+    this project does not do. Keystore suite answers `193 pass, 0 fail`.
 121. [ ] Add a support address and a 2-day answer promise.
 122. [ ] Add a canned answer list for the top 10 questions.
 123. [ ] Add a "key not working" form that shows the device id.

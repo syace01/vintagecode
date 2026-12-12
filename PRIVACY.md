@@ -50,6 +50,9 @@ and `/v1/revoke` stops it minting another lease. Treat it like a library card, n
 - No ads, in the app or on the site.
 - No selling or reselling of model tokens. You bring your own provider account.
 - No bundling of another company's tracking, on any screen.
+- No email, for anyone. The gate asks for nothing but your browser: no address, no name, no password. The key
+  server's database has no email column, and `keystore/test/privacy.test.ts` fails if one is added or if a worker
+  page grows an input field.
 
 ## Your rights, plainly
 
