@@ -17,7 +17,8 @@ One thing fixed :        (a sentence, with the issue number)
 - **Keys issued** — the Work.ink dashboard, or `wrangler tail` lines for `/v1/gate/workink/callback`.
 - **Leases active** — `SELECT COUNT(*) FROM keys WHERE expires_at > <now>` against D1, read only.
 - **Seats used** — `SELECT COUNT(*) FROM devices`. Three per key is the limit.
-- **Downloads** — the release page shows a count per asset. This week minus last week.
+- **Downloads** — `bun scripts/weekly-numbers.ts` prints the count on the newest release, with the tag it came from
+  and the asset names. Write the week before beside it, because the API gives a running total and not a weekly one.
 - **Cost** — the Cloudflare billing page, and the Work.ink payout page.
 
 Read-only queries only. A number that needs a write is not a measurement.
