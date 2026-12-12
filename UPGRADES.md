@@ -655,7 +655,15 @@ Any payment test with real money belongs here too, when one exists.
 92. [x] Add a daily check that the worker answers `/health` inside the watcher.
    Proof: `scripts/autonomy/watch.sh` runs `license-health` every round; the current log has 23 passes,
    latest `22:46:35 PASS license-health (200)`.
-93. [ ] Fail the watcher after 3 bad rounds in a row.
+93. [x] Fail the watcher after 3 bad rounds in a row.
+    Proof: already in `scripts/autonomy/watch.sh` and re-run now. Each round compares the failure count
+    with the count before it, so any failure in the round makes it bad; one clean round sets the count
+    back to 0; and at three in a row the loop writes `stopping after three bad rounds` and exits 1,
+    leaving the per-check `failed-*.log` files for a person. `bash scripts/autonomy/watch-test.sh`
+    replaces `bun` and `curl` with stubs and answered 3 passed, 0 failed: all-bad stops with exit 1
+    after the third round, a good round at round 3 makes the stop land at round 6, and a failure every
+    third round never stops it (still running after 8 rounds). The PowerShell twin
+    (`watch-test.test.ps1`, 12 cases) covers the same rules.
 94. [x] Add a second worker region note: Cloudflare handles it, say so in the docs.
    Proof: `keystore/README.md` has a "Regions" paragraph: every region, no second deployment, D1 replicas
    managed by Cloudflare.
