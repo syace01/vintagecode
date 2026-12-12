@@ -27,3 +27,10 @@ jobs:
           bun scripts/check-tls.ts \
             https://vintagecode.pages.dev \
             https://vintagecode-license.vintagecode.workers.dev/health
+
+      # A file that changed in this tree and was never deployed has no other way to be seen: the page is fine, the live
+      # copy is old, and nothing in a build says so. The feed is checked the same way, and it answers on the same clock.
+      - name: The deployed files are the files in this tree
+        run: |
+          bun scripts/check-live.ts https://vintagecode.pages.dev site/index.html
+          bun scripts/check-live.ts https://vintagecode-updates.pages.dev/latest.yml site/updates/latest.yml

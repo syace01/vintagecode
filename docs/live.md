@@ -86,6 +86,11 @@ bunx wrangler pages deploy site --project-name vintagecode --branch main
 
 That is a deploy of the public site, so it waits for the owner's yes.
 
+**A clock job now says so.** `scripts/check-live.ts` fetches an address and compares it with a file in this tree, by a
+short hash of the text with the line endings normalised. `tls.yml` runs it daily against the page and the feed. Measured
+today: the feed is **the same** (359 bytes, `e3bae7064f29`), and the page is **different** (5,649 against 5,009), so that
+job fails by name until `site/` is deployed. `scripts/check-tls.ts` already fails on the page for both missing headers.
+
 ## The two ways to fix it, and who decides
 
 - **One project.** Put the page, the stylesheet and `_headers` inside `site/updates`, delete the catch-all redirect, and
