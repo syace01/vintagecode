@@ -1,33 +1,35 @@
-import { describe, expect, test } from "bun:test"
-import { keptStages, serviceVersion, shouldRetryEnsure } from "./cli-version"
+import { expect, test } from "bun:test"
+import { keptStages, parseCliVersion, stageName } from "./cli-version"
 
-describe("cli-version", () => {
-  test.each([
-    { channel: "beta" as const, isolated: false, mode: "initial" as const, version: "0.0.0-beta-2", expected: undefined },
-    { channel: "beta" as const, isolated: true, mode: "initial" as const, version: "0.0.0-beta-2", expected: "0.0.0-beta-2" },
-    { channel: "prod" as const, isolated: false, mode: "initial" as const, version: "2.0.32", expected: "2.0.32" },
-  ])("serviceVersion($channel, isolated=$isolated) -> $expected", (input) => {
-    expect(serviceVersion(input)).toBe(input.expected)
-  })
+/**
+ * The version a bundled CLI reports, and the folder each version is staged into. A CLI that prints nothing is the shape a
+ * missing or broken executable leaves behind, so it must fail loudly here rather than become the version `""`.
+ */
+test("the version is the last word after ` v`", () => {
+  expect(parseCliVersion("opencode v1.2.3\n")).toBe("1.2.3\n")
+  expect(parseCliVersion("some line\nopencode v2.0.0")).toBe("2.0.0")
+})
 
-  test.each([
-    { bundled: "0.0.0-beta-2", running: "0.0.0-beta-1", expected: ["0.0.0-beta-2-arm64", "0.0.0-beta-1-arm64"] },
-    { bundled: "0.0.0-beta-2", running: "0.0.0-beta-2", expected: ["0.0.0-beta-2-arm64"] },
-    { bundled: "2.0.32", running: undefined, expected: ["2.0.32-arm64"] },
-  ])("keptStages($bundled, $running)", (input) => {
-    expect(keptStages(input.bundled, input.running, "arm64")).toEqual(input.expected)
-  })
+test("output with no marker is taken whole", () => {
+  expect(parseCliVersion("1.2.3")).toBe("1.2.3")
+})
 
-  test.each([
-    { version: undefined, message: "Background service failed to start", expected: true },
-    { version: undefined, message: "Timed out waiting for the background service to start", expected: true },
-    {
-      version: undefined,
-      message: "Background service uses an incompatible health protocol. Update this client or explicitly restart the service.",
-      expected: false,
-    },
-    { version: "2.0.32", message: "Background service failed to start", expected: false },
-  ])("shouldRetryEnsure($version, $message) -> $expected", (input) => {
-    expect(shouldRetryEnsure(input.version, input.message)).toBe(input.expected)
-  })
+test("empty output fails instead of becoming an empty version", () => {
+  expect(() => parseCliVersion("")).toThrow("V2 CLI did not provide a version")
+})
+
+test("a marker with nothing after it fails too", () => {
+  expect(() => parseCliVersion("opencode v")).toThrow("V2 CLI did not provide a version")
+})
+
+test("a stage name is safe on every filesystem", () => {
+  expect(stageName("1.2.3", "arm64")).toBe("1.2.3-arm64")
+  expect(stageName("2.4.0-dev.1+build/2", "x64")).toBe("2.4.0-dev.1-build-2-x64")
+  expect(stageName("1.0.0", "x64")).not.toContain("/")
+})
+
+test("the stage being replaced stays, so a running copy is not deleted under itself", () => {
+  expect(keptStages("2.0.0", "1.9.0", "x64")).toEqual(["2.0.0-x64", "1.9.0-x64"])
+  expect(keptStages("2.0.0", "2.0.0", "x64")).toEqual(["2.0.0-x64"])
+  expect(keptStages("2.0.0", undefined, "x64")).toEqual(["2.0.0-x64"])
 })

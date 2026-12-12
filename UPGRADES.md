@@ -2059,7 +2059,16 @@ the target carries `/v<version>/`. Measured by hand 2026-12-12: `302 -> releases
     a channel change moves the name and the id but not the shape of the path. It reads the real `getConfig()`, so a config
     change that moved the install would fail it.
 538. [ ] Catch a missing CLI resource and say to reinstall.
-539. [ ] Add a test for the missing-CLI case.
+539. [ ] **Partly done, the rest blocked on an installed app.** Two halves:
+    *Build time*: `scripts/check-installer.ts` runs the bundled engine and reports `the app carries no bundled CLI` when the
+    file is gone (`scripts/check-installer.test.ts`, "a folder with no engine says so").
+    *The version parse*: new `src/packages/desktop/src/main/service/cli-version.test.ts`, 6 cases, `6 pass` — empty output
+    and a marker with nothing after it both raise `V2 CLI did not provide a version` instead of becoming an empty version,
+    and a stage name is safe on every filesystem.
+    *Runtime, read but not run*: in `desktop-cli.ts` a missing binary makes `run` fail on ENOENT, `tapError` logs it, and
+    nothing recovers it; the layer wraps `resolve` in `Effect.orDie`, so the lookup dies and the next use tries again. What
+    a person then sees in the window cannot be checked without an installed app and the file deleted — blocked on the
+    install decision.
 540. [x] Add a health check at start with 4 lines in the log.
     Proof: new `main/lifecycle/health.ts` builds exactly four lines — `health app: <version> packaged|development`,
     `health system: <platform> <arch>`, `health data folder: <path>`, `health log folder: <path>` — and
