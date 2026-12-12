@@ -1,7 +1,9 @@
 import { describe, expect, test } from "bun:test"
 import { readFileSync } from "node:fs"
 import { basename, join } from "node:path"
-import { brokenLinks, docs, fileLinks, lineCount, LIMIT } from "./check-docs"
+import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { brokenLinks, docs, fileLinks, indexGaps, lineCount, LIMIT } from "./check-docs"
 
 const ROOT = join(import.meta.dir, "..")
 
@@ -59,6 +61,30 @@ describe("this tree's docs", () => {
 
       expect({ title, under: words <= 60 }).toEqual({ title, under: true })
     }
+  })
+
+  test("every doc in the tree is in the index, and the index lists nothing that is missing", () => {
+    expect(indexGaps()).toEqual([])
+  })
+
+  test("a doc nobody indexed is a doc nobody opens", () => {
+    const dir = mkdtempSync(join(tmpdir(), "docs-index-"))
+
+    mkdirSync(join(dir, "docs"))
+    writeFileSync(join(dir, "docs", "index.md"), "| `README.md` | start |\n")
+    writeFileSync(join(dir, "docs", "new.md"), "# New\n")
+    writeFileSync(join(dir, "README.md"), "# Read me\n")
+
+    expect(indexGaps(dir)).toContain("docs/new.md is not in docs/index.md")
+  })
+
+  test("an index row pointing at a file that is not there is a dead end", () => {
+    const dir = mkdtempSync(join(tmpdir(), "docs-index-"))
+
+    mkdirSync(join(dir, "docs"))
+    writeFileSync(join(dir, "docs", "index.md"), "| `docs/gone.md` | nowhere |\n")
+
+    expect(indexGaps(dir)).toContain("docs/index.md lists docs/gone.md, which is not there")
   })
 
   test("the supporting pages a person lands on exist and are short", () => {

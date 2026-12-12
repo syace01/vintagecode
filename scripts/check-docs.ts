@@ -43,6 +43,33 @@ export function fileLinks(text: string) {
   return [...text.matchAll(/\]\(([^)\s#]+\.md)(?:#[^)\s]*)?\)/g)].map((match) => match[1]!).filter((link) => !/^[a-z]+:/i.test(link))
 }
 
+/**
+ * The index is the door to every doc, so a doc missing from it is a doc nobody opens, and a row pointing at nothing is a
+ * dead end. `docs/index.md` does not list itself.
+ */
+export function indexGaps(dir = ROOT) {
+  const index = readFileSync(join(dir, "docs", "index.md"), "utf8")
+  const listed = new Set([...index.matchAll(/\|\s*`([^`]+\.md)`/g)].map((match) => match[1]!))
+  const present = [
+    "README.md",
+    "TASKS.md",
+    "MISSION.md",
+    "CONTRIBUTING.md",
+    "CHANGELOG.md",
+    "NOTICE.md",
+    "PRIVACY.md",
+    ...readdirSync(join(dir, "docs"))
+      .filter((name) => name.endsWith(".md") && name !== "index.md")
+      .map((name) => `docs/${name}`),
+  ]
+  const problems: string[] = []
+
+  for (const name of present) if (!listed.has(name)) problems.push(`${name} is not in docs/index.md`)
+  for (const name of listed) if (!existsSync(join(dir, name))) problems.push(`docs/index.md lists ${name}, which is not there`)
+
+  return problems
+}
+
 export function brokenLinks(path: string) {
   const text = readFileSync(path, "utf8")
 
@@ -61,6 +88,8 @@ if (import.meta.main) {
 
     for (const link of brokenLinks(path)) problems.push(`${name} links to ${link}, which is not there`)
   }
+
+  problems.push(...indexGaps())
 
   console.log(`${list.length} doc(s), longest ${Math.max(...list.map(lineCount))} line(s)`)
 
