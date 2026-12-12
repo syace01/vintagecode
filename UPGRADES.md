@@ -773,7 +773,14 @@ Any payment test with real money belongs here too, when one exists.
     up to three devices. Please do not share it. A shared key fills its seats, and the fourth device is
     refused.` The three-device limit is the one the worker enforces (`KEY_DEVICE_LIMIT`, item 13). Read
     back from the file; the page was not redeployed, so vintagecode.pages.dev does not show the line yet.
-118. [ ] Add a page that explains the 3-seat rule with a picture.
+118. [x] Add a page that explains the 3-seat rule with a picture.
+    Proof: new `site/seats.html` (title `One key, three devices`) holds an inline SVG: one key, three device
+    slots and a dashed fourth box marked `fourth: refused`, with `<title>` and `<desc>` for a screen reader.
+    The picture uses fill and stroke attributes only, because the site's CSP allows no inline style and no
+    script. `site/style.css` adds the `.diagram` rules, and the terms line on `site/index.html` now links
+    to the page. Checked: no `style=`, `<style>` or `<script>` in the file; tags balanced (3 sections,
+    7 paragraphs, 4 details, 1 svg, 7 texts, 1 figure); the SVG parses as XML; the site is 18,317 bytes
+    across three files. Not deployed and not viewed in a browser.
 119. [ ] Add a "my key" email option: key sent to an address after a sale.
 120. [ ] Keep no email for gate users.
 121. [ ] Add a support address and a 2-day answer promise.

@@ -253,6 +253,28 @@ h1 span {
   font-weight: 600;
 }
 
+/* One picture on the seat page. The SVG carries no style attribute: the page's CSP allows no inline styles, so
+   every colour is a fill or stroke attribute. */
+.diagram {
+  margin: 0 0 48px;
+}
+
+.diagram svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: 720px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+}
+
+.diagram figcaption {
+  margin-top: 10px;
+  color: var(--faint);
+  font-size: 13px;
+}
+
 .faq {
   max-width: 720px;
 }
