@@ -443,37 +443,41 @@ function FindTor {
   return $null
 }
 
-# Ends this app's engines, not every Bun process on the machine. An opencode image is ours by name; a
-# bun process is ours only when its command line points at this build. A blanket bun kill took unrelated
-# projects down with it, and a name like vintagecode* matches the installer or a second instance.
+# Ends this app's engines, not every engine on the machine. The image name opencode-cli.exe is shared
+# with other products built on the same engine, and a kill by name took a second app's session down
+# with ours. So a process is ours only when its command line points at this app's own folder, and a bun
+# process is ours only when its command line does. A name like vintagecode* matches the installer or a
+# second instance, so it is not used on its own.
+function GetOurEngineIds {
+  try {
+    return @(Get-CimInstance Win32_Process -ErrorAction Stop |
+      Where-Object {
+        $_.ProcessId -ne $PID -and $_.CommandLine -and
+        ($_.Name -like 'opencode*' -or $_.Name -eq 'bun.exe') -and
+        ($_.CommandLine.IndexOf($stateDirectory, [StringComparison]::OrdinalIgnoreCase) -ge 0 -or
+          $_.CommandLine -match 'vintagecode')
+      } |
+      ForEach-Object { [int]$_.ProcessId })
+  } catch {
+    return @()
+  }
+}
+
 function GetEngineProcesses {
   $found = @()
 
-  foreach ($name in @('opencode*')) {
-    $found += @(Get-Process -Name $name -ErrorAction SilentlyContinue | Where-Object { $_.Id -ne $PID })
+  foreach ($engineId in @(GetOurEngineIds)) {
+    $process = Get-Process -Id $engineId -ErrorAction SilentlyContinue
+    if ($process) { $found += $process }
   }
-
-  try {
-    $found += @(Get-CimInstance Win32_Process -Filter "Name = 'bun.exe'" -ErrorAction Stop |
-      Where-Object { $_.CommandLine -and ($_.CommandLine -match 'opencode|vintagecode') } |
-      ForEach-Object { Get-Process -Id $_.ProcessId -ErrorAction SilentlyContinue })
-  } catch {}
 
   return @($found | Where-Object { $_ } | Sort-Object Id -Unique)
 }
 
 function StopEngine {
-  foreach ($name in @('opencode*')) {
-    try { Stop-Process -Name $name -Force -ErrorAction SilentlyContinue } catch {}
+  foreach ($engineId in @(GetOurEngineIds)) {
+    try { Stop-Process -Id $engineId -Force -ErrorAction Stop } catch {}
   }
-
-  try {
-    Get-CimInstance Win32_Process -Filter "Name = 'bun.exe'" -ErrorAction Stop |
-      Where-Object { $_.CommandLine -and ($_.CommandLine -match 'opencode|vintagecode') } |
-      ForEach-Object {
-        try { Stop-Process -Id $_.ProcessId -Force -ErrorAction Stop } catch {}
-      }
-  } catch {}
 
   # Reaped, not signalled: wait for the images to leave the process table before the fresh start reads auth.
   $deadline = (Get-Date).AddSeconds(3)

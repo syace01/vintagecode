@@ -73,6 +73,13 @@ describe("the reset console script", () => {
     expect(script).toContain("'/c start \"\" '")
   })
 
+  // opencode-cli.exe is the image name of more than one product. A kill by name closed a second
+  // app's session on this machine, so the match is on the app's own folder.
+  test("stops only the engines that run from this app's folder", () => {
+    expect(script).toContain("$_.CommandLine.IndexOf($stateDirectory")
+    expect(script).not.toContain("Stop-Process -Name")
+  })
+
   test("the outcome is written once, for the boot that follows", () => {
     expect(script.match(/\$report\.via = \$routeVia/g)?.length).toBe(1)
     expect(script).toContain("$reportFile")
