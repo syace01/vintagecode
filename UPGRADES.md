@@ -600,7 +600,12 @@ Any payment test with real money belongs here too, when one exists.
     case from item 82 now sends the site origin. 157 keystore tests pass. Not deployed, so the live
     worker still answers `*` until the next deploy, and the desktop origin was read from the code,
     not observed in a running app.
-84. [ ] Add a per-key usage counter for gate completions.
+84. [ ] **Blocked — a key is minted by one gate, so its counter is always 1.** `callback` inserts a new
+    `keys` row per completed gate and stages it in `pending`, and `activate` only reads keys. Counting
+    gate completions per key would therefore be a column that reads 1 for every row. What the number
+    would help with is already there twice: `gates.checkpoints` counts a device's completed gates,
+    and `SELECT COUNT(*) FROM keys WHERE uid = ?` counts them per device too. A useful counter would
+    be activations per key, which is a different line.
 85. [x] Add a `/v1/key/:key` lookup that says if the key is live and when it ends.
    Proof: live `GET /v1/key/VC-KXA9R-...` answers `found:true, live:true, ends:"2027-12-11T03:20:06.962Z"`;
    an unknown key answers 404 `invalid_key`. No device ids in the answer.
@@ -628,7 +633,15 @@ Any payment test with real money belongs here too, when one exists.
 95. [x] Cut the worker bundle under 200 KB with a size log.
    Proof: deploy prints `Total Upload: 12.47 KiB / gzip: 4.33 KiB` for worker version
    `9afffac3-5709-45dd-99fb-76c7bd28695f`, well under 200 KB.
-96. [ ] Add a compile-time check that no secret is in the bundle.
+96. [x] Add a compile-time check that no secret is in the bundle.
+    Proof: `src/secret-scan.ts` holds `findSecrets`, which names the four shapes that must never be
+    built in: a private key header, a provider key, a licence key and a bearer token. `bun run scan`
+    bundles `src/index.ts` with `Bun.build` and exits non-zero when a shape is found; it answers
+    `bundle scan: 25285 bytes, no secret shape found` on the current tree, so the check is a pass and
+    the build is clean. Five cases cover each shape, clean source, and a repeated shape that must
+    count once (the rules are not global, so no `lastIndex` leaks between calls). The README lists the
+    command beside the key commands. 162 keystore tests pass. `wrangler deploy` itself is not wired
+    to run the scan; that is one line in a deploy script, and no deploy was made.
 97. [x] Put the public key and kid in one file with a comment on how to rotate it.
    Proof: `license/config.ts` holds `LICENSE_PUBLIC_KEY` and `LICENSE_KID` plus a rotation comment that names
    `bun run keys` and the build-order warning.
