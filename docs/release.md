@@ -56,6 +56,15 @@ It prints the size, the product name and the file version, and fails on the wron
 The local path is the one that has worked so far. The workflow is the one that runs without a person. When they disagree,
 the local build is the truth and the workflow is the bug.
 
+## One writer for the feed's redirects
+
+`site/updates/_redirects` is written by `src/script/redirects.ts`, and nothing else. `push.ts` and `local-release.sh` both
+call it, so the tag, the asset name and the rules cannot drift apart. `local-release.sh` uploads its asset as
+`vintagecode-desktop-win-x64-<version>.exe`, the same name `push.ts` uses; it used to say `VintageCode-Setup-...`.
+
+`scripts/release/local-release.ps1` still previews the **old** sed rewrite, because its tests run against a fixture that
+holds no generator. Do not use it to predict what a release will write.
+
 ## Before a release, on every push
 
 `checks.yml` runs the privacy, docs, a11y, CSS, icon, version, toolchain, secret and user string checks, `bun test ./scripts`,

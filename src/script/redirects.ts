@@ -8,6 +8,10 @@
  *
  * It is written with the feed instead, from the same version, so the two cannot disagree.
  */
+import { parseArgs } from "node:util"
+import { writeFileSync } from "node:fs"
+import { join } from "node:path"
+
 export function redirectsFor(version: string, repo: string) {
   const asset = `vintagecode-desktop-win-x64-${version}.exe`
   const base = `https://github.com/${repo}/releases/download/v${version}`
@@ -24,4 +28,23 @@ export function redirectsFor(version: string, repo: string) {
     "/*                                        https://vintagecode.pages.dev/:splat 302",
     "",
   ].join("\n")
+}
+
+// Three scripts can make a release (push.ts, local-release.sh, local-release.ps1). They all write this file here, so
+// there is one shape and one naming, and a hand edit cannot survive a release.
+if (import.meta.main) {
+  const { values } = parseArgs({
+    args: Bun.argv.slice(2),
+    options: { version: { type: "string" }, repo: { type: "string" }, out: { type: "string" } },
+  })
+
+  if (!values.version || !values.out) {
+    console.error("usage: bun run src/script/redirects.ts --version 2.3.0 --out site/updates [--repo owner/name]")
+    process.exit(2)
+  }
+
+  const file = join(values.out, "_redirects")
+
+  writeFileSync(file, redirectsFor(values.version, values.repo ?? "syace01/vintagecode"))
+  console.log(`redirects written: ${file}`)
 }

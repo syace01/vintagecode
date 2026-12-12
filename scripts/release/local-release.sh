@@ -16,7 +16,8 @@ ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 OWNER="syace01"
 PROJECT="vintagecode"
 API="https://api.github.com/repos/$OWNER/$PROJECT"
-ASSET_BASE="VintageCode-Setup"
+# The same base push.ts uploads, so the generator below names an asset that exists.
+ASSET_BASE="vintagecode-desktop-win-x64"
 DESKTOP="$ROOT/src/packages/desktop"
 DIST="$DESKTOP/dist"
 SITE_UPDATES="$ROOT/site/updates"
@@ -188,14 +189,14 @@ fi
 step "5. Write the tag into site/updates"
 REDIRECTS="$SITE_UPDATES/_redirects"
 if [ "$DRY" = 1 ]; then
-  say "  would set the tag in site/updates/_redirects to $TAG"
+  say "  would write the tag $TAG into site/updates/_redirects with src/script/redirects.ts"
   say "  would copy dist/latest.yml to site/updates/latest.yml"
   grep -o 'releases/download/v[0-9.]*' "$REDIRECTS" 2>/dev/null | head -1 |
     sed 's/^/  current: /'
 else
-  [ -f "$REDIRECTS" ] || die "missing $REDIRECTS"
-  sed -i "s|releases/download/v[0-9][0-9.]*|releases/download/$TAG|g" "$REDIRECTS"
-  sed -i "s|$ASSET_BASE-[0-9][0-9.]*-win-x64|$ASSET_BASE-$VERSION-win-x64|g" "$REDIRECTS"
+  # One writer for this file: the same generator push.ts uses, so the tag, the asset name and the rules cannot drift.
+  bun run "$ROOT/src/script/redirects.ts" --version "$VERSION" --repo "$OWNER/$PROJECT" --out "$SITE_UPDATES" \
+    || die "redirect generation failed"
   cp "$MANIFEST" "$SITE_UPDATES/latest.yml"
   say "  redirects now point at $TAG"
   grep -o 'releases/download/v[0-9.]*' "$REDIRECTS" | head -1 | sed 's/^/  now: /'

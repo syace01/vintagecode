@@ -2938,6 +2938,12 @@ Any payment test with real money belongs here too, when one exists.
     copy is removed; `_redirects` now covers both the bare download name and the **versioned** name that `latest.yml`
     carries as `path`, which had no rule at all and fell through to the catch-all. A dry run writes a 234 KB folder.
     `scripts/redirects.test.ts` pins the versioned rule: 8 pass.
+    **Two release scripts wrote `_redirects` two ways.** `local-release.sh` edited it with two sed expressions and uploaded
+    its asset as `VintageCode-Setup-<v>-win-x64.exe`, while `push.ts` writes `vintagecode-desktop-win-x64-<v>.exe`. Both
+    now call `src/script/redirects.ts` (a CLI too: `--version --repo --out`), and the .sh uploads under the same name.
+    Proof: the generator run by hand wrote 4 rules for `v9.9.9` and exit 2 with no arguments; the .sh dry run still
+    reports `current: releases/download/v2.2.8`, so it reads the real file. **Open, needs the owner:** `local-release.ps1`
+    still previews the old sed rewrite, and its fixture tests cannot reach the generator. Delete it, or port it.
 804. [x] Add the key server steps in 10 lines.
     Proof: `keystore/README.md`, section **Deploy** — login, D1 create and schema, the eight secrets, deploy.
 805. [x] Add a support page with the top 8 questions.
