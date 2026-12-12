@@ -18,6 +18,7 @@ Start here, then follow the one that matches what you are doing.
 | `CONTRIBUTING.md` | you are sending a change: the rules and the checks |
 | `CHANGELOG.md` | you want one line per version |
 | `NOTICE.md` | you want to know what this app is built on, and under which licence |
+| `PRIVACY.md` | you want the list of network calls, what each sends, and what is kept |
 | `TASKS.md` | you want what is being worked on now, and the rules |
 | `MISSION.md` | you want the reason this exists |
 | `UPGRADES.md` | you want the long list, with a proof on every ticked line |

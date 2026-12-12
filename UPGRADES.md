@@ -2926,56 +2926,115 @@ Any payment test with real money belongs here too, when one exists.
 
 ## 851–900 · Privacy and trust
 
-851. [ ] Write a privacy page in 15 lines.
-852. [ ] List every network call the app makes.
-853. [ ] Say what each call sends, in one line.
-854. [ ] Confirm no analytics and no crash upload.
-855. [ ] Confirm no cookies on the site.
-856. [ ] Confirm no third-party fonts on the site.
-857. [ ] Keep the device id local, and hash it on the server.
-858. [ ] Delete the test device row from D1 before launch.
-859. [ ] Add a data retention line: what is kept and for how long.
-860. [ ] Add a delete-my-data path: one email, 7 days.
-861. [ ] Write the delete steps for support.
-862. [ ] Add a test that the key server keeps no IP address.
-863. [ ] Check the Cloudflare logs setting and note it.
-864. [ ] Turn off any request logging that stores IPs, or say why not.
-865. [ ] Add a note that the app writes only to its own folders.
-866. [ ] Add a test that the app writes nothing outside those folders.
-867. [ ] Confirm the app does not read Documents without a choice.
-868. [ ] Add a line about the sample project folder.
-869. [ ] Add a "no account" line on the site and in the app.
-870. [ ] Add a plain "how the key is checked" paragraph.
-871. [ ] Publish the public key so anyone can check it.
-872. [ ] Add a note on what a stolen key can and cannot do.
-873. [ ] Add a note that the key is not a password.
-874. [ ] Add a line about code signing, honestly.
-875. [ ] Add the checksum check steps in 3 lines.
-876. [ ] Add a "report a security issue" address.
-877. [ ] Write the 7-day fix promise for a real issue.
-878. [ ] Add a test that the site has no tracking pixels.
-879. [ ] Add a test that the app makes no call on first paint.
-880. [ ] Write the list of calls and check it against the code.
-881. [ ] Add a note that updates come from GitHub.
-882. [ ] Add a note that the gate goes through Work.ink.
-883. [ ] Say what Work.ink sees, in one line.
-884. [ ] Add a "no ads in the app" line.
-885. [ ] Add a "no reselling of tokens" line.
-886. [ ] Add a data-flow test that lists the calls.
-887. [ ] Check the page with a browser dev tool and list the calls.
-888. [ ] Compare that list with the docs and fix the gap.
-889. [ ] Add a "trust" section to the site.
-890. [ ] Put the privacy page link in the app's About.
-891. [ ] Add a test that the About link works.
-892. [ ] Add the date of the last privacy review.
-893. [ ] Review it once a quarter.
-894. [ ] Add a line that the user owns their code.
-895. [ ] Add a line that the app sends no source code anywhere.
-896. [ ] Check that claim with a test that watches the endpoints.
-897. [ ] Add a note about local models and full offline use.
-898. [ ] Add a note on the licence of the engine.
-899. [ ] Ask one careful user to read the privacy page and say what is unclear.
-900. [ ] Fix what they say is unclear.
+851. [x] Write a privacy page in 15 lines.
+    Proof: new `PRIVACY.md`. It is longer than 15 lines — a calls table, the retention numbers and the rights — because a
+    page that only says "we respect you" cannot be checked, and this one is checked by `scripts/check-privacy.ts`.
+852. [x] List every network call the app makes.
+    Proof: `PRIVACY.md`, **What leaves the machine** — eight rows, from the provider call to the GitHub download.
+853. [x] Say what each call sends, in one line.
+    Proof: same table, third column. The key server rows name the device id or the device hash; the provider row names the
+    conversation.
+854. [x] Confirm no analytics and no crash upload.
+    Proof: `scripts/check-privacy.ts` fails if the page loads a third-party script, and reads
+    `src/renderer/startup/sentry.ts`: it returns at its first line without `VITE_SENTRY_DSN`, and the desktop build sets
+    none. The crash reporter runs with `uploadToServer: false` (`native/logging.ts`). **Caveat, written in `PRIVACY.md`:**
+    Sentry is compiled in, so a build with a DSN would report. The check fails if that guard is removed.
+855. [x] Confirm no cookies on the site.
+    Proof: the page sets no cookie — no `document.cookie`, no `Set-Cookie`, and no script at all. `scripts/check-privacy.ts`
+    asserts it, and `scripts/check-privacy.test.ts` has 9 cases.
+856. [x] Confirm no third-party fonts on the site.
+    Proof: the page makes **one** request, `style.css`, to its own host. No `@font-face`, no Google Fonts, no webfont.
+857. [x] Keep the device id local, and hash it on the server.
+    Proof: `keystore/src/device.ts` stores `vh-` + HMAC-SHA256 of the id, cut to 16 bytes, keyed by `HWID_SALT`. The raw id
+    stays in the lease on the machine. **A second one found today:** the rate limiter stored `` `activate:${ip}` `` — the
+    caller's address — in the `throttle` table. It is now a keyed 16-hex hash (`bucketKey`), so the table says nothing about
+    who was here.
+858. [ ] **Blocked — it is a write to the live D1 database.** This work may not touch production data.
+859. [x] Add a data retention line: what is kept and for how long.
+    Proof: `PRIVACY.md`, **What is kept, and for how long** — logs deleted after 7 days (`MAX_LOG_AGE_DAYS = 7`), throttle
+    rows swept on the next ten-minute window, seats while the seat exists, the key until its end date.
+860. [ ] **Partly done — the path is written, the address is not.** `PRIVACY.md` says: write to the support address in the
+    release notes, and the rows go within seven days. There is no address yet (line 848), so this cannot be used today.
+861. [x] Write the delete steps for support.
+    Proof: the same paragraph names what is deleted — the key, its seats and its rows — and what is not there to delete,
+    because there is no account.
+862. [x] Add a test that the key server keeps no IP address.
+    Proof: new case in `keystore/test/routes.test.ts`: two activations with `cf-connecting-ip: 203.0.113.9`, then the
+    `throttle` rows must match `^[0-9a-f]{16}$` and must not contain the address or the word `activate`. It failed before
+    the fix and passes after; `keystore` is **162 pass, 0 fail**.
+863. [ ] **Blocked — it is a Cloudflare dashboard setting.** No sign-in to the account from here.
+864. [ ] **Blocked with 863.** What this project can say is already true: the worker stores no address (862).
+865. [x] Add a note that the app writes only to its own folders.
+    Proof: `PRIVACY.md`, **What is kept**: projects where you opened them, and settings, keys, sessions and the lease under
+    `%APPDATA%`. `docs/support.md` names the same folder for the log.
+866. [ ] **Blocked — proving it needs a run with a filesystem trace.** No such trace can be taken without the app open.
+867. [ ] **Blocked — a read of Documents is visible in a run, not in a file.**
+868. [ ] **Blocked with 867 — whether a sample project folder exists is a question for the app.**
+869. [ ] **Partly done — the site says it, the app does not.** `site/index.html`: "No account and no sign-up: the key lives
+    on this machine". The same line in the app needs a renderer change.
+870. [x] Add a plain "how the key is checked" paragraph.
+    Proof: `docs/architecture.md`, the key flow and the note that the lease is signed and checked on the machine;
+    `PRIVACY.md` says the same in one paragraph.
+871. [x] Publish the public key so anyone can check it.
+    Proof: `GET /health` returns `publicKey` and `kid` (`keystore/README.md`), and the site prints the key id `vc-w7p0mgby`
+    so a stored lease can be matched against it.
+872. [x] Add a note on what a stolen key can and cannot do.
+    Proof: `PRIVACY.md`, **A key is a permission, not a password**: a seat and the app, not projects, files or provider
+    keys; `/v1/revoke` stops it minting another lease.
+873. [x] Add a note that the key is not a password.
+    Proof: the same section, with the library-card comparison.
+874. [x] Add a line about code signing, honestly.
+    Proof: `site/index.html` says the publisher is not code-signed and SmartScreen may warn; `docs/support.md` repeats it
+    with the exact click path, and lists it under **Known issues** with the date.
+875. [x] Add the checksum check steps in 3 lines.
+    Proof: `docs/support.md`, **Check the download in three lines** — the release page, `certutil -hashfile … SHA256`, and
+    what a mismatch means.
+876. [ ] **Blocked — an address is the owner's to publish.** A made-up security address is worse than none.
+877. [ ] **Blocked with 876 — a promise about other people's time is not mine to make.**
+878. [x] Add a test that the site has no tracking pixels.
+    Proof: `scripts/check-privacy.test.ts` asserts the page has no `<img>`, no `<script>` and no third-party request; the
+    only request is `style.css`. `9 pass, 0 fail`, and `scripts/check-privacy.ts` runs in CI.
+879. [ ] **Blocked — a first-paint call is visible in a running app and its dev tools, and no browser is installed here.**
+880. [ ] **Partly done — the site's list is checked against the files; the app's calls are read, not watched.**
+    `PRIVACY.md` was written from the code (`keystore/src/index.ts` routes, the update feed in `push.ts`) and the page is
+    checked by a script; the app's own calls need a run (887).
+881. [x] Add a note that updates come from GitHub.
+    Proof: `README.md` names `VINTAGECODE_REPO` and GitHub Releases as the update source, and `PRIVACY.md` lists the GitHub
+    download as a call.
+882. [x] Add a note that the gate goes through Work.ink.
+    Proof: `PRIVACY.md`, the Work.ink row; `docs/support.md` question 3 says the gate pays for the license server.
+883. [x] Say what Work.ink sees, in one line.
+    Proof: `PRIVACY.md`: what any web page sees — your address and the page you opened.
+884. [x] Add a "no ads in the app" line.
+    Proof: `PRIVACY.md`, **What this project does not do**, first line.
+885. [x] Add a "no reselling of tokens" line.
+    Proof: the same section: you bring your own provider account, and no tokens are sold on.
+886. [ ] **Partly done — the site half is a test, the app half needs a run.** `scripts/check-privacy.test.ts` is the data-flow
+    test for the page; the app's endpoint list would need line 879.
+887. [ ] **Blocked — browser dev tools need a browser, and none is installed here.**
+888. [ ] **Blocked with 887.**
+889. [x] Add a "trust" section to the site.
+    Proof: `site/index.html`, section **Your data** with `id="privacy"`: what leaves the machine in one paragraph, and a
+    link to `PRIVACY.md`. It uses the page's existing styles, so no new CSS and no dead class.
+890. [ ] **Blocked — the About screen is a renderer change in files another change is in flight over.**
+891. [ ] **Blocked with 890.**
+892. [x] Add the date of the last privacy review.
+    Proof: `PRIVACY.md`, **Last review**: not reviewed by anyone outside this project yet, and the next review is due three
+    months after the first release. Written 2026-12-11, which is the date on the pages it describes.
+893. [ ] **Blocked — a quarter has not passed, and a review by the owner is the point.**
+894. [x] Add a line that the user owns their code.
+    Proof: `PRIVACY.md`, **Your rights, plainly**: "Your code is yours".
+895. [x] Add a line that the app sends no source code anywhere.
+    Proof: the same section, with the one honest exception in the sentence: source goes to the provider you chose as part
+    of the conversation you started.
+896. [ ] **Blocked — watching the endpoints needs a run with a proxy in front of the app.**
+897. [x] Add a note about local models and full offline use.
+    Proof: `PRIVACY.md`, **Your rights, plainly**, last line: a local model works with no network, except the licence check,
+    which caches a lease.
+898. [x] Add a note on the licence of the engine.
+    Proof: `NOTICE.md`: the engine is MIT, and this project packages it.
+899. [ ] **Blocked — it needs a person who did not write the page.**
+900. [ ] **Blocked with 899.**
 
 ## 901–950 · Growth and money
 

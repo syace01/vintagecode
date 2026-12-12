@@ -1031,6 +1031,21 @@ describe("activation throttle", () => {
     expect(blocked.headers.get("retry-after")).toBe("600")
   })
 
+  test("the throttle table keeps no address: the bucket is a keyed hash", async () => {
+    const tables = live()
+    const body = { key: "VC-WRONG-WRONG-WRONG-WRONG", hwid: "vc-0123456789abcdef0123456789abcdef" }
+
+    await post("/v1/activate", body, tables, {}, { "cf-connecting-ip": "203.0.113.9" })
+    await post("/v1/activate", body, tables, {}, { "cf-connecting-ip": "203.0.113.9" })
+
+    const buckets = (tables.throttle ?? []).map((row) => String(row.bucket))
+
+    expect(buckets.length).toBeGreaterThan(0)
+    for (const bucket of buckets) expect({ bucket, hash: /^[0-9a-f]{16}$/.test(bucket) }).toEqual({ bucket, hash: true })
+    expect(buckets.some((bucket) => bucket.includes("203.0.113.9"))).toBe(false)
+    expect(buckets.some((bucket) => bucket.includes("activate"))).toBe(false)
+  })
+
   test("a missing throttle table fails open, because a limiter outage is not a customer outage", async () => {
     const tables = live()
     const deny = () => {

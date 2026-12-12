@@ -659,6 +659,25 @@ function clientIP(request: Request) {
 // Dead windows are swept on the first hit of a new one: that is once per bucket per window, so the
 // cost is one extra statement per ten minutes per caller instead of a cron nobody would ever wire
 // up, and the table cannot grow without bound.
+/**
+ * The bucket name carries the caller's address. A raw address in a table is a record of who was here and when, so it is
+ * hashed with the same salt as a device id and cut to 16 hex characters: the same caller in the same window still lands
+ * on the same row, and the row says nothing about who the caller was.
+ */
+async function bucketKey(env: Env, bucket: string) {
+  const key = await crypto.subtle.importKey(
+    "raw",
+    // importKey refuses a zero-length key, and a limiter that throws is a limiter that fails open.
+    new TextEncoder().encode(env.HWID_SALT || "vintagecode"),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  )
+  const mac = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(bucket))
+
+  return [...new Uint8Array(mac)].slice(0, 8).map((byte) => byte.toString(16).padStart(2, "0")).join("")
+}
+
 async function overLimit(env: Env, bucket: string, now = Date.now()) {
   const window = Math.floor(now / RATE_WINDOW_MS)
 
@@ -667,7 +686,7 @@ async function overLimit(env: Env, bucket: string, now = Date.now()) {
       "INSERT INTO throttle (bucket, window, count) VALUES (?, ?, 1) " +
         "ON CONFLICT(bucket, window) DO UPDATE SET count = count + 1 RETURNING count",
     )
-      .bind(bucket, window)
+      .bind(await bucketKey(env, bucket), window)
       .first<{ count: number }>()
 
     const count = Number(row?.count ?? 0)

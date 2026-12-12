@@ -73,6 +73,12 @@ registered. A reinstalled Windows looks like a new device.
 
 Nothing else is promised. A list longer than this is a list nobody keeps.
 
+## Check the download in three lines
+
+1. On the release page, open `SHA256SUMS-Windows.txt` and copy the line for the file you downloaded.
+2. In a terminal: `certutil -hashfile "%USERPROFILE%\Downloads\vintagecode-desktop-win-x64.exe" SHA256`.
+3. The two strings must be the same. A different one is a different file: delete it and download again.
+
 ## Where the log is
 
 ```

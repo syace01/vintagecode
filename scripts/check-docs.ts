@@ -15,7 +15,16 @@ export const LIMIT = 200
 
 /** The docs a person is meant to read, with the folder that their relative links resolve from. */
 export function docs(dir = ROOT): string[] {
-  const fixed = ["README.md", "TASKS.md", "MISSION.md", "CONTRIBUTING.md", "CHANGELOG.md", "NOTICE.md", "docs/index.md"]
+  const fixed = [
+    "README.md",
+    "TASKS.md",
+    "MISSION.md",
+    "CONTRIBUTING.md",
+    "CHANGELOG.md",
+    "NOTICE.md",
+    "PRIVACY.md",
+    "docs/index.md",
+  ]
 
   return [
     ...fixed.map((name) => join(dir, name)),
