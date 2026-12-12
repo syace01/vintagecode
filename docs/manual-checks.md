@@ -1,0 +1,32 @@
+# Checks no test can do
+
+A test runs code. These need a person, a screen, or a network, and none of them is covered by the suites in this
+repository. Run the list before a release; write the date and the build beside each line.
+
+## A release build, installed (not a dev run)
+
+- [ ] The installer finishes, the app starts from the Start menu, and About shows the version in `latest.yml`.
+- [ ] The update check runs at launch and every ten minutes, and an update installs on restart (needs a real feed).
+- [ ] The old build is kept if a download fails: pull the network during a download and start again.
+- [ ] Safe mode: `--safe-mode` starts with plugins off (`docs/recovery.md`).
+- [ ] The reset tests on a real install: usage reset, a locked data folder, a full disk (`docs/recovery.md`).
+- [ ] The developer tools stay shut in a release build; `VINTAGECODE_DEVTOOLS=1` opens them.
+
+## A screen
+
+- [ ] The gate opens, a key activates, and the status bar counts down (`docs/keyboard.md`, step 8).
+- [ ] The keyboard-only pass in `docs/keyboard.md`, all ten steps.
+- [ ] One provider is set up and one message is answered, on a clean profile.
+- [ ] The window at 100 %, 150 % and 200 % text size, and at 800 × 600.
+
+## The network and the services
+
+- [ ] One gate end to end with a real Work.ink link and `WORKINK_API_KEY` set (`/health` says `verify`).
+- [ ] The key server down: the gate says so in one sentence and the app still opens (`docs/recovery.md`).
+- [ ] The site on a phone: one column, the download button reachable, no sideways scroll.
+- [ ] The daily TLS check's report is empty (`bun scripts/check-tls.ts`, `.github/workflows/tls.yml`).
+
+## The services
+
+- [ ] A rotation done once, on paper and then for real (`docs/rotation.md`).
+- [ ] The leak plan read by one other person, and the first step tried on a staging worker (`docs/leak.md`).

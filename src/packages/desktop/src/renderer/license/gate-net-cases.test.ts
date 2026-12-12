@@ -100,15 +100,6 @@ describe("a 200 whose body is not JSON", () => {
     await expect(response.json()).rejects.toThrow()
   })
 
-  test("a body that is JSON but the wrong shape is the caller's check, not a retry", async () => {
-    const run = harness((async () => new Response(JSON.stringify({ ready: "yes" }), { status: 200 })) as unknown as typeof globalThis.fetch)
-
-    const body = (await (await run.client.request("https://license.test/v1/claim")).json()) as { ready: unknown }
-
-    expect(body.ready).toBe("yes")
-    expect(run.calls).toHaveLength(1)
-  })
-
   test("an unreachable client throws its own error after the breaker opens, not a fetch error", async () => {
     const run = harness(aborted as typeof globalThis.fetch)
 

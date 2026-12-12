@@ -2347,11 +2347,28 @@ Any payment test with real money belongs here too, when one exists.
 645. [x] Add a test that every link has text, not only an icon.
     Proof: `site.test.ts`: every `<a>` has visible text after its tags are stripped, or an `aria-label`. `9 pass, 0 fail`
     in the file.
-646. [ ] Add an accessibility check to the site build.
-647. [ ] Add a keyboard-only test list with 10 steps.
-648. [ ] Run the reset tests on a real installed build once.
-649. [ ] Keep a list of manual checks that no test can cover.
-650. [ ] Remove a test that no longer proves anything.
+646. [ ] **Partly done — the static half is in place, the browser half needs a browser.** `scripts/site.test.ts` now
+    checks what a file can prove: `lang` on the page, a title over ten characters, one `<main>` landmark, heading levels
+    that never skip, and a visible focus ring. That found a real gap: `site/style.css` had **no** `:focus-visible` rule,
+    so a keyboard user had only the browser's default on a dark page. It now draws a 2 px ring. What is not done: a
+    real axe or Lighthouse run, which needs a browser — none is installed here, and the checks run in CI without one.
+647. [x] Add a keyboard-only test list with 10 steps.
+    Proof: new `docs/keyboard.md`: ten steps with the mouse unplugged — first focus, tab order and `Shift+Tab`, the menu
+    bar, the composer, the file dialog, session switching, stopping a reply, the key screen, a toast that does not steal
+    focus, and a restart. Each step says what to see, and the last line says which two decide whether the app is usable.
+648. [ ] **Blocked — it needs an installed build on a real machine.** The reset tests run in the suite against a fake
+    file system; the item asks for one run of the real thing (a locked data folder, a full disk) on an installed copy.
+    That is a manual step, and it is now written down in `docs/manual-checks.md` with the other ones.
+649. [x] Keep a list of manual checks that no test can cover.
+    Proof: new `docs/manual-checks.md`: an installed release build (installer, About version, the update feed, a failed
+    download keeping the old build, safe mode, the reset tests, dev tools shut), a screen (the gate, the keyboard pass,
+    one provider, three text sizes), the network and the services (a real gate, the key server down, the site on a phone,
+    the TLS report), and the two procedures (a rotation, the leak plan).
+650. [x] Remove a test that no longer proves anything.
+    Proof: removed "a body that is JSON but the wrong shape is the caller's check, not a retry" from
+    `renderer/license/gate-net-cases.test.ts`. It asserted that the client hands a 200 back and does not parse it — the
+    case above it already proves that, and the one case added nothing to the count of failures. The file is `7 pass, 0
+    fail` after the removal.
 
 ## 651–700 · Build and CI
 

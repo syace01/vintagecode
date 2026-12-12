@@ -65,6 +65,38 @@ describe("the landing page", () => {
   })
 })
 
+// The static half of an accessibility check: what a file can prove without a browser. Colour contrast, tab order and
+// what a screen reader actually says need one, and those are on the manual list in `docs/manual-checks.md`.
+describe("accessibility of the page", () => {
+  test("the page names its language", () => {
+    expect(page).toMatch(/<html lang="en"/)
+  })
+
+  test("the page has a title a tab shows", () => {
+    const title = page.match(/<title>([^<]+)<\/title>/)?.[1] ?? ""
+
+    expect(title.length).toBeGreaterThan(10)
+  })
+
+  test("the content sits in a main landmark", () => {
+    expect(page.match(/<main\b/g) ?? []).toHaveLength(1)
+  })
+
+  test("keyboard focus is visible", () => {
+    expect(css).toMatch(/:focus-visible/)
+    expect(css).toMatch(/outline:\s*2px solid/)
+  })
+
+  test("the heading levels do not skip", () => {
+    const levels = [...page.matchAll(/<h([1-6])\b/g)].map((match) => Number(match[1]))
+
+    levels.forEach((level, index) => {
+      if (index === 0) return
+      expect(level - levels[index - 1]!).toBeLessThanOrEqual(1)
+    })
+  })
+})
+
 describe("the update feed", () => {
   test("the version, the tag in the redirect and the file name agree", () => {
     expect(versionInFeed).toMatch(/^\d+\.\d+\.\d+$/)

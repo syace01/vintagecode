@@ -315,3 +315,13 @@ footer {
     align-items: flex-start;
   }
 }
+
+/* Keyboard focus has to be visible: a person tabbing through the page must see where they are. The browser default
+   is drawn over a dark background and is easy to miss, so the ring is one colour at a size that reads. */
+a:focus-visible,
+button:focus-visible,
+summary:focus-visible {
+  outline: 2px solid #7ee787;
+  outline-offset: 3px;
+  border-radius: 2px;
+}
