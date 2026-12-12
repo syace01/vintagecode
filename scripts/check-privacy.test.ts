@@ -1,11 +1,12 @@
 import { describe, expect, test } from "bun:test"
-import { readFileSync } from "node:fs"
+import { readdirSync, readFileSync } from "node:fs"
 import { join } from "node:path"
 import { requests, writesCookie } from "./check-privacy"
 
 const SITE = join(import.meta.dir, "..", "site")
 const page = readFileSync(join(SITE, "index.html"), "utf8")
 const css = readFileSync(join(SITE, "style.css"), "utf8")
+const pages = readdirSync(SITE).filter((name) => name.endsWith(".html"))
 
 describe("what a page asks for", () => {
   test("a stylesheet on the same host is not a third party", () => {
@@ -52,7 +53,16 @@ describe("this repository's site", () => {
     expect(/<img\b/i.test(page)).toBe(false)
   })
 
-  test("its only request is its own stylesheet", () => {
-    expect(requests(page, css).map((item) => item.url)).toEqual(["style.css"])
+  // The favicon is the one other file a page may fetch. It is on the same host, it is in the repository, and a page
+  // without one asks the browser for /favicon.ico instead, which is a request we cannot see here.
+  test("each page requests only its own stylesheet and its own icon", () => {
+    for (const name of pages) {
+      const html = readFileSync(join(SITE, name), "utf8")
+
+      expect({ page: name, urls: requests(html, css).map((item) => item.url) }).toEqual({
+        page: name,
+        urls: ["favicon.svg", "style.css"],
+      })
+    }
   })
 })

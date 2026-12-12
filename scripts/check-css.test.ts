@@ -1,11 +1,13 @@
 import { describe, expect, test } from "bun:test"
-import { readFileSync, statSync } from "node:fs"
+import { readdirSync, readFileSync, statSync } from "node:fs"
 import { join } from "node:path"
 import { definedClasses, unused, usedClasses } from "./check-css"
 
 const SITE = join(import.meta.dir, "..", "site")
 const css = readFileSync(join(SITE, "style.css"), "utf8")
-const page = readFileSync(join(SITE, "index.html"), "utf8")
+const pages = readdirSync(SITE)
+  .filter((name) => name.endsWith(".html"))
+  .map((name) => readFileSync(join(SITE, name), "utf8"))
 
 describe("reading a stylesheet", () => {
   test("a class is found at the start of a selector and after a comma", () => {
@@ -26,8 +28,8 @@ describe("reading a stylesheet", () => {
 })
 
 describe("the site's own stylesheet", () => {
-  test("every class it defines is used by the page", () => {
-    expect(unused(css, [page])).toEqual([])
+  test("every class it defines is used by a page", () => {
+    expect(unused(css, pages)).toEqual([])
   })
 
   test("it stays under 12 KB, the size a phone on 3G can read before the page paints", () => {
