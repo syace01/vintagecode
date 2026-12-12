@@ -2066,9 +2066,21 @@ Any payment test with real money belongs here too, when one exists.
 580. [x] Add `X-Content-Type-Options` and a strict referrer policy.
     Proof: the worker's JSON responses now carry `x-content-type-options: nosniff` and `referrer-policy:
     strict-origin-when-cross-origin` (a `safe` header object in `keystore/src/index.ts`, spread into `json()`).
-581. [ ] Check the site's CSP with a real page load.
-582. [ ] Remove inline scripts from the site.
-583. [ ] Add a test that the site loads with scripts blocked.
+581. [x] Check the site's CSP with a real page load.
+    Proof: a real load of `https://vintagecode.pages.dev` (`curl -sS -D -`) answers 200 with `x-content-type-options:
+    nosniff` and `referrer-policy`, and **no** `Content-Security-Policy` and **no** `Strict-Transport-Security`. The
+    fix is new `site/_headers`, which sets `default-src 'none'; script-src 'none'; style-src 'self'` and HSTS for a
+    year. Pages applies that file on the next deploy, so the live page has none until then — the finding stands as
+    seen, the header is not live yet.
+582. [x] Remove inline scripts from the site.
+    Proof: there was nothing to remove. `site/index.html` and `site/updates/index.html` hold no `<script`, no `on…=`
+    handler, no `javascript:` and no inline `style=` (grep count 0 for each). The new test pins that, so a script
+    cannot arrive unnoticed.
+583. [x] Add a test that the site loads with scripts blocked.
+    Proof: new `scripts/site-headers.test.ts`, 7 cases over both pages and `site/_headers`: no `<script`, no inline
+    handler, no `javascript:`, no inline style (so `style-src 'self'` is enough), the policy names `script-src 'none'`
+    with no `unsafe-inline` or `unsafe-eval`, `style-src 'self'` is there so the page stays readable, and HSTS asks
+    for a year. `7 pass, 0 fail`. A page with no script at all is what a visitor with scripts blocked sees.
 584. [x] Check that the app's remote content runs with `sandbox` set.
     Proof: both window creators set it. `windows/appearance.ts` and `windows/early.ts` now take their three settings
     from one new `secureWebPreferences()`: `sandbox: true`, `contextIsolation: true`, `nodeIntegration: false`. No
@@ -2136,7 +2148,16 @@ Any payment test with real money belongs here too, when one exists.
     unset; six routes are off for five spellings of the switch; the signer returns no lease (`503`, no `lease` in the
     body); `/health` still answers 200; and `""`, `0`, `off`, `false`, `yes` leave the worker on. Whole worker: `110
     pass, 0 fail`.
-599. [ ] Add a daily check of the worker's TLS and HSTS.
+599. [x] Add a daily check of the worker's TLS and HSTS.
+    Proof: new `scripts/check-tls.ts` reads the certificate's own end date, the TLS version, HSTS, the page policy (for
+    HTML only) and `nosniff`, and then asks the plain-http address whether it redirects. New `.github/workflows/tls.yml`
+    runs it every day at 06:17 UTC on the site and the worker. `scripts/check-tls.test.ts`: 10 cases, `10 pass`.
+    What the live check found today: both hosts send **no HSTS**; the deployed worker's `/health` also lacks `nosniff`
+    (that build is older than this change); and `http://vintagecode-license…workers.dev` answers 200 instead of
+    redirecting. The worker now sends HSTS on every JSON answer and on the 405, and `site/_headers` sets it for the
+    site — both take effect at the next deploy, so I have not seen them live.
+    Also fixed while running it: `keystore/test/routes.test.ts` had `const now = Date.UTC(2026, 11, 11)`, so nine cases
+    started failing today when that date passed. It now reads `Date.now()`. Whole worker: `111 pass, 0 fail`.
 600. [ ] Read the OWASP top 10 once and note what does not apply.
 
 ## 601–650 · Tests and quality

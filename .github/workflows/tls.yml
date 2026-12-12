@@ -1,0 +1,29 @@
+name: tls
+
+# A daily look at what a visitor to the site and the license worker actually gets: a certificate that is not about
+# to lapse, a plain-http address that redirects, HSTS, and a page policy. A header a deploy drops is only visible
+# from outside, which is why this runs on a clock and not at build time.
+
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Check the site and the license worker
+        run: |
+          bun scripts/check-tls.ts \
+            https://vintagecode.pages.dev \
+            https://vintagecode-license.vintagecode.workers.dev/health
