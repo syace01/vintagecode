@@ -2912,6 +2912,11 @@ Any payment test with real money belongs here too, when one exists.
     runner and never published — an installed copy would never see a new version. It now passes `--deploy`, with
     `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, and a step before it stops with a named secret when either is unset.
     `scripts/workflows.test.ts` fails if a release job writes the feed without publishing it.
+    **A third gap, found and fixed the same day:** `site/updates/_redirects` is what turns the feed's bare
+    `vintagecode-desktop-win-x64.exe` into a GitHub download, and it was edited by hand. It still named **v2.2.8** and an
+    older asset name, so the app would have fetched an older build than the feed advertised, or a 404. It is now written by
+    `push.ts` with the feed, from the same version (`src/script/redirects.ts`), and `scripts/redirects.test.ts` pins the
+    lines: 7 cases, `7 pass`.
 804. [x] Add the key server steps in 10 lines.
     Proof: `keystore/README.md`, section **Deploy** — login, D1 create and schema, the eight secrets, deploy.
 805. [x] Add a support page with the top 8 questions.

@@ -23,6 +23,7 @@
 //      CLOUDFLARE_API_TOKEN + CLOUDFLARE_ACCOUNT_ID authenticate wrangler.
 
 import { parseArgs } from "node:util"
+import { redirectsFor } from "./redirects"
 import { cp, mkdir, readFile, readdir, rm, stat, writeFile } from "node:fs/promises"
 import { dirname, join, resolve } from "node:path"
 
@@ -140,6 +141,9 @@ const yml = [
 
 const feedFile = join(channelDir, "latest.yml")
 await writeFile(feedFile, yml)
+
+// The download redirect is written from the same version, so the app can never fetch an older build than the feed says.
+await writeFile(join(channelDir, "_redirects"), redirectsFor(version, values.repo ?? "syace01/vintagecode"))
 
 // The versioned copy is what the feed points at; keep the copy the download page links to
 // beside it so site/downloads and updates/ never drift apart.

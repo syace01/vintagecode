@@ -22,6 +22,15 @@ that do arrive are the ones Cloudflare Pages adds on its own.
 - `/latest.yml` answers 200 with the feed: version **2.2.8**, the same file that is in the repository.
 - No CSP and no HSTS here either.
 
+## The download redirect was stale
+
+`site/updates/_redirects` pointed `/vintagecode-desktop-win-x64.exe` at
+`releases/download/v2.2.8/VintageCode-Setup-2.2.8-win-x64.exe` — the **previous tag**, and an **older asset name** (the
+current release script uploads `vintagecode-desktop-win-x64-2.3.0.exe`). The feed names the bare file, so an installed app
+would have downloaded a build older than the feed advertised, or a 404. `push.ts` now writes `_redirects` beside
+`latest.yml`, from the same version (`src/script/redirects.ts`), so the two cannot disagree. The copy committed today is
+still the old hand-written one; the next release replaces it.
+
 ## Why the headers never arrive
 
 `src/script/push.ts` deploys **`site/updates`** to the Pages project `vintagecode-updates`. The landing page is in
