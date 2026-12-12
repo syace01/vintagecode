@@ -2538,8 +2538,10 @@ Any payment test with real money belongs here too, when one exists.
     `vintagecode-desktop-win-x64.exe: 252.6 MB`, `Renderer (last measured): 30.9 MB`. The workflow step **Say what was
     built, in the release notes** appends it with `gh release edit --notes-file`. `4 pass` in `scripts/build-report.test.ts`.
     **Not seen running:** the `gh` step needs a real release, so only the local half is proven.
-692. [ ] Add a check that the installer opens on Windows 10.
-693. [ ] Add a check that the installer opens on Windows 11.
+692. [ ] **Blocked — it needs a Windows 10 machine.** This machine runs one version of Windows and no installer was built
+    from this tree. The check is written in `docs/manual-checks.md` (install, open, uninstall) and waits for the machine.
+693. [ ] **Blocked — it needs a Windows 11 machine.** Same as 692; a check that claims to cover both from one machine would
+    be a guess.
 694. [ ] Test an install over an older version.
 695. [ ] Test an uninstall leaves no service behind.
 696. [ ] **Blocked — it needs an installed build to remove.** Nothing is installed on this machine from this tree, so
@@ -2556,7 +2558,10 @@ Any payment test with real money belongs here too, when one exists.
 699. [ ] **Blocked — Explorer shows the version of a built `.exe`, and no build was made here.** The version comes from
     `packages/desktop/package.json` (2.3.0) with no `fileVersion` override in the config, so it will print, but I did not
     see it in a property sheet. The step is in `docs/manual-checks.md`.
-700. [ ] Write a 10-line "how to release" note and follow it once.
+700. [ ] **Partly done — the note is written, the run is not.** `docs/release.md` now opens with **How to release, in
+    ten lines**: version agreement, checks, icons and disk, clean, build, size limit, install once, commit, tag after green,
+    build lines in the notes. Steps 4–6 and 10 were done here in pieces (clean, build, size check, report); a release was
+    not run end to end, so the line stays open until one is.
 ## 701–750 · Performance and size
 
 701. [ ] Measure the first window time 3 times and write the numbers down.
