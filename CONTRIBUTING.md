@@ -10,6 +10,7 @@ Short version: change one thing, prove it, say why in the commit.
 6. Write user-facing text in plain English: short sentences, common words, active voice.
 7. A UI change you have not seen is not verified. Say so, and ask someone with the app open.
 8. New work goes in `UPGRADES.md` as a line, not in a message that gets lost.
+9. A claim in a doc is a number or a named check. "Faster" with no measurement is not a claim, it is a wish.
 
 ## The checks
 

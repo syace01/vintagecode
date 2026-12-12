@@ -26,6 +26,13 @@ repository. Run the list before a release; write the date and the build beside e
 - [ ] The site on a phone: one column, the download button reachable, no sideways scroll.
 - [ ] The daily TLS check's report is empty (`bun scripts/check-tls.ts`, `.github/workflows/tls.yml`).
 
+## The machine these checks have run on
+
+- **Windows 10, version 10.0.19045** (22H2), x64. A renderer build and the whole script suite run here; the installer build
+  was made here before this list existed.
+- Windows 11, a fresh user account, no GPU drivers and antivirus on: **not tested.** Those are separate lines in
+  `UPGRADES.md` for that reason.
+
 ## Install, upgrade and remove
 
 - [ ] Install over the older version with the app open: the window closes, the new version starts, and the settings are

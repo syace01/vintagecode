@@ -42,6 +42,17 @@ Open Task Manager and end every VintageCode process, then start it again. If it 
 The app thinks this is a fourth device. Drop a seat on the license screen, or use one of the three devices already
 registered. A reinstalled Windows looks like a new device.
 
+## The awkward questions
+
+**Will you sell my data?** No. There is nothing to sell: no account, no profile, no analytics. The key server holds a
+hashed device id and a key, and `PRIVACY.md` lists every call the app makes.
+
+**Why not free with no gate?** The license server costs money every month. The gate pays for it, which is why there is no
+price and no plan. The honest cost is your time: one gate, about a minute, once per day of free use.
+
+**Why does the wait get longer?** The first key is 24 hours, the second 36, the third 42. The ladder is there so a person
+who uses the app every day contributes more than someone who tries it once.
+
 ## Troubleshooting
 
 | Symptom | Cause | Fix |

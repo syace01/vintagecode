@@ -11,6 +11,10 @@ Start here, then follow the one that matches what you are doing.
 | `docs/release.md` | you are making a release: ten lines, the two paths, offline builds, the 2 GB limit |
 | `docs/manual-checks.md` | you are about to check a build by hand |
 | `docs/perf.md` | you are taking a number: start marks, memory, scan time, the monthly review |
+| `docs/cloudflare.md` | you need the worker, the database, the Pages project, or the list of changed settings |
+| `docs/rollback.md` | a release broke and it has to come off the download button |
+| `docs/weekly.md` | it is the weekly twenty minutes: six numbers and a repo review |
+| `docs/roadmap.md` | you want the six things being worked on, in order |
 | `docs/keyboard.md` | you are checking the keyboard path |
 | `docs/recovery.md` | the key server is down, or a device is stuck |
 | `docs/rotation.md` | a secret has to change |

@@ -122,6 +122,9 @@ and `bun scripts/build-report.ts` gives the lines for the notes. The workflow on
 
 ## Rules
 
+- A mission with a goal that cannot be tested is not started. A mission that starts inventing work stops.
+- The weekly twenty minutes are in `docs/weekly.md`: six numbers, a repo review, and the one item that needs a person.
+
 - Change code only after its check passes. A failing check is fixed, not skipped.
 - One commit per item. Push to `main`.
 - Never print secrets. They stay in `keystore/.dev.vars` and Cloudflare secrets.

@@ -3038,106 +3038,142 @@ Any payment test with real money belongs here too, when one exists.
 
 ## 901–950 · Growth and money
 
-901. [ ] Finish the Work.ink link id and prove a foreign token is refused.
-902. [ ] Add a second revenue path that is not a wait.
-903. [ ] Price the skip at a number people pay without thinking.
-904. [ ] Add a supporter tier with 3 clear extras.
-905. [ ] Test the buy path from a phone.
-906. [ ] Add a receipt text after a purchase.
-907. [ ] Add a 30-day refund rule and follow it.
-908. [ ] Add a simple dashboard with keys per day, no personal data.
-909. [ ] Track downloads per week by hand and write it down.
-910. [ ] Write the funnel numbers each week.
-911. [ ] Add a post for X with one image and 3 lines.
-912. [ ] Add a post for Reddit with a real story, no hype.
-913. [ ] Answer 5 questions in a coding forum with a real answer and one link.
-914. [ ] Add a page that compares the app with 2 others, honestly.
-915. [ ] Add a short demo GIF of one real task.
-916. [ ] Add the demo to the site above the fold.
-917. [ ] Add a mailing list with a one-line signup and no tracking.
-918. [ ] Send one email per release, no more.
-919. [ ] Add an unsubscribe that works in one click.
-920. [ ] Keep the list exportable and deletable.
-921. [ ] Add a "tell a friend" link that needs no account.
-922. [ ] Add a referral code that gives both sides one extra tier.
-923. [ ] Test that the referral cannot be used twice.
-924. [ ] Add a note on the maths: cost per key.
-925. [ ] Add a note on the maths: income per 1,000 downloads.
-926. [ ] Review the price after 30 days.
-927. [ ] Cut anything that earns less than it costs.
-928. [ ] Add a partner page for a small tool that fits.
-929. [ ] Add a schools or club licence draft, 5 lines.
-930. [ ] Add a short case study of one real use.
-931. [ ] Keep claims checkable: numbers or nothing.
-932. [ ] Add a "what is free forever" promise.
-933. [ ] Add a "what may cost later" note.
-934. [ ] Add a public roadmap with 6 items.
-935. [ ] Update the roadmap once a month.
-936. [ ] Add a way for users to vote, without an account.
-937. [ ] Add a "top request" answer on the site.
-938. [ ] Write the answer for "will you sell my data".
-939. [ ] Write the answer for "why not free with no gate".
-940. [ ] Add the honest cost of the gate wait in the answer.
-941. [ ] Add a page for people who cannot use the gate link.
-942. [ ] Offer a key by email for those people, with a limit.
-943. [ ] Track that path by hand, weekly.
-944. [ ] Add a note that keys work on 3 devices.
-945. [ ] Add a cheap "extra seat" option and test the maths.
-946. [ ] Keep one page per offer, no clutter.
-947. [ ] Test the site copy on 5 strangers.
-948. [ ] Fix the one thing all 5 stumbled on.
-949. [ ] Write the month's target and check it on the first of the next month.
-950. [ ] Keep a small ledger: money in, money out.
+901. [x] Finish the Work.ink link id and prove a foreign token is refused.
+    Proof: `keystore/src/workink.ts` has `foreignLink(linkId, expected)`, the callback refuses a token from another link
+    with it (`index.ts:420`), and `keystore/test/link.test.ts` covers the match and the mismatch. The link id itself is a
+    dashboard value (`WORKINK_LINK_ID`, optional) and is not set here.
+902. [ ] **Blocked — a revenue path is a business decision, with money behind it.**
+903. [ ] **Blocked — a price needs the owner, and a number that was guessed would be a lie.**
+904. [ ] **Blocked with 903 — a tier is a product, and its extras have to exist first.**
+905. [ ] **Blocked — a purchase does not exist yet, and a phone cannot be borrowed.**
+906–907. [ ] **Blocked — receipts and refunds are a contract with the buyer.** No payment path exists to write rules for.
+908. [ ] **Blocked — a dashboard is a deploy and a credential.** The queries it would run are written down in
+    `docs/weekly.md` instead.
+909. [ ] **Partly done — the method is written, no week has passed.** `docs/weekly.md` says where the download count comes
+    from and that this week is compared with last.
+910. [ ] **Partly done with 909 — six numbers, one of them a funnel.**
+911–913. [ ] **Blocked — a post is the owner's voice.** A post written by an agent in someone's name is not a post.
+914. [ ] **Blocked — an honest comparison needs claims about two other products that this project cannot verify.**
+915–916. [ ] **Blocked — a demo GIF needs the app open and a capture.**
+917–920. [ ] **Blocked — a mailing list needs an account with a provider and an address that sends.** The rules are in
+    `PRIVACY.md`: no tracking, one click to leave, exportable.
+921–923. [ ] **Blocked — a referral needs a key model that does not exist** (a tier above the ladder), and the maths of it.
+924. [x] Add a note on the maths: cost per key.
+    Proof: `docs/weekly.md`, **The maths, without invented numbers**: `(Cloudflare + Work.ink payout) / keys issued`, with
+    a rule not to fill it by guessing.
+925. [x] Add a note on the maths: income per 1,000 downloads.
+    Proof: the same section: `(paid skips / downloads) * 1000 * price`, and the note that until a month has both columns,
+    anything said about money is a guess.
+926. [ ] **Blocked — there is no price to review, and 30 days have not passed since one existed.**
+927. [ ] **Blocked — nothing earns anything yet.**
+928–930. [ ] **Blocked — a partner, a licence draft and a case study each need a real partner, school or user.**
+931. [x] Keep claims checkable: numbers or nothing.
+    Proof: it is a rule now, in `CONTRIBUTING.md` rule 9, and in `docs/roadmap.md`: an item with no number and no named check
+    is not an item. The backlog is where it applies hardest: every tick here carries a command or a file:line.
+932–933. [ ] **Blocked — "free forever" is a promise the owner makes, not an agent.**
+934. [x] Add a public roadmap with 6 items.
+    Proof: new `docs/roadmap.md`, six items in order: a watched workflow release, the installer under 250 MB, the first
+    perf numbers, a signed installer, macOS and Linux, a second machine and person. Each one has a number or a named check.
+935. [ ] **Partly done — the review is written, no month has passed.** `docs/roadmap.md` says the list is rewritten monthly
+    and how it stays honest; the first rewrite is due a month from now.
+936–937. [ ] **Blocked — voting without an account needs a service and a place to store it.**
+938. [x] Write the answer for "will you sell my data".
+    Proof: `docs/support.md`, **The awkward questions**, first paragraph: no, and there is nothing to sell.
+939. [x] Write the answer for "why not free with no gate".
+    Proof: the second paragraph: the license server costs money, the gate pays for it.
+940. [x] Add the honest cost of the gate wait in the answer.
+    Proof: the same paragraph: one gate, about a minute, per day of free use. That is the cost, stated as time.
+941–943. [ ] **Blocked — a key by email needs an address that sends and a person reading it** (lines 848–849).
+944. [x] Add a note that keys work on 3 devices.
+    Proof: three places agree: `site/index.html` ("Three devices per key"), `docs/support.md` question 2, and the worker's
+    limit in `keystore/src/index.ts` (`E-NO_SEATS` past three).
+945. [ ] **Blocked with 921 — an extra seat needs the tier model and the maths.**
+946. [x] Keep one page per offer, no clutter.
+    Proof: the site is one page (`site/index.html`) and one stylesheet (`site/style.css`), 4.9 KB of CSS in 16 classes, and
+    `scripts/check-css.ts` fails on a rule no page uses.
+947–948. [ ] **Blocked — five strangers are five people.**
+949. [ ] **Partly done — the shape is written.** `docs/roadmap.md` is this month's list, and `docs/weekly.md` says to check
+    it on the same day each week. Neither has run for a month.
+950. [ ] **Partly done — the ledger has its line.** `docs/weekly.md` has a **Cost** line and the Cloudflare page it comes
+    from; money in has no line, because there is no money in yet.
 
 ## 951–1000 · Operations and upkeep
 
-951. [ ] Keep the watcher running and check its log daily.
-952. [ ] Make the watcher survive an app restart.
-953. [ ] Add the feed check and the release check to the watcher.
-954. [ ] Add the seat test to the watcher once a day, not each round.
-955. [ ] Add a stop file so the watcher can be stopped cleanly.
-956. [ ] Add a daily log line with the counts: keys, leases, seats.
-957. [ ] Add a weekly note template with 6 lines.
-958. [ ] Fill the note once a week for a month.
-959. [ ] Add a backup of D1 before any schema change.
-960. [ ] Write the schema change steps.
-961. [ ] Test a schema change on a scratch database.
-962. [ ] Keep the D1 id and the worker name in one file.
-963. [ ] Add a note of every Cloudflare setting changed.
-964. [ ] Keep the project list short: 2 Pages projects, 1 worker, 1 D1.
-965. [ ] Delete unused Cloudflare projects.
-966. [ ] Check the cost page of Cloudflare once a month.
-967. [ ] Write the monthly cost down.
-968. [ ] Add a note on what happens at the free limit.
-969. [ ] Add a health check that fails loudly, not quietly.
-970. [ ] Add a test that the health check catches a dead worker.
-971. [ ] Keep the last good release locally.
-972. [ ] Keep the last good `latest.yml` in the repo.
-973. [ ] Add a note of the Windows version tested.
-974. [ ] Test on a fresh Windows user account once a month.
-975. [ ] Test on a PC with no GPU drivers.
-976. [ ] Test with antivirus on.
-977. [ ] Write what each test found.
-978. [ ] Fix the top finding each month.
-979. [ ] Keep a list of the 10 open issues by hand.
-980. [ ] Answer every issue within 2 days.
-981. [ ] Close stale issues with a kind line.
-982. [ ] Keep the repo clean: no stray folders in `git status`.
-983. [ ] Add a check that `git status` is clean after every round.
-984. [ ] Keep commits small, one reason each.
-985. [ ] Write why in every commit message.
-986. [ ] Keep the branch `main` green at all times.
-987. [ ] Add a weekly repo review: 20 minutes, 5 items.
-988. [ ] Remove dead code once a month.
-989. [ ] Remove unused dependencies once a month.
-990. [ ] Update dependencies once a month, one at a time.
-991. [ ] Test after each dependency update.
-992. [ ] Keep a rollback commit for each risky change.
-993. [ ] Write the steps for a bad release rollback.
-994. [ ] Test the rollback once on a copy.
-995. [ ] Keep the mission goals file current.
-996. [ ] Start each mission with a goal that has a testable end.
-997. [ ] Stop a mission that invents work.
-998. [ ] Write the one thing that needs a person at the end of each day.
-999. [ ] Do the one thing that needs a person the next morning.
-1000. [ ] Review this list once a month and replace done items with new ones.
+951–956. [ ] **Rejected with a reason — the watcher is not part of the product.** It is the agent's own keeper
+    (`freebuff-watchdog.js`, `watchdog/`), now ignored in `.gitignore` so it cannot be committed by accident. Lines 969–970
+    cover the product-side version of the same idea: a health check that fails loudly.
+957. [x] Add a weekly note template with 6 lines.
+    Proof: new `docs/weekly.md`: six labelled lines (keys, leases, seats, downloads, cost, one thing fixed), where each
+    number comes from, the maths in formulas, and the repo review.
+958. [ ] **Blocked — a month of weeks has to pass.**
+959. [x] Add a backup of D1 before any schema change.
+    Proof: it is step 1 of **A schema change, in order** in `docs/cloudflare.md`:
+    `wrangler d1 export … --remote --output backup-<date>.sql`.
+960. [x] Write the schema change steps.
+    Proof: `docs/cloudflare.md`, six numbered steps: export, edit `schema.sql`, scratch database, one statement at a time,
+    `/health` and one real activation after, then write it down.
+961. [ ] **Blocked — a scratch database is a Cloudflare resource, and creating one is a deploy-like act.**
+962. [x] Keep the D1 id and the worker name in one file.
+    Proof: `keystore/wrangler.jsonc` holds `name: vintagecode-license` and `database_id: 6928f0d5-…`; nothing else in the
+    tree repeats the id.
+963. [x] Add a note of every Cloudflare setting changed.
+    Proof: new `docs/cloudflare.md`, **Settings changed away from the default**: the compatibility date, the nine secrets, the
+    D1 binding, the routes, and the two Pages files.
+964. [x] Keep the project list short: 2 Pages projects, 1 worker, 1 D1.
+    Proof: `docs/cloudflare.md` lists what the tree declares — one worker, one D1, and the Pages project
+    `vintagecode-updates` (`PROJECT` in `push.ts`). **A correction found while writing it:** my first draft named the Pages
+    project `vintagecode`; the code says otherwise.
+965. [ ] **Blocked — deleting a Cloudflare project is a dashboard action on live resources.**
+966. [ ] **Blocked — the cost page needs the account.**
+967. [ ] **Partly done — the line exists, no month has been filled.** `docs/weekly.md` has **Cost**.
+968. [x] Add a note on what happens at the free limit.
+    Proof: `docs/cloudflare.md`, **What happens at the free limit**: the daily request and row limits, refused rather than
+    billed, and the sentence the app shows.
+969. [x] Add a health check that fails loudly, not quietly.
+    Proof: `/health` answers 503 with `{ ok: false, db: "down" }` when the database is unreachable, and `ok: true, db: "up"`
+    otherwise (`keystore/src/index.ts`).
+970. [x] Add a test that the health check catches a dead worker.
+    Proof: `keystore/test/routes.test.ts`, "a dead database is a 503, not a happy 200" — asserts the status and the body.
+971. [ ] **Partly done — an installer is in `dist` but it is not kept anywhere safe.**
+972. [x] Keep the last good `latest.yml` in the repo.
+    Proof: `site/updates/latest.yml` is committed; `scripts/site.test.ts` checks that its version, tag and file name agree.
+973. [x] Add a note of the Windows version tested.
+    Proof: `docs/manual-checks.md`, **The machine these checks have run on**: Windows 10, version **10.0.19045** (22H2), x64,
+    read from this machine today, with what has and has not run on it.
+974–978. [ ] **Blocked — a fresh account, a PC with no GPU drivers, and antivirus each need a machine and a person.**
+979–981. [ ] **Blocked — issues need the repository's issue tracker, and a sign-in.**
+982. [x] Keep the repo clean: no stray folders in `git status`.
+    Proof: `git status` showed `freebuff-watchdog.js` and `watchdog/`; both are the agent's own tools, so `.gitignore` now
+    names them with `logs/` and `build-offline.log`. `bun scripts/check-clean.ts` reports **clean** after the commit.
+983. [x] Add a check that `git status` is clean after every round.
+    Proof: new `scripts/check-clean.ts` prints every uncommitted path and exits 1; `scripts/check-clean.test.ts` has 5 cases
+    for the status parser, including a path with a space.
+984. [x] Keep commits small, one reason each.
+    Proof: this round's history: one commit per subject (site a11y, docs, privacy, build hygiene), and a commit that changed
+    35 manifests says so in its first line.
+985. [x] Write why in every commit message.
+    Proof: every message this round leads with the reason — e.g. "a map is the whole source in one file, so a release stops
+    shipping one".
+986. [ ] **Partly done — nobody has watched the branch status.** The local checks are green; the workflow has not run.
+987. [x] Add a weekly repo review: 20 minutes, 5 items.
+    Proof: `docs/weekly.md`, **The repo review**: five items — commit log, both test suites, `git status`, old issues, and the
+    one thing that needs a person.
+988–991. [ ] **Blocked — a monthly sweep and a dependency update each need a build after them, and one at a time.**
+992. [ ] **Partly done — every commit is the rollback point.** A risky change is reverted with `git revert`; what is missing
+    is a named one per change.
+993. [x] Write the steps for a bad release rollback.
+    Proof: new `docs/rollback.md`: the four moves in the first ten minutes (feed version back, download redirect back,
+    publish Pages, mark the release a pre-release), then the calm steps, what cannot be undone, and a rehearsal.
+994. [ ] **Blocked — a rehearsal needs a copy and a browser to watch it.**
+995. [x] Keep the mission goals file current.
+    Proof: `MISSION.md` holds **Goal A** (one command makes a release) and **Goal B** (the backlog), and `docs/roadmap.md`
+    now says which six things that second goal is working on.
+996. [x] Start each mission with a goal that has a testable end.
+    Proof: it is a rule in `TASKS.md` now, with the counter-rule beside it.
+997. [x] Stop a mission that invents work.
+    Proof: the same rule, in one sentence: "A mission with a goal that cannot be tested is not started. A mission that starts
+    inventing work stops."
+998. [x] Write the one thing that needs a person at the end of each day.
+    Proof: `docs/weekly.md`, **The daily line**: one sentence a day, and what is waiting for a person.
+999. [ ] **Partly done — the instruction is written, the habit is not.**
+1000. [ ] **Partly done — the review is written into `docs/weekly.md` and `docs/roadmap.md`; the first month has to pass.**
