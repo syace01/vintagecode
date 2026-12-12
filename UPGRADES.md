@@ -2241,10 +2241,12 @@ Any payment test with real money belongs here too, when one exists.
     pure noise and lease-shaped strings with one part swapped — each end in a named reason or `ok`, never a throw;
     100 random public keys do not crash a good payload; the run must reach more than one branch, or it proves nothing.
     `3 pass, 0 fail` in the suite's short mode.
-618. [ ] **Partly done — the long run is going, not finished.** A 30-second run answered `fuzz: 4 115 739 inputs in
-    30s, seed 4242, no throw`, and a 60-second run `8 190 753 inputs ... no throw` before the timeout fix. The
-    10-minute run is started in the background with `FUZZ_SECONDS=600`, log at `fuzz-600s.log` in the repo root; it had
-    not finished when this line was written. Nothing found in the runs that did finish, so there was nothing to fix.
+618. [x] Run the fuzzer for 10 minutes and fix what it finds.
+    Proof: `FUZZ_SECONDS=600 bun test ./src/renderer/license/verify-fuzz.test.ts` finished in 600.03 s with
+    **`fuzz: 79 938 522 inputs in 600s, seed 4242, no throw`** and `3 pass, 0 fail`. Nothing threw, so there was nothing
+    to fix. Shorter runs before it: 30 s → 4 115 739 inputs, 60 s → 8 190 753 inputs, both clean. Two fixes came from
+    setting the run up rather than from the fuzzer: the long case needed a timeout that grows with its own budget (it
+    failed at 60 s on the default 5 s rule, not on a finding), and the log file is now gitignored.
 619. [x] Add a test that the ladder gives 24, 36, 42 in that order.
     Proof: new `keystore/test/ladder.test.ts`, 13 cases: `TIERS` is `[24, 36, 42]` and steps 1–3 pay them in that
     order; step 0 is owed 24; the top keeps 42 and offers no fourth; a count past the end or below zero is clamped;
