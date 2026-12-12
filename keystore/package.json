@@ -10,6 +10,7 @@
     "local": "bun script/local-db.ts",
     "restore": "bun script/restore-test.ts",
     "scan": "bun script/scan-bundle.ts",
+    "weekly": "bun script/weekly-keys.ts",
     "test": "bun test"
   },
   "devDependencies": {

@@ -726,19 +726,33 @@ Any payment test with real money belongs here too, when one exists.
     405 with `allow: GET`. The README lists the route. 175 keystore tests pass. Not deployed, and the
     app does not link to it yet: support sends this address, and the gate card's error line is where a
     link would go next.
-105. [ ] Add a short video or GIF of the gate, under 2 MB.
+105. [ ] **Blocked — needs the gate on screen.** A capture of the gate means opening the app, running a
+    real Work.ink wait and recording it, then trimming to under 2 MB. That is a person at a machine, not
+    a file edit. The gate's own web pages could be captured instead, but that is not the app's screen.
 106. [x] Add a "what the gate pays for" paragraph: servers, signing, hosting.
     Proof: the FAQ answer on `site/index.html` now names the three costs in a note under the "Is the app
     really free?" line: the license server and its database, the signing key that stamps every lease,
     and the download page, with the reason a key lasts hours and a renewal is another gate. The file is
     plain HTML served by Pages; the wording was checked by reading the file, and the live page was not
     rebuilt or reopened, so the paragraph is not on vintagecode.pages.dev yet.
-107. [ ] Add a price table: free key, paid skip, supporter tier.
-108. [ ] Decide and write the paid skip price and what it gives.
-109. [ ] Add a buyer path that does not need a Work.ink wait.
-110. [ ] Add a one-time key sale link and test it end to end.
-111. [ ] Track keys per source in D1: gate or sale.
-112. [ ] Add a weekly count of new keys, no personal data.
+107. [ ] **Blocked — waits on 108.** A three-column table needs the middle price, and that price is a
+    money decision. The free column and the supporter column are already named on the site.
+108. [ ] **Blocked — a price is the owner's call.** Writing "the skip costs X" changes what is charged,
+    so it needs the person who takes the money.
+109. [ ] **Blocked — needs a paid provider account.** A path with no Work.ink wait is a checkout, and a
+    checkout means a provider account, a key and real money.
+110. [ ] **Blocked — needs a live checkout and one real purchase.** A sale link can only be proved end
+    to end by paying once.
+111. [ ] **Blocked — waits on 110, and a `source` column is a live schema change.** Every key comes from
+    the gate today, so the column would hold one value. The second value arrives with a sale path.
+112. [x] Add a weekly count of new keys, no personal data.
+    Proof: `keystore/src/weekly.ts` groups `created_at` into Monday-start UTC weeks, and
+    `keystore/script/weekly-keys.ts` (`bun run weekly`) reads that one column from the database with a
+    SELECT and nothing else: no key, no uid, no write. Live run answers `2026-12-07  2` and
+    `total: 2 keys over 1 week`; `--local` answers the restore-test row in `1969-12-29`.
+    `test/weekly.test.ts` adds 9 cases (Monday starts a week, Sunday 23:59 stays in it, the next Monday
+    opens a new one, newest week first, an empty list, a broken time dropped, the limit keeps the newest,
+    a limit of 0 keeps all). Keystore suite answers `184 pass, 0 fail`.
 113. [ ] Put that count on `/health` or a private page.
 114. [ ] Add a supporter badge in the app for paid keys.
 115. [ ] Write the refund rule before any sale.
