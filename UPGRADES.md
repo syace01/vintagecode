@@ -727,7 +727,12 @@ Any payment test with real money belongs here too, when one exists.
     app does not link to it yet: support sends this address, and the gate card's error line is where a
     link would go next.
 105. [ ] Add a short video or GIF of the gate, under 2 MB.
-106. [ ] Add a "what the gate pays for" paragraph: servers, signing, hosting.
+106. [x] Add a "what the gate pays for" paragraph: servers, signing, hosting.
+    Proof: the FAQ answer on `site/index.html` now names the three costs in a note under the "Is the app
+    really free?" line: the license server and its database, the signing key that stamps every lease,
+    and the download page, with the reason a key lasts hours and a renewal is another gate. The file is
+    plain HTML served by Pages; the wording was checked by reading the file, and the live page was not
+    rebuilt or reopened, so the paragraph is not on vintagecode.pages.dev yet.
 107. [ ] Add a price table: free key, paid skip, supporter tier.
 108. [ ] Decide and write the paid skip price and what it gives.
 109. [ ] Add a buyer path that does not need a Work.ink wait.
