@@ -753,7 +753,17 @@ Any payment test with real money belongs here too, when one exists.
     `test/weekly.test.ts` adds 9 cases (Monday starts a week, Sunday 23:59 stays in it, the next Monday
     opens a new one, newest week first, an empty list, a broken time dropped, the limit keeps the newest,
     a limit of 0 keeps all). Keystore suite answers `184 pass, 0 fail`.
-113. [ ] Put that count on `/health` or a private page.
+113. [x] Put that count on `/health` or a private page.
+    **Chosen: a private page, not `/health`.** `/health` is public, and a weekly key count is business
+    data. `GET /v1/stats?weeks=12` answers `{weeks, total, asked}` behind `x-admin-token`, and is a 404
+    when `ADMIN_TOKEN` is unset: the same rule as `/v1/revoke`. It reads `created_at` only.
+    Proof: 6 new cases in `test/routes.test.ts` — no token and a wrong token are 404 with `E-NOT_FOUND`,
+    an unset secret keeps it closed, three keys over two weeks answer `2026-12-14: 1` and
+    `2026-12-07: 2` with no owner id and no `VC-` in the body, an empty table is `weeks: []`,
+    `?weeks=1` keeps the newest week, `?weeks=abc` falls back to 12, `?weeks=9999` clamps to 520, and a
+    dead database is a 500. Keystore suite `190 pass, 0 fail`; `bun run scan` reports 30,630 bytes and
+    no secret shape. Not deployed, so the live worker does not answer the route yet: that waits for a
+    yes.
 114. [ ] Add a supporter badge in the app for paid keys.
 115. [ ] Write the refund rule before any sale.
 116. [ ] Add a simple invoice text a buyer can keep.

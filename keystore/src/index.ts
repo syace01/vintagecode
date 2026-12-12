@@ -15,6 +15,7 @@ import { ladder, nextStep, parseTiers, TIERS } from "./ladder"
 import { signLease } from "./lease"
 import { keyId } from "./keyid"
 import { redactToken } from "./log"
+import { countByWeek } from "./weekly"
 import { consumeToken, foreignLink, overrideDestination } from "./workink"
 
 type Statement = {
@@ -112,6 +113,7 @@ const routes: Record<string, string[]> = {
   "/v1/claim": ["GET"],
   "/v1/activate": ["POST"],
   "/v1/revoke": ["POST"],
+  "/v1/stats": ["GET"],
 }
 
 const keyLookupPath = /^\/v1\/key\/([A-Za-z0-9-]{4,64})$/
@@ -242,6 +244,8 @@ async function dispatch(request: Request, url: URL, env: Env): Promise<Response>
     if (url.pathname === "/v1/activate" && request.method === "POST") return await activate(request, url, env)
 
     if (url.pathname === "/v1/revoke" && request.method === "POST") return await revoke(request, env)
+
+    if (url.pathname === "/v1/stats") return await stats(request, env)
 
     return json({ error: "not_found" }, 404)
   } catch (error) {
@@ -651,6 +655,28 @@ async function revoke(request: Request, env: Env) {
     .run()
 
   return json({ keyId: id, revoked: true })
+}
+
+// The weekly count of new keys, for the person who watches the money (UPGRADES.md item 113). It reads
+// one column, `created_at`, and never the key or the owner id, so the answer holds no personal data.
+// The admin token is read from a header only, like `/v1/revoke`: without the secret set, the route
+// answers as if it did not exist.
+async function stats(request: Request, env: Env) {
+  const token = request.headers.get("x-admin-token") ?? ""
+
+  if (!env.ADMIN_TOKEN || token !== env.ADMIN_TOKEN) return json({ error: "not_found" }, 404)
+
+  // A year of weeks is plenty, and a query someone typed by hand cannot ask for a million rows.
+  const asked = Number(new URL(request.url).searchParams.get("weeks") ?? 12)
+  const weeks = Number.isFinite(asked) && asked > 0 ? Math.min(Math.floor(asked), 520) : 12
+
+  const rows = await env.DB.prepare("SELECT created_at FROM keys ORDER BY created_at").all<{ created_at: number }>()
+  const counted = countByWeek(
+    (rows.results ?? []).map((row) => Number(row.created_at)),
+    weeks,
+  )
+
+  return json({ weeks: counted, total: counted.reduce((sum, row) => sum + row.keys, 0), asked: weeks })
 }
 
 // True when the key's short id is in the revocation list. Any failure to read the list answers false,

@@ -60,7 +60,10 @@ function makeDB(tables: {
           return null
         },
         async all() {
+          if (tables.down) throw new Error("d1 down")
           if (query.includes("FROM devices")) return { results: devices.filter((row) => row.key === values[0]) }
+          // The weekly count reads one column only, so the stand-in answers in the same shape.
+          if (query.includes("FROM keys")) return { results: keys.map((row) => ({ created_at: row.created_at })) }
           return { results: [] }
         },
         async run() {
@@ -994,6 +997,7 @@ describe("errors and methods", () => {
       "/v1/gate/workink/status",
       "/v1/claim",
       "/v1/activate",
+      "/v1/stats",
       "/v1/key/VC-AAAAA-BBBBB-CCCCC-DDDDD",
     ]
 
@@ -1071,6 +1075,70 @@ describe("cors allow list", () => {
 
     expect(response.status).toBe(204)
     expect(response.headers.get("access-control-allow-origin")).toBeNull()
+  })
+})
+
+describe("the weekly key count", () => {
+  const secret = { ADMIN_TOKEN: "test-admin" }
+  const monday = Date.UTC(2026, 11, 7)
+  const week = (days: number, uid: string) => ({
+    key: `VC-${uid.toUpperCase()}-00000-00000-00000`,
+    uid,
+    hours: 24,
+    created_at: monday + days * 86_400_000,
+    expires_at: monday + 365 * 86_400_000,
+  })
+  const ask = (path: string, tables: Parameters<typeof makeDB>[0], extra: Record<string, unknown> = secret, headers: Record<string, string> = { "x-admin-token": "test-admin" }) =>
+    worker.fetch(new Request(`https://license.test${path}`, { headers }), env(tables, extra))
+
+  test("without the admin token the route does not exist", async () => {
+    const missing = await ask("/v1/stats", { keys: [week(0, "vc-one")] }, secret, {})
+    const wrong = await ask("/v1/stats", { keys: [week(0, "vc-one")] }, secret, { "x-admin-token": "nope" })
+
+    expect([missing.status, wrong.status]).toEqual([404, 404])
+    expect(await missing.json()).toMatchObject({ error: "not_found", code: "E-NOT_FOUND" })
+  })
+
+  test("an unset secret keeps the route closed even with a header", async () => {
+    const response = await ask("/v1/stats", { keys: [week(0, "vc-one")] }, {})
+
+    expect(response.status).toBe(404)
+  })
+
+  test("the count is one row per week, newest first, and names no key and no owner", async () => {
+    const tables = { keys: [week(0, "vc-one"), week(2, "vc-two"), week(7, "vc-three")] }
+    const response = await ask("/v1/stats", tables)
+    const text = await response.text()
+
+    expect(response.status).toBe(200)
+    expect(JSON.parse(text)).toEqual({ weeks: [{ week: "2026-12-14", keys: 1 }, { week: "2026-12-07", keys: 2 }], total: 3, asked: 12 })
+    for (const owner of ["vc-one", "vc-two", "vc-three"]) expect(text).not.toContain(owner)
+    expect(text).not.toContain("VC-")
+  })
+
+  test("an empty key table is an empty list, not an error", async () => {
+    const body = await (await ask("/v1/stats", { keys: [] })).json()
+
+    expect(body).toEqual({ weeks: [], total: 0, asked: 12 })
+  })
+
+  test("a weeks limit keeps the newest weeks, and a bad one falls back to twelve", async () => {
+    const tables = { keys: [week(0, "vc-one"), week(7, "vc-two"), week(14, "vc-three")] }
+    const one = await (await ask("/v1/stats?weeks=1", tables)).json()
+    const bad = await (await ask("/v1/stats?weeks=abc", tables)).json()
+    const huge = await (await ask("/v1/stats?weeks=9999", tables)).json()
+
+    expect(one.weeks).toEqual([{ week: "2026-12-21", keys: 1 }])
+    expect(one.total).toBe(1)
+    expect(bad.asked).toBe(12)
+    expect(huge.asked).toBe(520)
+  })
+
+  test("a dead database is a 500, not a count of zero", async () => {
+    const response = await ask("/v1/stats", { down: true })
+
+    expect(response.status).toBe(500)
+    expect(await response.json()).toMatchObject({ error: "server" })
   })
 })
 
