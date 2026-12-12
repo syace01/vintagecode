@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test"
+import { existsSync } from "node:fs"
 import { join } from "node:path"
 import { averageLineLength, files } from "./check-renderer"
 
@@ -24,6 +25,10 @@ describe("the renderer check", () => {
   })
 
   test("a built renderer, if there is one, holds no node_modules folder", () => {
+    // A fresh runner has no build, and the name says "if there is one": nothing to inspect is not a
+    // failure. Reading the folder anyway threw ENOENT and failed the checks workflow on every push.
+    if (!existsSync(RENDERER)) return
+
     // The check itself is the proof for the build in `out`; this asserts the rule on whatever is there.
     expect(files(RENDERER).filter((path) => path.includes("node_modules")).length).toBe(0)
   })
