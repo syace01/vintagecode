@@ -46,6 +46,7 @@ It prints the size, the product name and the file version, and fails on the wron
 |  | on this machine (`push.bat`) | in GitHub Actions |
 | --- | --- | --- |
 | Builds with | the tools installed here | `windows-latest`, pinned by `.bun-version` |
+| Bundled CLI | `build.bat` line 85 builds it | a step builds it before `push.ts`, which never runs `script/build.ts` |
 | Needs | this laptop awake, a warm cache | a runner, and Actions minutes |
 | Fails when | the machine sleeps, or a disk is full | billing is blocked, or a step breaks on a clean box |
 | Writes | installer, `latest.yml`, checksums, release | the same, plus the build lines in the notes |
