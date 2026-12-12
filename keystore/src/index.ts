@@ -44,6 +44,8 @@ type Env = {
   DRY_TOKEN?: string
   /** The only credential `/v1/revoke` takes. A Cloudflare secret; the route is a 404 without it. */
   ADMIN_TOKEN?: string
+  /** Extra origins for CORS, comma separated. For a dev build's local renderer; unset in production. */
+  APP_ORIGIN?: string
   HWID_SALT?: string
   KILL_SWITCH?: string
 }
@@ -52,10 +54,39 @@ type Gate = { uid: string; checkpoints: number; updated_at: number }
 type Pending = { uid: string; key: string; hours: number; created_at: number }
 type KeyRow = { key: string; uid: string; hours: number; created_at: number; expires_at: number }
 
+// The origins allowed to read an answer from a browser: the download site, and the desktop app's
+// renderer, which loads from its own `oc://renderer` scheme (see main/windows/scheme.ts) and sends
+// that as its origin. `APP_ORIGIN` adds one more for a dev build whose renderer runs on a local URL;
+// it is unset in production. The header is not set here: `corsFor` adds it only for an allowed
+// origin, so a page on another site cannot read a key or a seat list. A script needs no allow-origin
+// at all, so curl and support tools are unaffected.
+const allowedOrigins = ["https://vintagecode.pages.dev", "oc://renderer"]
+
+function originAllowed(origin: string, env: Env) {
+  if (allowedOrigins.includes(origin)) return true
+
+  const extra = (env.APP_ORIGIN ?? "")
+    .split(",")
+    .map((entry) => entry.trim())
+    .filter((entry) => entry.length > 0)
+
+  return extra.includes(origin)
+}
+
 const cors = {
-  "access-control-allow-origin": "*",
   "access-control-allow-headers": "content-type, x-dry-token",
   "access-control-allow-methods": "GET,POST,OPTIONS",
+}
+
+function corsFor(response: Response, origin: string | null, env: Env) {
+  const headers = new Headers(response.headers)
+
+  headers.delete("access-control-allow-origin")
+  headers.append("vary", "origin")
+
+  if (origin !== null && originAllowed(origin, env)) headers.set("access-control-allow-origin", origin)
+
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers })
 }
 
 const html = { "content-type": "text/html; charset=utf-8" }
@@ -119,7 +150,7 @@ export default {
 
     if (!startedAt) startedAt = Date.now()
 
-    const response = await dispatch(request, url, env)
+    const response = corsFor(await dispatch(request, url, env), request.headers.get("origin"), env)
 
     // One line per request, in JSON, so a log query can chart route, status and time without
     // reading prose. The route is the branch that answered, not the URL, so a query string and a

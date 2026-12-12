@@ -907,11 +907,79 @@ describe("errors and methods", () => {
     ]
 
     for (const path of paths) {
-      const response = await worker.fetch(new Request(`https://license.test${path}`, { method: "OPTIONS" }), env({}))
+      const response = await worker.fetch(
+        new Request(`https://license.test${path}`, { method: "OPTIONS", headers: { origin: "https://vintagecode.pages.dev" } }),
+        env({}),
+      )
 
       expect({ path, status: response.status }).toEqual({ path, status: 204 })
-      expect(response.headers.get("access-control-allow-origin")).toBe("*")
+      expect(response.headers.get("access-control-allow-origin")).toBe("https://vintagecode.pages.dev")
     }
+  })
+})
+
+describe("cors allow list", () => {
+  const get = (origin?: string) =>
+    worker.fetch(
+      new Request("https://license.test/health", origin === undefined ? {} : { headers: { origin } }),
+      env({}),
+    )
+
+  test("the download site is echoed back", async () => {
+    const response = await get("https://vintagecode.pages.dev")
+
+    expect(response.headers.get("access-control-allow-origin")).toBe("https://vintagecode.pages.dev")
+    expect(response.headers.get("vary")).toContain("origin")
+  })
+
+  test("the desktop renderer's own scheme is echoed back", async () => {
+    // The window loads from `oc://renderer`, so that is the origin its fetch sends. A file:// origin
+    // would be `null`, and the app is not loaded that way.
+    expect((await get("oc://renderer")).headers.get("access-control-allow-origin")).toBe("oc://renderer")
+    expect((await get("null")).headers.get("access-control-allow-origin")).toBeNull()
+  })
+
+  test("APP_ORIGIN adds a dev origin and nothing else", async () => {
+    const dev = await worker.fetch(
+      new Request("https://license.test/health", { headers: { origin: "http://localhost:5173" } }),
+      env({}, { APP_ORIGIN: "http://localhost:5173" }),
+    )
+
+    expect(dev.headers.get("access-control-allow-origin")).toBe("http://localhost:5173")
+
+    // A trailing comma or a space must not turn into an empty match that allows any page.
+    const blank = await worker.fetch(
+      new Request("https://license.test/health", { headers: { origin: "https://evil.example" } }),
+      env({}, { APP_ORIGIN: ", ," }),
+    )
+
+    expect(blank.headers.get("access-control-allow-origin")).toBeNull()
+  })
+
+  test("another site gets no allow-origin, though the answer is still served", async () => {
+    const response = await get("https://evil.example")
+
+    // CORS is the browser's rule, so the request still answers; the browser then refuses to hand the
+    // body to the page. No header means exactly that.
+    expect(response.status).toBe(200)
+    expect(response.headers.get("access-control-allow-origin")).toBeNull()
+  })
+
+  test("a client with no origin needs no header, so curl and support tools still work", async () => {
+    const response = await get()
+
+    expect(response.status).toBe(200)
+    expect(response.headers.get("access-control-allow-origin")).toBeNull()
+  })
+
+  test("a preflight from another site carries no allow-origin", async () => {
+    const response = await worker.fetch(
+      new Request("https://license.test/v1/activate", { method: "OPTIONS", headers: { origin: "https://evil.example" } }),
+      env({}),
+    )
+
+    expect(response.status).toBe(204)
+    expect(response.headers.get("access-control-allow-origin")).toBeNull()
   })
 })
 

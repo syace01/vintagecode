@@ -586,7 +586,20 @@ Any payment test with real money belongs here too, when one exists.
 82. [x] Add a test for CORS preflight on every route.
    Proof: `routes.test.ts` sends OPTIONS to all seven paths (six routes plus `/v1/key/...`) and expects
    204 with `access-control-allow-origin: *` each time.
-83. [ ] Allow only `vintagecode.pages.dev` and the app origin in CORS.
+83. [x] Allow only `vintagecode.pages.dev` and the app origin in CORS.
+    Proof: `access-control-allow-origin: *` is gone from the static headers. `corsFor` rebuilds every
+    answer with `vary: origin` and sets the allow-origin header only for `https://vintagecode.pages.dev`
+    or the desktop's own origin, which is `oc://renderer`: the window loads from that privileged
+    scheme (`main/windows/scheme.ts`), not from `file://`, so a `null` entry would have been wrong and
+    the gate would have failed CORS after the deploy. An optional `APP_ORIGIN` secret adds one more
+    origin for a dev renderer; blank entries are dropped, so a stray comma cannot match an empty
+    origin. A request with no origin (curl, a support script) still answers and simply carries no
+    header. Six cases: the site is echoed, the app scheme is echoed and `null` is not, `APP_ORIGIN`
+    adds its origin and a blank one matches nothing, another site gets 200 with no allow-origin, a
+    client with no origin gets none, and a preflight from another site carries none. The preflight
+    case from item 82 now sends the site origin. 157 keystore tests pass. Not deployed, so the live
+    worker still answers `*` until the next deploy, and the desktop origin was read from the code,
+    not observed in a running app.
 84. [ ] Add a per-key usage counter for gate completions.
 85. [x] Add a `/v1/key/:key` lookup that says if the key is live and when it ends.
    Proof: live `GET /v1/key/VC-KXA9R-...` answers `found:true, live:true, ends:"2027-12-11T03:20:06.962Z"`;

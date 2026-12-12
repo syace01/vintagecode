@@ -51,6 +51,7 @@ bunx wrangler secret put WORKINK_API_KEY             # Work.ink → For Develope
 bunx wrangler secret put WORKINK_LINK_ID             # optional, from the Work.ink dashboard
 bunx wrangler secret put HWID_SALT                   # optional; salts the device hash (see below)
 bunx wrangler secret put ADMIN_TOKEN                 # optional; the only credential /v1/revoke takes
+bunx wrangler secret put APP_ORIGIN                  # optional; extra CORS origin, for a dev renderer only
 bunx wrangler deploy
 ```
 
