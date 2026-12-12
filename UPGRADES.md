@@ -2926,7 +2926,9 @@ Any payment test with real money belongs here too, when one exists.
     `scripts/workflows.test.ts` fails if a release job writes the feed without publishing it.
     **A third gap, found and fixed the same day:** `site/updates/_redirects` is what turns the feed's bare
     `vintagecode-desktop-win-x64.exe` into a GitHub download, and it was edited by hand. It still named **v2.2.8** and an
-    older asset name, so the app would have fetched an older build than the feed advertised, or a 404. It is now written by
+    the older `VintageCode-Setup-...` asset name. **Measured 2026-12-12: the link still answers** — the feed and the tag
+    both say 2.2.8, and that asset exists (302 then 200) — so the download works today. The risk was the **next** release,
+    which moves the feed and leaves the link behind. It is now written by
     `push.ts` with the feed, from the same version (`src/script/redirects.ts`), and `scripts/redirects.test.ts` pins the
     lines: 7 cases, `7 pass`.
     **A fourth gap, fixed:** the workflow bumped the version, built, and never wrote that version back, so `main` stayed a
