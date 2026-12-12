@@ -842,22 +842,34 @@ Any payment test with real money belongs here too, when one exists.
     Proof: step 02 of `#key` in `site/index.html` now ends `It takes about a minute.` The number is not new:
     `docs/support.md` already says one gate costs about a minute of the person's time. Read back from the file;
     the page is not redeployed.
-136. [ ] Test the gate on a phone browser.
+136. [ ] **Blocked — needs a phone.** The gate is opened from the app, but the browser a phone runs and the
+    layout it shows are the test, and neither is on this machine.
 137. [ ] Make the site usable on a 360 px wide screen.
 138. [ ] Add a dark and light theme that follows the system.
-139. [ ] Add a favicon and an app icon that match.
+139. [x] Add a favicon and an app icon that match.
+    Proof: new `site/favicon.svg`: the same mark as `src/packages/desktop/icons/prod/icon.png` (dark rounded
+    square, cyan V, amber bar under it). All three pages carry `<link rel="icon" href="favicon.svg"
+    type="image/svg+xml">`. Checked: the SVG parses, it renders through sharp at 256 px, and the rendered
+    PNG was opened beside the app icon and looks the same. Not seen in a browser tab.
 140. [x] Add a PNG share image 1200×630.
     Proof: `bun scripts/make-share.ts` renders `site/share.svg` through sharp and answers
     `share card: 1200x630 png, 73221 bytes`, then exits non-zero if either side is wrong. The file was opened
     and read, so the text is known to have rendered and not to be a blank frame.
-141. [ ] Add page titles and descriptions that say "free coding agent".
-142. [ ] Add a sitemap and a robots file that allows all.
+141. [x] Add page titles and descriptions that say "free coding agent".
+    Proof: the home page title is `VintageCode — a free desktop coding agent`; the seats page description now
+    reads `How a key works in VintageCode, a free desktop coding agent: ...`; the changelog description now
+    reads `What changed in each version of VintageCode, a free desktop coding agent, newest first.` Read back
+    from the three files.
+142. [x] Add a sitemap and a robots file that allows all.
+    Proof: new `site/sitemap.xml` with three URLs (`/`, `seats.html`, `changelog.html`) and new
+    `site/robots.txt` with `User-agent: *`, `Allow: /` and the sitemap line. The sitemap parses as XML and
+    holds three entries. Not live: a Pages deploy is needed before a crawler can read either file.
 143. [ ] Check the site with PageSpeed and fix the top 3 issues.
 144. [x] Keep the site under 100 KB total.
-    Proof: the seven files in `site/` add to 97,629 bytes (`changelog.html` 2,367, `index.html` 6,792,
-    `seats.html` 5,726, `style.css` 6,937, `share.svg` 1,894, `share.png` 73,221, `_headers` 692). The PNG is
-    the card a post attaches and no page loads it, so all three pages plus the stylesheet are 21,822 bytes
-    (about 22 KB).
+    Proof: the ten files in `site/` add to 98,981 bytes (`changelog.html` 2,479, `index.html` 6,856,
+    `seats.html` 5,822, `style.css` 6,937, `favicon.svg` 384, `share.svg` 1,894, `share.png` 73,221,
+    `robots.txt` 75, `sitemap.xml` 621, `_headers` 692). The PNG is the card a post attaches and no page loads
+    it, so the three pages, the stylesheet and the favicon are 22,478 bytes (about 22 KB).
 145. [ ] Add a short "how the key works" diagram in plain HTML.
 146. [ ] Add a receipt of which version the user runs, in the key email.
 147. [ ] Write a rule: no ads inside the app, the gate is the only door.
