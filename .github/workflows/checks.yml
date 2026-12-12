@@ -1,0 +1,31 @@
+name: checks
+
+# Two rules that cost a second and catch what a review misses: a key pasted into the repository, and a user string
+# written straight into a screen so no translator can find it. Both run on every push and every pull request.
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  rules:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: No secret shape in a tracked file
+        run: bun scripts/check-secrets.ts
+
+      - name: No user text outside the dictionary
+        run: bun scripts/check-user-strings.ts
+
+      - name: The rules still catch a sample they should
+        run: bun test ./scripts

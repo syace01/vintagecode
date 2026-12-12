@@ -2305,8 +2305,18 @@ Any payment test with real money belongs here too, when one exists.
 634. [x] Add a test that no error body holds a stack trace.
     Proof: same file: the bodies of a 404, a 405 and a 503 (the last from a database that throws) hold no `.ts:`, no
     ` at ` and no `stack`.
-635. [ ] Add a test that every user string is in the strings file.
-636. [ ] Add a lint rule that bans a hardcoded user string in components.
+635. [x] Add a test that every user string is in the strings file.
+    Proof: two guards. `renderer/license/strings.test.ts` already reads every licence file and checks that each key it
+    asks for exists in `runtime/i18n/en.ts`, and that the gate asks for keys rather than raw text (60 `t("license…")`
+    calls). New `scripts/check-user-strings.test.ts` walks every `.tsx` view in the desktop renderer and reports text a
+    person would see: a text node between tags, or a `title`, `placeholder`, `alt` or `aria-label` with words. The real
+    views answer `No user text outside the dictionary in 7 view(s)`. `bun test ./scripts`: `30 pass, 0 fail`.
+636. [x] Add a lint rule that bans a hardcoded user string in components.
+    Proof: new `scripts/check-user-strings.ts` is the rule: it exits 1 and names file, line and text for every string a
+    person would see that the dictionary cannot translate. Tags, class names, URLs and comments are not reported. New
+    `.github/workflows/checks.yml` runs it, the secret scan and their tests on every push and pull request. Two of its
+    findings on the first run were false (a URL in a comment, and a `t()` key from the app's own dictionary), so the
+    rule now skips comment lines and drops the key check — the licence folder's own test already guards its keys.
 637. [ ] Add a test that the app version matches `latest.yml`.
 638. [ ] Add a test that the release tag matches the app version.
 639. [ ] Add a test that `site/updates/_redirects` holds the current tag.
