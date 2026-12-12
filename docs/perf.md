@@ -25,11 +25,24 @@ number: a first launch on a cold GPU cache is not the number a returning user se
 | --- | --- | --- |
 | 701 | first window time, 3 runs | `window` − `entry`, and `visible` − `entry` |
 | 702 | the same, under 2 s | the number above |
-| 703–704 | memory after 10 minutes | Task Manager → Details → the app processes, summed |
+| 703–704 | memory after 10 minutes | `scripts/profile-idle.ps1`, which reads the same number Task Manager shows |
 | 705–707 | installer size and its contents | `bun scripts/build-report.ts`; unpack with 7-Zip to see inside |
 | 723–725 | file scan for a folder of 10,000 files | a generated folder, a stopwatch, and the scan log |
 | 726–728 | diff view of a 5,000-line file | open one, and read the log timings |
 | 729–734 | start budget | the same marks as 701 |
+
+## Three memory numbers, and only one of them is the cost
+
+`scripts/profile-idle.ps1` prints all three, because they answer different questions:
+
+| column | what it is | from the same run, 2026-12-12 |
+| --- | --- | --- |
+| Task Manager | private working set, the app's own pages; this is the Memory column a person reads | **168.5 MB** |
+| private | private bytes committed, including pages swapped out | 283.0 MB |
+| working set | everything mapped, including DLL pages shared with the other four processes | 488.8 MB |
+
+Summing the working set across five processes counts the same shared pages five times. The crashpad handler shows it
+plainly: **82.5 MB** mapped, **4.6 MB** of its own. Use the first column for lines 703–704.
 
 ## What "keep it there" means (line 732)
 

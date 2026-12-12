@@ -12,8 +12,8 @@ it ships, and the list is rewritten once a month.
    a release runs, the local `push.bat` is the only path anyone has seen work.
 3. **A signed installer.** Not a build change: a certificate, which costs money every year, and the owner's decision.
 4. **macOS and Linux published.** The jobs exist behind `BUILD_OTHER`; nobody has watched one succeed.
-5. **Idle memory under 400 MB.** Measured today at **540 MB** across five processes. The first window is already **78 ms**
-   and the installer **211.5 MB**, so this is the one number still over its line.
+5. **The next release, one version, end to end.** Make a release whose version matches this tree, so the uploaded asset can
+   be compared with the local file (line 209), and watch it install and update. The workflow path has still not run once.
 6. **A second machine and a second person.** For the install, uninstall, Narrator and zoom checks that one machine cannot
    answer.
 

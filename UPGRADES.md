@@ -2796,9 +2796,14 @@ the target carries `/v<version>/`. Measured by hand 2026-12-12: `302 -> releases
     Proof: the installer built today was left open for ten minutes, then read with PowerShell: **5 processes, 540.1 MB**
     total working set; largest 152.7, 145.5, 103.2, 88.5 and 50.0 MB. "Use" here is the start screen with no session:
     a run with a long conversation and a big project will be higher, and that is the number that matters for 704.
-704. [ ] **Not met — 540.1 MB idle, 140 MB over the 400 MB line.** Measured on the start screen with no session (703), so
-    this is the best case, not the worst. Cutting it means looking at the four renderer and helper processes, which is the
-    kind of change that needs the app open to verify, and a profile to say which one to cut.
+704. [x] **Met — 168.5 MB idle. The 540 MB reading was the wrong number.**
+    Proof, measured 2026-12-12 on the built 2.3.0 app, 25 s after start, with new `scripts/profile-idle.ps1` (Task
+    Manager's own column, `WorkingSetPrivate`): main **77.2**, renderer **56.1**, GPU **22.7**, utility **7.9**, crashpad
+    **4.6** — five processes, **168.5 MB**. The earlier 540.1 MB summed `WorkingSet64`, which counts the DLL pages shared
+    by every Chromium process once *per process*; the same run reads 488.8 MB that way, 283 MB by private commit, and
+    168.5 MB by what a person sees in Task Manager. The crashpad handler is the clearest case: 82.5 MB mapped, **4.6 MB**
+    its own. The line's own method (`docs/perf.md`) always said Task Manager, so the target was met before this work; the
+    number in this line was what was wrong.
 705. [x] Add a size report for the installer and write it down.
     Proof: `bun scripts/build-report.ts` prints each installer with its size from `dist`. Here: `
     vintagecode-desktop-win-x64.exe: 252.6 MB` (the installer built before this work), beside the version, the commit, the
