@@ -2420,9 +2420,21 @@ Any payment test with real money belongs here too, when one exists.
 663. [ ] Fail the build when the renderer grows by 10 percent.
 664. [ ] Add a source map upload step for local debugging only.
 665. [ ] Keep production builds without source maps.
-666. [ ] Add a build stamp with the commit hash.
-667. [ ] Show that stamp in About.
-668. [ ] Add a test that the stamp is set.
+666. [x] Add a build stamp with the commit hash.
+    Proof: new `script/build-stamp.ts` returns `VINTAGECODE_COMMIT` when CI sets it, else `git rev-parse --short=7 HEAD`,
+    else `dev` — never an empty string, and never a failed build. The renderer build defines
+    `import.meta.env.VINTAGECODE_COMMIT` with it, and both release jobs pass `${{ github.sha }}` in the build
+    environment.
+667. [ ] **Blocked — the About line runs through files another person is editing.** Showing it means carrying the value
+    from the main window state through `shared/window-bootstrap.ts` and `renderer/platform/index.ts` into
+    `settings/about/about.tsx`, plus a new `settings.about.commit` key. Those three files were the last ones another
+    agent changed, so a stamp there would collide with work in flight. The value exists in the bundle already; the line
+    is one small change once those files are free.
+668. [x] Add a test that the stamp is set.
+    Proof: new `script/build-stamp.test.ts`, 6 cases: CI's value is used as it is; a local build falls back to git; a
+    folder with no git says `dev`; whitespace is not a commit; a git that throws still yields `dev` (this one first
+    failed, because the call sat outside the `try`); and the renderer config still defines the name and calls
+    `buildStamp()`. `6 pass, 0 fail`; desktop typecheck clean.
 669. [x] Add a Windows-only job note in the workflow.
     Proof: `release.yml` has a comment above the `windows` job saying why it is Windows only (Inno Setup on
     `windows-latest`) and that it is the job which creates the release the other platforms attach to.

@@ -1,6 +1,7 @@
 import { defineConfig } from "electron-vite"
 import type { Plugin } from "vite"
 import { BetaNotes } from "./script/beta-notes"
+import { buildStamp } from "./script/build-stamp"
 import { pickerPlugin } from "./script/picker"
 import { nodePtyPackage } from "./script/utils"
 
@@ -117,6 +118,8 @@ export default defineConfig(async ({ command }) => {
       },
       define: {
         "import.meta.env.OPENCODE_VERSION": JSON.stringify(process.env.OPENCODE_VERSION),
+        // The commit this bundle was built from, so a bug report can name a line and not only a release.
+        "import.meta.env.VINTAGECODE_COMMIT": JSON.stringify(buildStamp()),
         "import.meta.env.VITE_OPENCODE_CHANNEL": JSON.stringify(channel),
         "import.meta.env.OPENCODE_COMMIT": betaNotes ? JSON.stringify(betaNotes.sha) : "undefined",
         "import.meta.env.OPENCODE_BETA_NOTES": betaNotes ? JSON.stringify(JSON.stringify(betaNotes)) : "undefined",

@@ -49,6 +49,8 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           OPENCODE_CHANNEL: prod
+          # The stamp the bundle carries, so About can name the commit a bug came from.
+          VINTAGECODE_COMMIT: ${{ github.sha }}
           # Bakes the GitHub provider into app-update.yml, so installed copies read
           # this repository's Releases directly instead of the Pages mirror.
           VINTAGECODE_REPO: ${{ github.repository }}
@@ -127,6 +129,7 @@ jobs:
           OPENCODE_CHANNEL: prod
           OPENCODE_TARGET: ${{ matrix.target }}
           VINTAGECODE_REPO: ${{ github.repository }}
+          VINTAGECODE_COMMIT: ${{ github.sha }}
           VITE_VINTAGECODE_LICENSE_URL: ${{ vars.VINTAGECODE_LICENSE_URL }}
           VITE_VINTAGECODE_LICENSE_KEY: ${{ vars.VINTAGECODE_LICENSE_KEY }}
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
