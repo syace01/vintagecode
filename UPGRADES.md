@@ -914,7 +914,12 @@ the target carries `/v<version>/`. Measured by hand 2026-12-12: `302 -> releases
     `app.asar`, `app.asar.unpacked`, `app-update.yml`, `elevate.exe`, `opencode-cli.exe` and `opencode-cli.version`
     (2026-12-12, on the 2.3.0 build).
 235. [ ] Add a scan of the packaged app for secrets before upload.
-236. [ ] Add a smoke run of the unpacked app (`--version`) after the build.
+236. [x] Add a smoke run of the unpacked app (`--version`) after the build.
+    Proof: `scripts/check-installer.ts` runs the bundled engine once and compares its own answer with
+    `opencode-cli.version`. Measured 2026-12-12: `engine: opencode v0.0.0-main-202612120137 (marker
+    0.0.0-main-202612120137)`. **Not the app**: `VintageCode.exe --version` starts the window and answers nothing — it held
+    the terminal for 120 s and had to be killed — so the smoke run asks the engine, which answers in about a second.
+    `scripts/check-installer.test.ts`: 17 cases, `17 pass`.
 237. [ ] Add the download count from the GitHub API to a weekly note.
 238. [ ] Add a mirror link on the site, in case GitHub is blocked.
 239. [ ] Test the download on a clean browser with no GitHub login.

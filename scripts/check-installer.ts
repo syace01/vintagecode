@@ -83,6 +83,38 @@ export function checkUpdater(updater: { url?: string; channel?: string } | undef
   ].filter((problem): problem is string => problem !== undefined)
 }
 
+/** The engine's own answer against the marker file beside it. A mismatch is an app that reports one version and runs another. */
+export function compareEngine(printed: string, marker: string) {
+  const problems: string[] = []
+
+  if (marker.length === 0) problems.push("opencode-cli.version is empty")
+  if (printed.length === 0) problems.push("the bundled CLI printed no version")
+  else if (marker.length > 0 && !printed.includes(marker)) problems.push(`the CLI prints "${printed}", the marker says "${marker}"`)
+
+  return problems
+}
+
+/**
+ * Run the bundled engine once. Not the app: `VintageCode.exe --version` launches the window and does not answer (measured
+ * 2026-12-12: it held the terminal for 120 s), so the smoke run asks the engine, which answers in about a second.
+ */
+export function engineSmoke(dir = join(DIST, "win-unpacked", "resources")) {
+  const bin = join(dir, process.platform === "win32" ? "opencode-cli.exe" : "opencode-cli")
+  const file = join(dir, "opencode-cli.version")
+
+  if (!existsSync(bin)) return { printed: "", marker: "", problems: ["the app carries no bundled CLI"] }
+  if (!existsSync(file)) return { printed: "", marker: "", problems: ["the app carries no opencode-cli.version"] }
+
+  const run = spawnSync(bin, ["--version"], { encoding: "utf8", timeout: 20_000 })
+  const printed = (run.stdout ?? "").trim()
+  const marker = readFileSync(file, "utf8").trim()
+  const problems = compareEngine(printed, marker)
+
+  if (run.status !== 0) problems.push(`the CLI exited ${run.status ?? "without a status"}`)
+
+  return { printed, marker, problems }
+}
+
 /** The four values, read from the file's version resource with PowerShell. */
 function versionInfo(path: string) {
   const script = [
@@ -122,8 +154,11 @@ if (import.meta.main) {
   console.log(`${path.split(/[\\/]/).pop()}  ${result.mb.toFixed(1)} MB  "${info.productName}"  ${info.fileVersion}`)
 
   const updater = checkUpdater(readUpdater(), publishedFeed())
+  const engine = engineSmoke()
 
-  result.problems.push(...updater)
+  result.problems.push(...updater, ...engine.problems)
+
+  if (engine.printed) console.log(`engine: ${engine.printed} (marker ${engine.marker})`)
 
   if (result.problems.length > 0) {
     for (const problem of result.problems) console.error(`- ${problem}`)

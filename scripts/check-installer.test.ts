@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test"
 import { writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { check, checkUpdater, installers, NAMES, publishedFeed, readUpdater } from "./check-installer"
+import { check, checkUpdater, compareEngine, engineSmoke, installers, NAMES, publishedFeed, readUpdater } from "./check-installer"
 
 const good = { path: "x.exe", bytes: 211.5 * 1024 * 1024, productName: "VintageCode", fileVersion: "2.3.0" }
 
@@ -75,6 +75,25 @@ describe("the feed an installed copy asks", () => {
 
   test("no app-update.yml at all is a problem, not a pass", () => {
     expect(checkUpdater(undefined, expected)).toEqual(["the app carries no app-update.yml"])
+  })
+})
+
+describe("the bundled engine", () => {
+  test("the CLI's own answer and the marker file agree", () => {
+    expect(compareEngine("opencode v0.0.0-main-202612120137", "0.0.0-main-202612120137")).toEqual([])
+  })
+
+  test("a mismatch names both versions", () => {
+    expect(compareEngine("opencode v1.0.0", "2.0.0").join(" ")).toContain('the CLI prints "opencode v1.0.0", the marker says "2.0.0"')
+  })
+
+  test("an empty marker is a problem, and so is silence", () => {
+    expect(compareEngine("opencode v1", "")).toContain("opencode-cli.version is empty")
+    expect(compareEngine("", "1.0.0")).toContain("the bundled CLI printed no version")
+  })
+
+  test("a folder with no engine says so, instead of passing", () => {
+    expect(engineSmoke(join(import.meta.dir, "no-such-resources")).problems).toEqual(["the app carries no bundled CLI"])
   })
 })
 
