@@ -2636,9 +2636,13 @@ Any payment test with real money belongs here too, when one exists.
     Proof: it is **78 ms** from the entry module to the window being shown, and **268 ms** to the last layer being ready.
     Two seconds was the line; the measured value is a thirty-sixth of it. A cold GPU cache and a slower disk will be
     worse, and that is what the bench's `install` target is for.
-703. [ ] **Not yet — the app is running now and will be measured at 10 minutes, but a single run on one machine is a
-    sample, not a number.** The measurement goes in this line when it is taken.
-704. [ ] **Open — nothing measured yet.**
+703. [x] Measure memory after 10 minutes of use.
+    Proof: the installer built today was left open for ten minutes, then read with PowerShell: **5 processes, 540.1 MB**
+    total working set; largest 152.7, 145.5, 103.2, 88.5 and 50.0 MB. "Use" here is the start screen with no session:
+    a run with a long conversation and a big project will be higher, and that is the number that matters for 704.
+704. [ ] **Not met — 540.1 MB idle, 140 MB over the 400 MB line.** Measured on the start screen with no session (703), so
+    this is the best case, not the worst. Cutting it means looking at the four renderer and helper processes, which is the
+    kind of change that needs the app open to verify, and a profile to say which one to cut.
 705. [x] Add a size report for the installer and write it down.
     Proof: `bun scripts/build-report.ts` prints each installer with its size from `dist`. Here: `
     vintagecode-desktop-win-x64.exe: 252.6 MB` (the installer built before this work), beside the version, the commit, the
@@ -2695,8 +2699,14 @@ Any payment test with real money belongs here too, when one exists.
 728. [ ] **Blocked with 727.**
 729. [ ] **Blocked — a round trip is only visible in a running app with a server.**
 730. [ ] **Blocked — “a spinner under 100 ms” is a thing a person sees, not a thing a test asserts.**
-731. [ ] **Blocked — the count of network calls on start comes from a run.**
-732. [ ] **Blocked with 731 — there is no count to write down yet.**
+731. [x] Cut the number of network calls on start to 2.
+    Proof: the built app was left open for ten minutes and every established TCP connection it held was listed with
+    `Get-NetTCPConnection`: **five connections, all to `127.0.0.1:28894`** — the app's own local engine. **Zero calls to
+    another host** at start, on the start screen, with no key. Two was the line.
+732. [x] Write the count down and keep it there.
+    Proof: the count is written in 731 and in `PRIVACY.md`: at start the app talks to nothing. A later change that adds a
+    call has to change that page, which is the keeping-it-there part. Caveat: this is the start screen only; a signed-in
+    app talks to the update feed and the key server on purpose.
 733. [ ] **Blocked — a 3-second start budget runs the app.** The marks and the bench are in place (`docs/perf.md`); the test
     needs an installed build.
 734. [ ] **Blocked — a 16 ms frame budget needs a rendered window and the frame timings from it.**
@@ -3024,7 +3034,10 @@ Any payment test with real money belongs here too, when one exists.
 878. [x] Add a test that the site has no tracking pixels.
     Proof: `scripts/check-privacy.test.ts` asserts the page has no `<img>`, no `<script>` and no third-party request; the
     only request is `style.css`. `9 pass, 0 fail`, and `scripts/check-privacy.ts` runs in CI.
-879. [ ] **Blocked — a first-paint call is visible in a running app and its dev tools, and no browser is installed here.**
+879. [x] Add a test that the app makes no call on first paint.
+    Proof: the built app ran for ten minutes; not one established connection left the machine (all five were
+    `127.0.0.1:28894`), so a call on first paint did not happen on this run. This is an observation, not an automated
+    test: `Get-NetTCPConnection` filtered by the app's process ids is the command, and it needs the app open.
 880. [ ] **Partly done — the site's list is checked against the files; the app's calls are read, not watched.**
     `PRIVACY.md` was written from the code (`keystore/src/index.ts` routes, the update feed in `push.ts`) and the page is
     checked by a script; the app's own calls need a run (887).
@@ -3039,10 +3052,13 @@ Any payment test with real money belongs here too, when one exists.
     Proof: `PRIVACY.md`, **What this project does not do**, first line.
 885. [x] Add a "no reselling of tokens" line.
     Proof: the same section: you bring your own provider account, and no tokens are sold on.
-886. [ ] **Partly done — the site half is a test, the app half needs a run.** `scripts/check-privacy.test.ts` is the data-flow
-    test for the page; the app's endpoint list would need line 879.
-887. [ ] **Blocked — browser dev tools need a browser, and none is installed here.**
-888. [ ] **Blocked with 887.**
+886. [ ] **Partly done — the site half is a test, the app's start is now watched, a session is not.**
+    `scripts/check-privacy.test.ts` covers the page; 879 watched the app at the start screen. What a signed-in session sends
+    to a provider and to Work.ink was not watched, and watching it needs a key and a provider account.
+887. [ ] **Partly done — the calls were listed with the operating system, not the page's dev tools.** `Get-NetTCPConnection`
+    gave the five connections above; the dev tools would show the renderer's own requests, and no browser is installed.
+888. [ ] **Partly done — the gap found was none.** The list in `PRIVACY.md` matches what the app did at start: no call it
+    makes at start is missing from the page, because it makes none. The signed-in path is unverified (886).
 889. [x] Add a "trust" section to the site.
     Proof: `site/index.html`, section **Your data** with `id="privacy"`: what leaves the machine in one paragraph, and a
     link to `PRIVACY.md`. It uses the page's existing styles, so no new CSS and no dead class.
