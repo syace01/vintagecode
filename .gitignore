@@ -43,3 +43,4 @@ freebuff-watchdog.js
 watchdog/
 logs/
 build-offline.log
+build-installer.log

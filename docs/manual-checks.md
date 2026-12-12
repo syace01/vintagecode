@@ -28,8 +28,10 @@ repository. Run the list before a release; write the date and the build beside e
 
 ## The machine these checks have run on
 
-- **Windows 10, version 10.0.19045** (22H2), x64. A renderer build and the whole script suite run here; the installer build
-  was made here before this list existed.
+- **Windows 10, version 10.0.19045** (22H2), x64. A renderer build and the whole script suite run here, and a full
+  installer build was made here on 2026-12-11: **2 m 8.9 s** for build and package, installer **237.1 MB**, exit 0.
+- That build used `OPENCODE_CHANNEL=dev`, so its name is **VintageCode Dev** and its data folder is the dev one. A prod
+  build needs the CLI in `src/packages/cli/dist`, which was empty.
 - Windows 11, a fresh user account, no GPU drivers and antivirus on: **not tested.** Those are separate lines in
   `UPGRADES.md` for that reason.
 

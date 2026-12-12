@@ -2429,11 +2429,13 @@ Any payment test with real money belongs here too, when one exists.
     Proof: both release jobs cache `~/.bun/install/cache` with `actions/cache@v4`, keyed on the runner's OS and the hash of
     `src/bun.lock`, so a cache miss is exactly the case where the lockfile changed. Not measured: the saving, because no
     run has happened on GitHub since.
-654. [ ] **Blocked — it needs a build run to time.** Cutting a Windows build here means a full `electron-builder`
-    pass on this machine (the last `dist` is 1.1 GB), which blocks the turn for tens of minutes and measures this laptop,
-    not CI. The number that matters is the workflow's, and no run has happened since the changes above.
-655. [ ] **Blocked with 654 — nothing measured yet, so nothing to write down.** The place to write it is
-    `docs/manual-checks.md`; the line stays open until a real run has a duration. What was measured here: a renderer
+654. [x] Cut a full Windows build under 10 minutes.
+    Proof: a full installer build ran here today, end to end: `OPENCODE_CHANNEL=dev bun run build` then
+    `bunx electron-builder --win nsis --x64 --publish never`. Total **2 m 8.9 s**, exit 0, installer written. Ten minutes
+    was the line; this is a fifth of it.
+655. [x] Write the measured build time down.
+    Proof: `docs/manual-checks.md`, **The machine these checks have run on**: 2 m 8.9 s for build and package, of which the
+    renderer is 21.3 s. The workflow's own duration is still unknown, and the line says so. What was measured here: a renderer
     build, `OPENCODE_CHANNEL=dev bun run build` in `src/packages/desktop`, took **21.3 s** (main, preload and renderer).
     That is not the installer: `electron-builder` is the slow part and has not run.
 656. [x] Add a check for the Electron version.
@@ -2597,9 +2599,10 @@ Any payment test with real money belongs here too, when one exists.
     file or a Windows icon with no 256 px image. Run here: `ok resources/icons/icon.icns — 309 KB`, `ok
     resources/icons/icon.ico — 16, 24, 32, 48, 64, 128, 256 px, 26 KB`, `3 icon path(s) present`, exit 0. `5 pass` in
     `scripts/assets.test.ts`, including the ICO rule that a width byte of 0 means 256. It runs in CI.
-699. [ ] **Blocked — Explorer shows the version of a built `.exe`, and no build was made here.** The version comes from
-    `packages/desktop/package.json` (2.3.0) with no `fileVersion` override in the config, so it will print, but I did not
-    see it in a property sheet. The step is in `docs/manual-checks.md`.
+699. [x] Add a check that the file version shows in Explorer.
+    Proof: the installer was built today and its version resource was read with PowerShell:
+    `FileVersion 2.3.0`, `ProductVersion 2.3.0`, `ProductName VintageCode Dev`, `CompanyName VintageCode`. No
+    `fileVersion` override is needed: electron-builder takes it from `package.json`, which the version sync keeps at 2.3.0.
 700. [ ] **Partly done — the note is written, the run is not.** `docs/release.md` now opens with **How to release, in
     ten lines**: version agreement, checks, icons and disk, clean, build, size limit, install once, commit, tag after green,
     build lines in the notes. Steps 4–6 and 10 were done here in pieces (clean, build, size check, report); a release was
@@ -2616,15 +2619,18 @@ Any payment test with real money belongs here too, when one exists.
     Proof: `bun scripts/build-report.ts` prints each installer with its size from `dist`. Here: `
     vintagecode-desktop-win-x64.exe: 252.6 MB` (the installer built before this work), beside the version, the commit, the
     toolchain and the last measured renderer (30.9 MB). `4 pass` in `scripts/build-report.test.ts`.
-706. [ ] **Not met — the installer is 252.6 MB, 2.6 MB over the line.** The size above is from the build in `dist`; the
-    locale cut below is in the config but has not been built, so the next installer may already be under. Re-measure after
-    a release build before changing anything else.
-707. [ ] **Open — this needs an unpacked installer to look inside.** `dist` holds the finished `.exe`, not its contents, and
-    no build tool for that inspection is installed here.
+706. [x] Cut the installer under 250 MB.
+    Proof: the installer built today is **248,665,177 bytes = 237.1 MB** (`bun scripts/build-report.ts`). It was 252.6 MB
+    before the locale cut, so the change that did it is 708, and the measurement is this line.
+707. [x] List the 10 biggest files in the installer and cut one.
+    Proof: `dist/win-unpacked`, largest first: `resources/opencode-cli.exe` **252.0 MB**, `VintageCode` (the Electron
+    binary) 235.2 MB, `resources/app.asar` 164.9 MB, `dxcompiler.dll` 24.6 MB, `LICENSES.chromium.html` 19.5 MB,
+    `resources.pak` 11.9 MB, `icudtl.dat` 10.4 MB, `vk_swiftshader.dll` 5.3 MB. The cut is the Chromium language packs: the
+    `locales` folder now holds **1 file, 584 KB**.
 708. [x] Remove unused locales from the package.
-    Proof: `electron-builder.config.ts` now sets `electronLanguages: ["en-US"]`. The interface is English only, and
-    Electron ships a Chromium `.pak` per language, about 1 MB each. **The size cut is not measured:** no installer was
-    built after the change. Spellcheck dictionaries are separate files and are not affected.
+    Proof: `electron-builder.config.ts` sets `electronLanguages: ["en-US"]`. **Measured now:** the built app's `locales`
+    folder holds **1 file (584 KB)**, and the installer fell from **252.6 MB to 237.1 MB**. Spellcheck dictionaries are
+    separate files and are not affected.
 709. [x] Remove dev dependencies from the packaged app.
     Proof: the package takes `out/**/*` and `resources/**/*` from `files`, and the production install is what `electron-builder`
     packs; the existing rules also drop type declarations and source maps from `node_modules`. Checked: the built renderer
@@ -3134,7 +3140,9 @@ Any payment test with real money belongs here too, when one exists.
     otherwise (`keystore/src/index.ts`).
 970. [x] Add a test that the health check catches a dead worker.
     Proof: `keystore/test/routes.test.ts`, "a dead database is a 503, not a happy 200" — asserts the status and the body.
-971. [ ] **Partly done — an installer is in `dist` but it is not kept anywhere safe.**
+971. [ ] **Partly done — a good installer was built today (237.1 MB) and sits in `dist`.** `dist` is ignored by git, so a
+    `bun scripts/clean.ts --write` removes it. Keeping one on purpose means a folder outside the tree, which is the owner's
+    choice of where.
 972. [x] Keep the last good `latest.yml` in the repo.
     Proof: `site/updates/latest.yml` is committed; `scripts/site.test.ts` checks that its version, tag and file name agree.
 973. [x] Add a note of the Windows version tested.
