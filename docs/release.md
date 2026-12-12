@@ -56,6 +56,11 @@ It prints the size, the product name and the file version, and fails on the wron
 The local path is the one that has worked so far. The workflow is the one that runs without a person. When they disagree,
 the local build is the truth and the workflow is the bug.
 
+## Before a release, on every push
+
+`checks.yml` runs the privacy, docs, a11y, CSS, icon, version, toolchain, secret and user string checks, `bun test ./scripts`,
+the desktop typecheck, and the key store tests. All of them must pass before a tag is worth making.
+
 # A runner on this machine
 
 A workflow can be run locally with `act` (`brew install act`, `choco install act-cli`), but it needs Docker, and a Windows
