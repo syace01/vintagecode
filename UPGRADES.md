@@ -764,10 +764,15 @@ Any payment test with real money belongs here too, when one exists.
     dead database is a 500. Keystore suite `190 pass, 0 fail`; `bun run scan` reports 30,630 bytes and
     no secret shape. Not deployed, so the live worker does not answer the route yet: that waits for a
     yes.
-114. [ ] Add a supporter badge in the app for paid keys.
-115. [ ] Write the refund rule before any sale.
-116. [ ] Add a simple invoice text a buyer can keep.
-117. [ ] Add a terms line that the key is per person and 3 devices.
+114. [ ] **Blocked — waits on 110.** A badge marks a key bought with money, and no key has been bought yet.
+115. [ ] **Blocked — a promise about money is the owner's call.** A refund rule says what is returned and
+    when, so it needs the person who takes the payment.
+116. [ ] **Blocked — waits on 110.** An invoice names a real sale, and there is no sale path yet.
+117. [x] Add a terms line that the key is per person and 3 devices.
+    Proof: `site/index.html` now has, under the three steps in `#key`, `Terms: one key is for one person, on
+    up to three devices. Please do not share it. A shared key fills its seats, and the fourth device is
+    refused.` The three-device limit is the one the worker enforces (`KEY_DEVICE_LIMIT`, item 13). Read
+    back from the file; the page was not redeployed, so vintagecode.pages.dev does not show the line yet.
 118. [ ] Add a page that explains the 3-seat rule with a picture.
 119. [ ] Add a "my key" email option: key sent to an address after a sale.
 120. [ ] Keep no email for gate users.
