@@ -2171,13 +2171,27 @@ Any payment test with real money belongs here too, when one exists.
 607. [ ] Add a test for the gate with a 30-second network stall.
 608. [ ] Add a test for the gate with a 500 answer.
 609. [ ] Add a test for the gate with a bad JSON answer.
-610. [ ] Add a test for a lease whose payload field order changed.
-611. [ ] Add a test for a lease with extra fields.
-612. [ ] Add a test for a lease with a missing field.
-613. [ ] Add a test for base64url padding variants.
-614. [ ] Add a test with a signature of the wrong length.
-615. [ ] Add a test with a 1-byte payload.
-616. [ ] Add a test with a 100 KB payload.
+610. [x] Add a test for a lease whose payload field order changed.
+    Proof: new `renderer/license/verify-payload.test.ts`, "a payload whose fields were written in another order still
+    verifies": the same claims with sorted keys, signed over those bytes, open. The signature covers the bytes, so no
+    canonical form is needed. `9 pass, 0 fail` in the file.
+611. [x] Add a test for a lease with extra fields.
+    Proof: same file: a payload with `seat: 2` verifies, and the extra field is still in `claims` afterwards, so a new
+    field can ship before the app that reads it.
+612. [x] Add a test for a lease with a missing field.
+    Proof: two cases: no `hwid` fails with reason `device` (the app has an id to compare); no `exp` fails with
+    `malformed`, so a lease with no end is not endless.
+613. [x] Add a test for base64url padding variants.
+    Proof: same file: a token with no padding, a padded payload and a padded signature all open, because the decoder
+    pads to the next multiple of four either way.
+614. [x] Add a test with a signature of the wrong length.
+    Proof: a 16-byte signature and a 65-byte one both answer `signature`, so the maths never sees a short or long one.
+    (`verify.test.ts` already had the truncated case.)
+615. [x] Add a test with a 1-byte payload.
+    Proof: a payload of one byte answers `malformed`, not a crash.
+616. [x] Add a test with a 100 KB payload.
+    Proof: two cases: 100 KB of valid claims with a padding field verifies (about 75 ms, so size alone is not a
+    refusal); 100 KB of nonsense answers `malformed` with a reason and no stack trace.
 617. [ ] Add a fuzz test for the lease parser.
 618. [ ] Run the fuzzer for 10 minutes and fix what it finds.
 619. [ ] Add a test that the ladder gives 24, 36, 42 in that order.
