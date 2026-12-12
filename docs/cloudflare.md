@@ -1,7 +1,11 @@
 # Cloudflare: what this project uses, and every setting
 
-One worker, one database, one Pages project. A short list is a list you can read at a glance, and a project you forget you
-own is a project that bills you later.
+One worker, one database, and — as of 2026-12-12 — **two** Pages projects, not one. A short list is a list you can read at
+a glance, and a project you forget you own is a project that bills you later.
+
+`docs/live.md` has the evidence: this repository deploys only the feed (`site/updates`) to `vintagecode-updates`, and the
+landing page at `vintagecode.pages.dev` is served by a second project that nothing in this tree deploys. Until those are one
+project, `site/_headers` (CSP, HSTS) never reaches a browser.
 
 ## The three things
 
@@ -9,7 +13,8 @@ own is a project that bills you later.
 | --- | --- | --- |
 | Worker | from `keystore/wrangler.jsonc` (`name`) | `keystore/wrangler.jsonc` |
 | D1 database | `vintagecode-license`, id in `database_id` | `keystore/wrangler.jsonc` |
-| Pages project | `vintagecode-updates` | `PROJECT` in `src/script/push.ts` |
+| Pages project | `vintagecode-updates` (feed only) | `PROJECT` in `src/script/push.ts` |
+| Pages project | `vintagecode` (the landing page) | **not in this tree** |
 
 The worker name and the database id live in **one file** — `keystore/wrangler.jsonc` — so they cannot disagree between a
 deploy and a script.

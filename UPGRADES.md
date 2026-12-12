@@ -2173,6 +2173,11 @@ Any payment test with real money belongs here too, when one exists.
     Proof: the worker's JSON responses now carry `x-content-type-options: nosniff` and `referrer-policy:
     strict-origin-when-cross-origin` (a `safe` header object in `keystore/src/index.ts`, spread into `json()`).
 581. [x] Check the site's CSP with a real page load.
+    **Cause found 2026-12-12, still open:** the headers are in `site/_headers`, but `push.ts` deploys **`site/updates`** to
+    the project `vintagecode-updates`, so `_headers` is never part of a deploy from this repository. The page at
+    `vintagecode.pages.dev` is served by a **second** Pages project that this tree does not deploy. Checked live today:
+    the page sends `referrer-policy` and `x-content-type-options` only. Evidence and the two fixes (one project, or a second
+    deploy) are in `docs/live.md`; both change public hosting, so neither was done.
     Proof: a real load of `https://vintagecode.pages.dev` (`curl -sS -D -`) answers 200 with `x-content-type-options:
     nosniff` and `referrer-policy`, and **no** `Content-Security-Policy` and **no** `Strict-Transport-Security`. The
     fix is new `site/_headers`, which sets `default-src 'none'; script-src 'none'; style-src 'self'` and HSTS for a

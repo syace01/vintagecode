@@ -13,6 +13,7 @@ Start here, then follow the one that matches what you are doing.
 | `docs/perf.md` | you are taking a number: start marks, memory, scan time, the monthly review |
 | `docs/cloudflare.md` | you need the worker, the database, the Pages project, or the list of changed settings |
 | `docs/rollback.md` | a release broke and it has to come off the download button |
+| `docs/live.md` | you want what the deployed site answers today, and why a header is missing |
 | `docs/weekly.md` | it is the weekly twenty minutes: six numbers and a repo review |
 | `docs/roadmap.md` | you want the six things being worked on, in order |
 | `docs/keyboard.md` | you are checking the keyboard path |
