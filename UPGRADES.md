@@ -547,7 +547,13 @@ Any payment test with real money belongs here too, when one exists.
     background is the same rule the dry-run token follows (header only, 404 when unset). `git grep
     ADMIN_TOKEN` finds only the Env type, the route, the tests' fake value (`test-admin`) and the
     README line; no real token exists in the tree.
-76. [ ] Add a test for replay of a used gate token.
+76. [x] Add a test for replay of a used gate token.
+    Proof: the new case in the `gate callback` block stubs the token check the way Work.ink behaves —
+    the first answer is `valid`, the second is not — and sends the same callback twice. The first is
+    200 and mints one key at ladder step 1; the second is 400, mints nothing, and the ladder stays at
+    one checkpoint. The test also records the limit of the design: the worker stores no token, so the
+    single-use rule is Work.ink's, and the worker's part is to refuse the second answer it gets. 148
+    keystore tests pass.
 77. [ ] Add a test that two activations of one key use one seat.
 78. [ ] Add a test that the fourth device gets `403` and a readable body.
 79. [ ] Add a test that a token from another link is refused when `WORKINK_LINK_ID` is set.

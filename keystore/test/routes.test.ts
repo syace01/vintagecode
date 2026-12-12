@@ -1021,6 +1021,30 @@ describe("gate callback", () => {
     expect(lines.join("\n")).not.toContain(token)
   })
 
+  test("a gate token is spent once: the second callback mints nothing", async () => {
+    // Work.ink answers one use only; this stub behaves the same way, so the test measures what the
+    // worker does with the second answer instead of what the first one says.
+    let uses = 0
+    globalThis.fetch = (async () => {
+      uses += 1
+
+      return new Response(JSON.stringify({ valid: uses === 1 }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      })
+    }) as typeof fetch
+
+    const tables = { keys: [] as Row[], gates: [] as Row[], pending: [] as Row[] }
+    const first = await call("/v1/gate/workink/callback?uid=vc-device-1&token=spent", tables)
+    const second = await call("/v1/gate/workink/callback?uid=vc-device-1&token=spent", tables)
+
+    expect(first.status).toBe(200)
+    expect(second.status).toBe(400)
+    // One gate, one key, and the ladder climbed once.
+    expect(tables.keys).toHaveLength(1)
+    expect(tables.gates[0]?.checkpoints).toBe(1)
+  })
+
   test("a mistyped KEY_DAYS cannot mint a key that never ends", async () => {
     stubGate()
 
