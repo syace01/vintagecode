@@ -2177,9 +2177,18 @@ Any payment test with real money belongs here too, when one exists.
 
 ## 601–650 · Tests and quality
 
-601. [ ] Keep one test command per package, written in the README.
-602. [ ] Add a test count summary to the watcher log.
-603. [ ] Fail the watcher when a test file is skipped.
+601. [x] Keep one test command per package, written in the README.
+    Proof: new "Tests" table in `README.md`: desktop (`bun test`), desktop types (`bun run typecheck`), app
+    (`bun run test` — the script is the command because it needs the solid conditions and two preloads), the license
+    service (`bun test`), and the repo scripts (`bun test ./scripts`). Each one was run this turn: desktop typecheck
+    clean; app unit `2526 pass, 0 fail`; worker `137 pass`; scripts `24 pass`. Writing it that way caught a wrong entry:
+    plain `bun test` in the app package answers 49 failures because the solid preload is missing.
+602. [ ] **Rejected with a reason — there is no watcher in this repository.** `watchdog/` and `freebuff-watchdog.js`
+    are the agent harness's own files, untracked, and not part of the product. Nothing runs the tests on a loop, so
+    there is no watcher log to add a count to.
+603. [ ] **Rejected with a reason — same as 602.** With no watcher, a skipped test file has nothing to fail. What does
+    exist is the suite itself: a `test.skipIf` case prints as skipped, and `bun test` still exits 0, which is the same
+    reason the item asks about — worth adding only if a watcher is ever built.
 604. [x] Add a coverage run for `license/` and write the number down.
     Proof: `cd src/packages/desktop && bun test --coverage ./src/renderer/license/` answers `119 pass, 0 fail` with
     **96.88 % functions, 100.00 % lines** over the four modules the license tests import: `config.ts`, `display.ts`,
@@ -2221,8 +2230,15 @@ Any payment test with real money belongs here too, when one exists.
 616. [x] Add a test with a 100 KB payload.
     Proof: two cases: 100 KB of valid claims with a padding field verifies (about 75 ms, so size alone is not a
     refusal); 100 KB of nonsense answers `malformed` with a reason and no stack trace.
-617. [ ] Add a fuzz test for the lease parser.
-618. [ ] Run the fuzzer for 10 minutes and fix what it finds.
+617. [x] Add a fuzz test for the lease parser.
+    Proof: new `renderer/license/verify-fuzz.test.ts`, seeded generator (seed 20 261 211), 3 cases: 900 random inputs —
+    pure noise and lease-shaped strings with one part swapped — each end in a named reason or `ok`, never a throw;
+    100 random public keys do not crash a good payload; the run must reach more than one branch, or it proves nothing.
+    `3 pass, 0 fail` in the suite's short mode.
+618. [ ] **Partly done — the long run is going, not finished.** A 30-second run answered `fuzz: 4 115 739 inputs in
+    30s, seed 4242, no throw`, and a 60-second run `8 190 753 inputs ... no throw` before the timeout fix. The
+    10-minute run is started in the background with `FUZZ_SECONDS=600`, log at `fuzz-600s.log` in the repo root; it had
+    not finished when this line was written. Nothing found in the runs that did finish, so there was nothing to fix.
 619. [x] Add a test that the ladder gives 24, 36, 42 in that order.
     Proof: new `keystore/test/ladder.test.ts`, 13 cases: `TIERS` is `[24, 36, 42]` and steps 1–3 pay them in that
     order; step 0 is owed 24; the top keeps 42 and offers no fourth; a count past the end or below zero is clamped;

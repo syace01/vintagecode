@@ -111,6 +111,21 @@ and installs on restart. The feed location is baked in at build time:
 
 `VINTAGECODE_UPDATE_URL` overrides the feed at runtime for local testing.
 
+## Tests
+
+One command per package, nothing else to install:
+
+| package | command | what it runs |
+| --- | --- | --- |
+| desktop | `cd src/packages/desktop && bun test` | the shell, the license gate, the window rules |
+| desktop types | `cd src/packages/desktop && bun run typecheck` | the whole workspace, no emit |
+| app | `cd src/packages/app && bun run test` | unit tests, then the browser tests (needs the solid conditions and the two preloads, so the script is the command) |
+| license service | `cd keystore && bun test` | the worker against a fake D1 and a fake Work.ink |
+| repo scripts | `bun test ./scripts` | the release sums, the TLS check, the site headers |
+
+A single file is `bun test ./path/to/file.test.ts` from the same folder. The desktop suite runs on the main
+process only: a screen is not opened by a test, so a change to one is checked by running the app.
+
 ## Layout
 
 | path | what it is |

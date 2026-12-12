@@ -34,3 +34,6 @@ src/packages/desktop/resources/opencode-cli
 src/packages/desktop/resources/opencode-cli.exe
 src/packages/desktop/resources/opencode-cli.version
 .wrangler/
+
+# a long fuzz run writes its log here
+fuzz-600s.log
