@@ -31,6 +31,16 @@ was prod and `electron-builder` was dev, so the installer came out named **Vinta
 Measured here on Windows 10: CLI target 14.5 s, app build and packaging 2 m 11 s, repackaging the same app 50.2 s. Prod
 installer: **211.5 MB**, ProductName `VintageCode`, FileVersion 2.3.0.
 
+Then read it back instead of trusting it:
+
+```bash
+bun scripts/check-installer.ts          # prod
+bun scripts/check-installer.ts --dev    # the dev build
+```
+
+It prints the size, the product name and the file version, and fails on the wrong name, a version that does not match
+`package.json`, or 250 MB and over. That is what caught the dev name on a prod build.
+
 # Two ways to make a release
 
 |  | on this machine (`push.bat`) | in GitHub Actions |

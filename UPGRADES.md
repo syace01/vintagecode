@@ -2625,14 +2625,16 @@ Any payment test with real money belongs here too, when one exists.
     `vintagecode-desktop-win-x64.exe: 252.6 MB`, `Renderer (last measured): 30.9 MB`. The workflow step **Say what was
     built, in the release notes** appends it with `gh release edit --notes-file`. `4 pass` in `scripts/build-report.test.ts`.
     **Not seen running:** the `gh` step needs a real release, so only the local half is proven.
-692. [ ] **Blocked — it needs a Windows 10 machine.** This machine runs one version of Windows and no installer was built
-    from this tree. The check is written in `docs/manual-checks.md` (install, open, uninstall) and waits for the machine.
+692. [ ] **Ready but not run — the rest of the check is permission.** A prod installer exists and was built on this Windows
+    10 machine (10.0.19045), and the app ran from its unpacked folder with its own data folder. What was **not** done is
+    running the installer itself: that writes to Program Files, the Start menu and the registry on the owner's machine, so
+    it waits for a yes. The steps are in `docs/manual-checks.md`.
 693. [ ] **Blocked — it needs a Windows 11 machine.** Same as 692; a check that claims to cover both from one machine would
     be a guess.
-694. [ ] Test an install over an older version.
-695. [ ] Test an uninstall leaves no service behind.
-696. [ ] **Blocked — it needs an installed build to remove.** Nothing is installed on this machine from this tree, so
-    there is no uninstall to watch. The step is written down and waits for the check.
+694. [ ] **Blocked — it needs an installed older version, which means installing twice on the owner's machine.**
+695. [ ] **Blocked with 692 — an uninstall needs an install first.**
+696. [ ] **Blocked with 692 — nothing from this tree is installed, so there is no folder to find after a removal.** The step
+    is written down in `docs/manual-checks.md` and names the folder to look for: `%APPDATA%\VintageCode`.
 697. [x] Write the uninstall steps in 3 lines.
     Proof: `docs/manual-checks.md` has a new **Install, upgrade and remove** section. The removal line is three parts: the
     app and its shortcuts go, the background service is gone after a restart (Task Manager), and the data folder stays.
@@ -2643,9 +2645,11 @@ Any payment test with real money belongs here too, when one exists.
     resources/icons/icon.ico — 16, 24, 32, 48, 64, 128, 256 px, 26 KB`, `3 icon path(s) present`, exit 0. `5 pass` in
     `scripts/assets.test.ts`, including the ICO rule that a width byte of 0 means 256. It runs in CI.
 699. [x] Add a check that the file version shows in Explorer.
-    Proof: the installer was built today and its version resource was read with PowerShell:
-    `FileVersion 2.3.0`, `ProductVersion 2.3.0`, `ProductName VintageCode Dev`, `CompanyName VintageCode`. No
-    `fileVersion` override is needed: electron-builder takes it from `package.json`, which the version sync keeps at 2.3.0.
+    Proof: new `scripts/check-installer.ts` reads the built file's version resource and prints it. On today's prod installer:
+    `vintagecode-desktop-win-x64.exe  211.5 MB  "VintageCode"  2.3.0`, exit 0. It fails on the wrong channel name (proved:
+    `--dev` exits 1 with "product name is \"VintageCode\", expected \"VintageCode Dev\""), on a version that does not
+    match `package.json`, and at 250 MB. `8 pass` in `scripts/check-installer.test.ts`. This is the check that caught the
+    dev name on the prod build; the manual property sheet is no longer needed.
 700. [ ] **Partly done — the note is written, the run is not.** `docs/release.md` now opens with **How to release, in
     ten lines**: version agreement, checks, icons and disk, clean, build, size limit, install once, commit, tag after green,
     build lines in the notes. Steps 4–6 and 10 were done here in pieces (clean, build, size check, report); a release was
@@ -2679,8 +2683,9 @@ Any payment test with real money belongs here too, when one exists.
     vintagecode-desktop-win-x64.exe: 252.6 MB` (the installer built before this work), beside the version, the commit, the
     toolchain and the last measured renderer (30.9 MB). `4 pass` in `scripts/build-report.test.ts`.
 706. [x] Cut the installer under 250 MB.
-    Proof: the installer built today is **248,665,177 bytes = 237.1 MB** (`bun scripts/build-report.ts`). It was 252.6 MB
-    before the locale cut, so the change that did it is 708, and the measurement is this line.
+    Proof: two installers were built today. Dev channel: **237.1 MB** (248,665,177 bytes). Prod channel: **211.5 MB**
+    (221,804,245 bytes). Both under the line, and `scripts/check-installer.ts` fails at 250 MB now, so a later build cannot
+    pass it quietly.
 707. [x] List the 10 biggest files in the installer and cut one.
     Proof: `dist/win-unpacked`, largest first: `resources/opencode-cli.exe` **252.0 MB**, `VintageCode` (the Electron
     binary) 235.2 MB, `resources/app.asar` 164.9 MB, `dxcompiler.dll` 24.6 MB, `LICENSES.chromium.html` 19.5 MB,
