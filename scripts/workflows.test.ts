@@ -94,6 +94,14 @@ describe("the workflows", () => {
     expect({ lockfile: /bun install/.test(text) && /src\/bun\.lock/.test(text) }).toEqual({ lockfile: true })
   })
 
+  test("the checks run the typecheck and the key store tests, not only the release", () => {
+    const checks = parsed.find((file) => file.name.startsWith("checks"))!
+    const text = JSON.stringify(checks.doc)
+
+    expect({ typecheck: text.includes("typecheck") }).toEqual({ typecheck: true })
+    expect({ keystore: text.includes("keystore") && text.includes("bun test") }).toEqual({ keystore: true })
+  })
+
   test("no workflow prints a secret", () => {
     for (const { name } of parsed) {
       const text = readFileSync(join(DIR, name), "utf8")

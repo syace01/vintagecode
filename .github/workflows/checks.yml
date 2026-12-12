@@ -61,3 +61,15 @@ jobs:
 
       - name: The rules still catch a sample they should
         run: bun test ./scripts
+
+      # The typecheck used to run only in the release job, so a type error blocked a release and not a merge.
+      - name: The desktop typechecks
+        run: bun run typecheck
+        working-directory: src/packages/desktop
+
+      # The key store counts requests and holds the hashed bucket key. Its tests ran nowhere but at the desk.
+      - name: The key store passes its tests
+        run: |
+          bun install --frozen-lockfile
+          bun test
+        working-directory: keystore

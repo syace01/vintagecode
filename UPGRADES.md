@@ -2512,6 +2512,9 @@ Any payment test with real money belongs here too, when one exists.
 661. [x] Run the typecheck before the build, not after.
     Proof: both release jobs now run `bun run typecheck` in `src/packages/desktop` after the install and before the build
     command, so a type error stops the job before an installer exists.
+    **Gap found 2026-12-12 and fixed:** `checks.yml` did not run the typecheck at all, so a type error blocked a release
+    and not a merge. It runs on every push now, and so do the key store tests (`cd keystore && bun test` — 168 pass, 66 ms),
+    which ran nowhere but at this desk. `scripts/workflows.test.ts` fails if the checks job drops either: 9 pass.
 662. [x] Add a bundle size report.
     Proof: new `scripts/bundle-size.ts` reads the built renderer and reports script, style, map and other, plus the
     shipped total and the file count. On the build present here: **script 30.3 MB, style 0.6 MB, map 62.4 MB, other
