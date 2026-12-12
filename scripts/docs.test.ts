@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs"
 import { basename, join } from "node:path"
 import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
-import { brokenLinks, docs, fileLinks, indexGaps, lineCount, LIMIT } from "./check-docs"
+import { brokenLinks, docs, fileLinks, indexGaps, lineCount, LIMIT, scriptGaps } from "./check-docs"
 
 const ROOT = join(import.meta.dir, "..")
 
@@ -85,6 +85,21 @@ describe("this tree's docs", () => {
     writeFileSync(join(dir, "docs", "index.md"), "| `docs/gone.md` | nowhere |\n")
 
     expect(indexGaps(dir)).toContain("docs/index.md lists docs/gone.md, which is not there")
+  })
+
+  test("every script is in the map, and the map lists nothing that is missing", () => {
+    expect(scriptGaps()).toEqual([])
+  })
+
+  test("a script nobody mapped is a script nobody finds", () => {
+    const dir = mkdtempSync(join(tmpdir(), "script-map-"))
+
+    mkdirSync(join(dir, "scripts"))
+    writeFileSync(join(dir, "scripts", "README.md"), "| `a.ts` | answers |\n")
+    writeFileSync(join(dir, "scripts", "a.ts"), "// a\n")
+    writeFileSync(join(dir, "scripts", "b.ts"), "// b\n")
+
+    expect(scriptGaps(dir)).toContain("scripts/b.ts is not in scripts/README.md")
   })
 
   test("the supporting pages a person lands on exist and are short", () => {

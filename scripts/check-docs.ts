@@ -70,6 +70,21 @@ export function indexGaps(dir = ROOT) {
   return problems
 }
 
+/** `scripts/README.md` is the map to 27 checks, so a script missing from it is one nobody finds. */
+export function scriptGaps(dir = ROOT) {
+  const map = readFileSync(join(dir, "scripts", "README.md"), "utf8")
+  const listed = new Set([...map.matchAll(/\|\s*`([^`]+\.(?:ts|ps1))`/g)].map((match) => match[1]!))
+  const present = readdirSync(join(dir, "scripts"))
+    .filter((name) => name.endsWith(".ts") && !name.endsWith(".test.ts"))
+    .concat(readdirSync(join(dir, "scripts")).filter((name) => name.endsWith(".ps1")))
+  const problems: string[] = []
+
+  for (const name of present) if (!listed.has(name)) problems.push(`scripts/${name} is not in scripts/README.md`)
+  for (const name of listed) if (!existsSync(join(dir, "scripts", name))) problems.push(`scripts/README.md lists ${name}, which is not there`)
+
+  return problems
+}
+
 export function brokenLinks(path: string) {
   const text = readFileSync(path, "utf8")
 
@@ -89,7 +104,7 @@ if (import.meta.main) {
     for (const link of brokenLinks(path)) problems.push(`${name} links to ${link}, which is not there`)
   }
 
-  problems.push(...indexGaps())
+  problems.push(...indexGaps(), ...scriptGaps())
 
   console.log(`${list.length} doc(s), longest ${Math.max(...list.map(lineCount))} line(s)`)
 
