@@ -361,6 +361,13 @@ function TestUsage {
       return $null
     }
 
+    # The launcher can exit while a child it started still holds the pipe, and then the read never
+    # ends: the reset sat at this step with the app already closed. Five seconds is more than a reply
+    # needs, and an unfinished read is an unverifiable probe, not a dead reset.
+    if (-not $stdout.Wait(5000) -or -not $stderr.Wait(5000)) {
+      return $null
+    }
+
     $code = $process.ExitCode
     $text = $stdout.Result + [Environment]::NewLine + $stderr.Result
   } catch {

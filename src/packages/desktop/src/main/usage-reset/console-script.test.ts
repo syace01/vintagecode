@@ -80,6 +80,13 @@ describe("the reset console script", () => {
     expect(script).not.toContain("Stop-Process -Name")
   })
 
+  // Seen in a live run: the probe launcher exited, a child kept the pipe open, and the reset sat with
+  // the app closed. The read needs its own clock.
+  test("a probe read has a clock of its own", () => {
+    expect(script).toContain("$stdout.Wait(5000)")
+    expect(script).toContain("$stderr.Wait(5000)")
+  })
+
   test("the outcome is written once, for the boot that follows", () => {
     expect(script.match(/\$report\.via = \$routeVia/g)?.length).toBe(1)
     expect(script).toContain("$reportFile")
