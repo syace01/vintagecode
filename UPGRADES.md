@@ -2898,6 +2898,11 @@ Any payment test with real money belongs here too, when one exists.
     are in the first 20 lines (Download, Free key, Usage reset); the rest is for someone building it. Cutting it to 40
     would drop the tests table, which is the part a contributor uses.
 802. [x] Add the build steps for one platform.
+    **Gap found 2026-12-12 and fixed:** the release workflow's Windows job runs `push.ts`, which does `electron-vite build`
+    + `electron-builder` and never builds the bundled CLI (`build.bat` does, line 85). `afterPack` refuses to package
+    without it, so that job would have failed two minutes in. The job now builds the CLI first with
+    `OPENCODE_TARGET: windows-x64-baseline`, and `scripts/workflows.test.ts` fails if any release job packages before it
+    builds the CLI. The macOS and Linux job already built it.
     Proof: `build.bat` builds the Windows installer on this machine, and `README.md` names it with the two environment
     variables a build needs (`OPENCODE_CHANNEL`, `VINTAGECODE_REPO`). The build itself was run this week: 21.3 s for the
     renderer, exit 0.

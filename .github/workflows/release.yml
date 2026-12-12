@@ -56,11 +56,21 @@ jobs:
           bun "$env:GITHUB_WORKSPACE/scripts/clean.ts" --write
           bun "$env:GITHUB_WORKSPACE/scripts/check-disk.ts" 10
 
+      # The desktop bundles its own CLI and `afterPack` refuses to package without one, so a release that skips this step
+      # fails after two minutes with a missing file. One target keeps it to about fifteen seconds.
+      - name: Build the bundled CLI
+        working-directory: src
+        env:
+          OPENCODE_TARGET: windows-x64-baseline
+        run: bun run --cwd packages/cli build --skip-install
+
       - name: Build and publish
         shell: pwsh
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           OPENCODE_CHANNEL: prod
+          # The same target the CLI was built for, so `afterPack` finds the architecture it expects.
+          OPENCODE_TARGET: windows-x64-baseline
           # The stamp the bundle carries, so About can name the commit a bug came from.
           VINTAGECODE_COMMIT: ${{ github.sha }}
           # Bakes the GitHub provider into app-update.yml, so installed copies read

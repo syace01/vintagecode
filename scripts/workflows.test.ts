@@ -56,6 +56,23 @@ describe("the workflows", () => {
     }
   })
 
+  test("a release builds the bundled CLI before it packages the app", () => {
+    // `afterPack` throws when the CLI is missing, so a job that packages without building it fails after two minutes.
+    const release = parsed.find((file) => file.name.startsWith("release"))!
+
+    for (const [job, body] of Object.entries(release.doc.jobs ?? {})) {
+      const text = (body.steps ?? []).map((step) => `${String(step.name ?? "")} ${String(step.run ?? "")}`).join("\n")
+      const packages = /electron-builder|push\.ts/.test(text)
+
+      if (!packages) continue
+
+      const cli = text.indexOf("packages/cli build")
+      const pack = Math.max(text.indexOf("electron-builder"), text.indexOf("push.ts"))
+
+      expect({ job, buildsCliFirst: cli >= 0 && cli < pack }).toEqual({ job, buildsCliFirst: true })
+    }
+  })
+
   test("no workflow prints a secret", () => {
     for (const { name } of parsed) {
       const text = readFileSync(join(DIR, name), "utf8")
