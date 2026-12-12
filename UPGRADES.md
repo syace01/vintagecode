@@ -751,7 +751,12 @@ Any payment test with real money belongs here too, when one exists.
 122. [ ] Add a canned answer list for the top 10 questions.
 123. [ ] Add a "key not working" form that shows the device id.
 124. [ ] Add an A/B test of the button text on the site: Download vs Get it free.
-125. [ ] Measure which button gets more downloads, with no user tracking.
+125. [ ] **Partly done, and the rest is rejected with a reason.** The one number that exists without tracking, from the
+    public API on 2026-12-12: the v2.2.8 installer has **43** downloads (`latest.yml` 6, blockmap 1), against 1 on v2.2.7.
+    Which **button** got them cannot be told: the site link and the release page both resolve to the same file, so one count
+    cannot split them, and splitting them needs either separate URLs per button or per-user tracking. Separate URLs (two
+    paths that both 302 to the asset) would work with no tracking at all and need the `site/` deploy plus the Pages
+    analytics — so it waits on the deploy.
 126. [ ] Add a first-week target: 100 downloads, 30 keys.
 127. [ ] Add a month target: 1,000 downloads, 300 keys.
 128. [ ] Write the funnel numbers in a simple table each week.
@@ -2047,7 +2052,12 @@ the target carries `/v<version>/`. Measured by hand 2026-12-12: `302 -> releases
     says nothing about a device id, because the app does not control what the server's own logs hold — a claim it
     cannot prove would be worse than no claim. Not seen in a running app.
 536. [ ] Catch a failed install write and say the app runs from a temp folder.
-537. [ ] Add a test that the install path is stable across versions.
+537. [x] Add a test that the install path is stable across versions.
+    Proof: new `scripts/install-path.test.ts`, 5 cases, `5 pass`: the install is per user with one click
+    (`perMachine: false`, `oneClick: true`), the product name carries no version (`VintageCode`), the installer script
+    remembers the folder it used (`StrCpy $sharedInstallDir $INSTDIR`), the custom script the config points at exists, and
+    a channel change moves the name and the id but not the shape of the path. It reads the real `getConfig()`, so a config
+    change that moved the install would fail it.
 538. [ ] Catch a missing CLI resource and say to reinstall.
 539. [ ] Add a test for the missing-CLI case.
 540. [x] Add a health check at start with 4 lines in the log.
