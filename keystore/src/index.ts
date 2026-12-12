@@ -10,11 +10,12 @@
 
 import { readJsonBody } from "./body"
 import { deviceHash } from "./device"
+import { errorCode } from "./errors"
 import { ladder, nextStep, parseTiers, TIERS } from "./ladder"
 import { signLease } from "./lease"
 import { keyId } from "./keyid"
 import { redactToken } from "./log"
-import { consumeToken, overrideDestination } from "./workink"
+import { consumeToken, foreignLink, overrideDestination } from "./workink"
 
 type Statement = {
   bind(...values: unknown[]): Statement
@@ -41,6 +42,8 @@ type Env = {
   KEY_DAYS: string
   TIERS?: string
   DRY_TOKEN?: string
+  /** The only credential `/v1/revoke` takes. A Cloudflare secret; the route is a 404 without it. */
+  ADMIN_TOKEN?: string
   HWID_SALT?: string
   KILL_SWITCH?: string
 }
@@ -76,6 +79,7 @@ const routes: Record<string, string[]> = {
   "/v1/gate/workink/status": ["GET"],
   "/v1/claim": ["GET"],
   "/v1/activate": ["POST"],
+  "/v1/revoke": ["POST"],
 }
 
 const keyLookupPath = /^\/v1\/key\/([A-Za-z0-9-]{4,64})$/
@@ -193,6 +197,8 @@ async function dispatch(request: Request, url: URL, env: Env): Promise<Response>
     if (url.pathname === "/v1/claim") return await claim(url, env)
 
     if (url.pathname === "/v1/activate" && request.method === "POST") return await activate(request, url, env)
+
+    if (url.pathname === "/v1/revoke" && request.method === "POST") return await revoke(request, env)
 
     return json({ error: "not_found" }, 404)
   } catch (error) {
@@ -380,7 +386,7 @@ async function callback(url: URL, env: Env) {
   // `isValid` answers with a bare boolean and no `info`, so `linkId` is only asserted when Work.ink
   // actually returned one. The check guards the paid `verify` path; refusing every token because the
   // public fallback cannot identify the link would turn a stale key into a dead gate.
-  if (env.WORKINK_LINK_ID && info.linkId !== undefined && String(info.linkId) !== env.WORKINK_LINK_ID) {
+  if (foreignLink(info.linkId, env.WORKINK_LINK_ID)) {
     return page("That gate belongs to another link", "Use the button in VintageCode.", 400)
   }
 
@@ -557,6 +563,35 @@ async function activate(request: Request, url: URL, env: Env) {
   return json({ lease })
 }
 
+// Stops a key from minting another lease, on any machine. The admin token is read from a header only:
+// a query token would land in the Workers log and any proxy access log, which is a copy of an admin
+// secret in a place nobody audits. Without the secret set, the route answers as if it did not exist.
+async function revoke(request: Request, env: Env) {
+  const token = request.headers.get("x-admin-token") ?? ""
+
+  if (!env.ADMIN_TOKEN || token !== env.ADMIN_TOKEN) return json({ error: "not_found" }, 404)
+
+  const body = (await request.json().catch(() => undefined)) as { key?: unknown; reason?: unknown } | undefined
+
+  if (typeof body?.key !== "string") return json({ error: "bad_request" }, 400)
+
+  const key = body.key.trim().toUpperCase()
+
+  if (!key || key.length > 64) return json({ error: "bad_request" }, 400)
+
+  const id = await keyId(key)
+  const reason = typeof body.reason === "string" && body.reason.trim() ? body.reason.trim().slice(0, 200) : null
+
+  // Upserted, so revoking twice is not an error: the second call only refreshes the reason and time.
+  await env.DB.prepare(
+    "INSERT INTO revoked (key_id, revoked_at, reason) VALUES (?, ?, ?) ON CONFLICT(key_id) DO UPDATE SET reason = excluded.reason, revoked_at = excluded.revoked_at",
+  )
+    .bind(id, Date.now(), reason)
+    .run()
+
+  return json({ keyId: id, revoked: true })
+}
+
 // True when the key's short id is in the revocation list. Any failure to read the list answers false,
 // so a deploy that lands before the migration degrades to "nothing revoked" instead of an outage.
 async function revoked(key: string, env: Env) {
@@ -681,9 +716,7 @@ function trimSlash(value: string) {
 
 // Every error carries a short code next to its text, so support can ask for one string and a log
 // search finds it: `{"error":"expired","code":"E-EXPIRED"}`.
-function errorCode(error: string) {
-  return "E-" + error.toUpperCase()
-}
+
 
 function json(body: unknown, status = 200, extra: Record<string, string> = {}) {
   const data =

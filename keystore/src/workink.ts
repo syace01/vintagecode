@@ -32,6 +32,18 @@ export type GateResult =
   | { ok: true; info: TokenInfo; degraded: boolean }
   | { ok: false; reason: "token" | "unavailable" }
 
+/**
+ * Whether the token came from another link.
+ *
+ * `isValid` answers a bare boolean with no link id, so nothing is claimed when Work.ink did not name one: refusing
+ * every token because the public fallback cannot identify the link would turn a stale key into a dead gate.
+ */
+export function foreignLink(linkId: unknown, expected: string | undefined) {
+  if (!expected || linkId === undefined || linkId === null) return false
+
+  return String(linkId) !== expected
+}
+
 export async function overrideDestination(apiBase: string, destination: string) {
   const response = await fetch(`${apiBase}/_api/v2/override?destination=${encodeURIComponent(destination)}`)
 

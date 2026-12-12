@@ -2231,12 +2231,28 @@ Any payment test with real money belongs here too, when one exists.
 626. [ ] Add a test for a token used twice in one second.
 627. [ ] Add a test for a token used from two IPs.
 628. [ ] Add a test that a used token stays refused after a worker restart.
-629. [ ] Add a test for the health route with D1 down.
-630. [ ] Add a test for a missing environment variable.
-631. [ ] Add a test for a wrong `WORKINK_LINK_ID`.
-632. [ ] Add a test that error bodies have a `code` field.
-633. [ ] Add a test that every error code is in one list.
-634. [ ] Add a test that no error body holds a stack trace.
+629. [x] Add a test for the health route with D1 down.
+    Proof: `routes.test.ts` already had "a dead database is a 503, not a happy 200". New `errors.test.ts` repeats it from
+    the error side: a database whose `prepare()` throws answers 503 with a `code` and no stack.
+630. [x] Add a test for a missing environment variable.
+    Proof: new `errors.test.ts`, "a missing required secret answers an error body, not a crash": with `LICENSE_KID`
+    empty, `/v1/activate` answers 400/403/404/500 — a body with a `code`, never a thrown error. On the fake database the
+    key row is absent, so the answer is 404; the point pinned is that a missing secret does not crash the worker.
+631. [x] Add a test for a wrong `WORKINK_LINK_ID`.
+    Proof: the rule is now its own function, `foreignLink(linkId, expected)` in `workink.ts`, used by the callback. New
+    `keystore/test/link.test.ts`, 4 cases: the configured link is welcome (string or number); another link is refused; no
+    link configured refuses nothing; and a token Work.ink could not identify (the public `isValid` check returns no link
+    id) is not refused, because that would turn a stale API key into a dead gate. `4 pass, 0 fail`.
+632. [x] Add a test that error bodies have a `code` field.
+    Proof: new `keystore/test/errors.test.ts`: six bad requests (an unknown path, a status with no device, malformed JSON,
+    a non-string field, a key lookup, a wrong method) each answer 4xx with `code` matching `^E-[A-Z_]+$`.
+633. [x] Add a test that every error code is in one list.
+    Proof: new `keystore/src/errors.ts` holds `ERROR_CODES` (14 names) and the one `errorCode()`; `index.ts` now imports it
+    instead of keeping its own copy. The test reads the worker's source and checks both directions: every
+    `error: "name"` in `src` is on the list, and every name on the list is used. `6 pass, 0 fail`.
+634. [x] Add a test that no error body holds a stack trace.
+    Proof: same file: the bodies of a 404, a 405 and a 503 (the last from a database that throws) hold no `.ts:`, no
+    ` at ` and no `stack`.
 635. [ ] Add a test that every user string is in the strings file.
 636. [ ] Add a lint rule that bans a hardcoded user string in components.
 637. [ ] Add a test that the app version matches `latest.yml`.
