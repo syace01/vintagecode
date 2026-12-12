@@ -90,12 +90,15 @@ item by starting a new one: mark it blocked and move on.
       for the old asset name, and step 5 prints every changed line on purpose, so the
       `before:` line matched it. It now reads the two `after :` lines and fails when fewer
       than two are printed.
-- [ ] **Publish 2.3.0, or drop it.** `dist/` holds a finished 2.3.0 installer and its
-      `latest.yml`, but the live feed still serves 2.2.8. Blocked: a release is a deploy,
-      so it waits for a yes. One command does it, and `--skip-build` is correct because
-      `dist/latest.yml` already says 2.3.0: `bash scripts/release/local-release.sh 2.3.0
-      --skip-build`. Until then the dry run above and `local-release.test.ps1` are the only
-      proof of the path.
+- [ ] **Publish 2.3.0, or drop it.** Blocked: a release is a deploy, so it waits for a yes.
+      The old wording said `dist/` held a finished 2.3.0 installer. It does not: `dist/` is
+      gone on this machine (checked 2026-12-11), and the feed and the newest release both
+      still serve 2.2.8. So `--skip-build` is wrong now. The publish needs a build first:
+      `bash scripts/release/local-release.sh 2.3.0`. Until then the dry run above and
+      `local-release.test.ps1` are the only proof of the path.
+- [ ] **The daily list has no open line left.** `UPGRADES-AUTO.md` is 100 of 100 done, and
+      every line in **Open** above needs a person: a yes for the release, a Work.ink link id,
+      or a hand on a real install. A new batch of 100 is only written when you ask for it.
 - [ ] Set `WORKINK_LINK_ID` from the Work.ink dashboard (Key System → link). Optional.
       It stops a token from a different link from minting a key.
 - [ ] Gate inside the real app: install `VintageCode-Setup.exe`, finish one gate, and
