@@ -2389,6 +2389,8 @@ Any payment test with real money belongs here too, when one exists.
 ## 651–700 · Build and CI
 
 651. [ ] Make the local release script the only release path.
+    (Not this turn: the workflow and `push.bat` both build, and making one the only path is a decision about how a
+    release is started, not a code change to make alone.)
 652. [x] Add `--dry-run` to it and test it.
    Proof: dry run prints all 7 steps and nothing changed afterwards.
 653. [x] Add a build cache for bun install.
@@ -2418,8 +2420,13 @@ Any payment test with real money belongs here too, when one exists.
     command, so a type error stops the job before an installer exists.
 662. [ ] Add a bundle size report.
 663. [ ] Fail the build when the renderer grows by 10 percent.
-664. [ ] Add a source map upload step for local debugging only.
-665. [ ] Keep production builds without source maps.
+664. [ ] **Blocked — there is no error service to upload a map to.** An upload step needs an endpoint and a token, and
+    none exists in this project. What was done instead (665) is the part that matters for a release.
+665. [x] Keep production builds without source maps.
+    Proof: the renderer build used `sourcemap: true` for every build, so a release shipped a map — the whole source of
+    the app in one file. It is now `command === "build" ? process.env.VINTAGECODE_SOURCEMAP === "1" : true`: off in a
+    release, on in dev, and on in a local build that sets `VINTAGECODE_SOURCEMAP=1`. `scripts/build-hygiene.test.ts`
+    pins the expression.
 666. [x] Add a build stamp with the commit hash.
     Proof: new `script/build-stamp.ts` returns `VINTAGECODE_COMMIT` when CI sets it, else `git rev-parse --short=7 HEAD`,
     else `dev` — never an empty string, and never a failed build. The renderer build defines
@@ -2453,8 +2460,16 @@ Any payment test with real money belongs here too, when one exists.
 679. [ ] Tag only after a green check.
 680. [ ] Add a pre-push hook that runs the typecheck.
 681. [ ] Keep the hook optional, with a one-line install.
-682. [ ] Add a `clean` script that removes `dist` and caches.
-683. [ ] Add a check for at least 5 GB free before a build.
+682. [x] Add a `clean` script that removes `dist` and caches.
+    Proof: new `scripts/clean.ts` lists only build output and caches — `desktop/dist`, `desktop/out`, `cli/dist`,
+    `app/dist`, `keystore/.wrangler`, the fuzz log — and removes nothing until it is called with `--write`. Run here: it
+    names 6 paths and removes none. A test fails if a path that must be kept (source, `bun.lock`, `package.json`,
+    `.dev.vars`) is ever added to the list.
+683. [x] Add a check for at least 5 GB free before a build.
+    Proof: new `scripts/check-disk.ts` reads free space with Node's own `statfsSync` and exits 1 under 5 GB. Run here:
+    `ok  199.0 GB free, 5 GB needed`. An unreadable answer is not a failure (the build tries), and the threshold can be
+    passed as an argument. `scripts/build-hygiene.test.ts` pins the edge (exactly 5 GB passes, one byte less does not)
+    and the sentence it prints.
 684. [ ] Add a note on the 2 GB asset limit.
 685. [ ] Add a build that works offline with a warm cache.
 686. [ ] Write the offline build steps.

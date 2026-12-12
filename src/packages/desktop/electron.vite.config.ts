@@ -132,7 +132,9 @@ export default defineConfig(async ({ command }) => {
       root: "src/renderer",
       build: {
         minify: command === "build",
-        sourcemap: true,
+        // A release ships no source map: a map is the whole source of the app in one file. A local build can ask for
+        // one with VINTAGECODE_SOURCEMAP=1 when a stack trace has to point at a line.
+        sourcemap: command === "build" ? process.env.VINTAGECODE_SOURCEMAP === "1" : true,
         rolldownOptions: {
           input: {
             main: "src/renderer/index.html",
