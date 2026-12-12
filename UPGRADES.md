@@ -700,9 +700,24 @@ Any payment test with real money belongs here too, when one exists.
 
 ## 101–150 · Work.ink and revenue
 
-101. [ ] Set `WORKINK_LINK_ID` and prove a foreign token is refused.
-102. [ ] Show the key on the Work.ink "thank you" page, not only in the app.
-103. [ ] Send the key by copy button, not by hand typing.
+101. [ ] **Blocked — needs the link id and one real gate.** `WORKINK_LINK_ID` is the numeric link id
+    from the Work.ink dashboard, which only the account holder can read, and proving a foreign token is
+    refused needs a token minted by a *different* link. The worker's side is already tested: setting
+    the value makes a callback naming another link a 400 that mints nothing (item 79). What is left is
+    reading the id, setting the secret, running a gate, and then trying a token from a second link.
+102. [x] Show the key on the Work.ink "thank you" page, not only in the app.
+    Proof: `page()` takes an optional key and renders it in a bordered block under the chip, and the
+    callback passes the key it just minted with a line that says the app receives it too. A refusal
+    page passes no key, so a mistyped link cannot show one. One case reads the success page and finds
+    a `VC-` key in it, and reads a refusal page and finds none. 169 keystore tests pass. The key sits
+    in a page whose URL holds a one-time token and which links nowhere, so nothing carries it onward;
+    the page was not opened in a browser, so this is proven from the HTML only.
+103. [x] Send the key by copy button, not by hand typing.
+    Proof: the key block carries a `Copy key` button whose script calls
+    `navigator.clipboard.writeText` and then reads `Copied`. The clipboard needs a secure context and a
+    tap, so a refusal selects the text instead and the button says `Press Ctrl+C`, which also works on
+    a phone by long-press. The case checks that the button and its label are on the page. Not tried in
+    a browser, so the clipboard call itself was not observed working.
 104. [ ] Add a fallback page for users who block the gate link.
 105. [ ] Add a short video or GIF of the gate, under 2 MB.
 106. [ ] Add a "what the gate pays for" paragraph: servers, signing, hosting.

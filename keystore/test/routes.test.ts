@@ -1271,6 +1271,23 @@ describe("gate callback", () => {
     expect(unnamed.keys).toHaveLength(1)
   })
 
+  test("the thank-you page shows the key and a copy button", async () => {
+    stubGate()
+
+    const response = await call("/v1/gate/workink/callback?uid=vc-device-1&token=fresh", { keys: [] })
+    const html = await response.text()
+
+    expect(response.status).toBe(200)
+    // The key the row was minted with is on the page, not only in the app.
+    expect(html).toMatch(/VC-[A-Z0-9]{5}-[A-Z0-9]{5}-[A-Z0-9]{5}-[A-Z0-9]{5}/)
+    expect(html).toContain("id=\"copy\"")
+    expect(html).toContain("Copy key")
+    // A refusal page carries no key, so a mistyped link cannot show one.
+    const refused = await call("/v1/gate/workink/callback?uid=vc-device-1", { keys: [] })
+
+    expect(await refused.text()).not.toContain("id=\"copy\"")
+  })
+
   test("a gate token is spent once: the second callback mints nothing", async () => {
     // Work.ink answers one use only; this stub behaves the same way, so the test measures what the
     // worker does with the second answer instead of what the first one says.

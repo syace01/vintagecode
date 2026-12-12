@@ -452,9 +452,10 @@ async function callback(url: URL, env: Env) {
 
   return page(
     "Key ready",
-    `VintageCode now has ${hours} hours of free usage. Close this tab and go back to the app.`,
+    `Your key is below, and the app receives it too. VintageCode now has ${hours} hours of free usage: close this tab and go back to the app.`,
     200,
     `${hours}h unlocked`,
+    key,
   )
 }
 
@@ -838,7 +839,7 @@ function json(body: unknown, status = 200, extra: Record<string, string> = {}) {
   })
 }
 
-function page(title: string, message: string, status: number, chip?: string) {
+function page(title: string, message: string, status: number, chip?: string, key?: string) {
   return new Response(
     `<!doctype html>
 <html lang="en">
@@ -859,6 +860,12 @@ function page(title: string, message: string, status: number, chip?: string) {
   .chip { display: inline-block; margin-top: 18px; border: 1px solid #24e07a; border-radius: 999px; padding: 3px 12px;
           color: #24e07a; font-size: 12px; font-weight: 600; }
   a { color: #24e07a; }
+  .key { display: flex; align-items: center; gap: 10px; margin-top: 20px; padding: 12px 14px;
+         border: 1px solid #1f242b; border-radius: 12px; background: #0b0d10; }
+  .key code { flex: 1; font: 600 15px/1.4 ui-monospace, SFMono-Regular, Consolas, monospace;
+              letter-spacing: .04em; color: #e8eaed; word-break: break-all; }
+  .key button { border: 1px solid #24e07a; border-radius: 999px; background: none; color: #24e07a;
+                font: 600 12px/1 ui-sans-serif, system-ui, sans-serif; padding: 8px 12px; cursor: pointer; }
 </style>
 </head>
 <body>
@@ -867,6 +874,31 @@ function page(title: string, message: string, status: number, chip?: string) {
   <h1>${escape(title)}</h1>
   <p>${escape(message)}</p>
   ${chip ? `<div class="chip">${escape(chip)}</div>` : ""}
+  ${
+    key
+      ? `<div class="key"><code id="keyvalue">${escape(key)}</code><button id="copy" type="button">Copy key</button></div>
+  <script>
+    // The clipboard needs a secure context and a tap, so a refusal falls back to selecting the text:
+    // the person can then copy it by hand or long-press it on a phone.
+    document.getElementById("copy")?.addEventListener("click", async (event) => {
+      const button = event.currentTarget
+      const value = document.getElementById("keyvalue")
+
+      try {
+        await navigator.clipboard.writeText(value.textContent)
+        button.textContent = "Copied"
+      } catch {
+        const range = document.createRange()
+        range.selectNodeContents(value)
+        const selection = window.getSelection()
+        selection.removeAllRanges()
+        selection.addRange(range)
+        button.textContent = "Press Ctrl+C"
+      }
+    })
+  </script>`
+      : ""
+  }
 </main>
 </body>
 </html>`,
