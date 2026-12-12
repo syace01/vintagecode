@@ -60,6 +60,12 @@ jobs:
           if ($version -notmatch '^\d+\.\d+\.\d+$') { throw "bad version: $version" }
           bun run src/script/push.ts --version $version --github --repo ${{ github.repository }} --out site/updates
 
+      # The renderer is what a person waits for on every start. Ten percent growth fails the release, unless someone
+      # records a new baseline on purpose (bundle-size.json, written in the same commit).
+      - name: The renderer did not grow past the limit
+        shell: pwsh
+        run: bun "$env:GITHUB_WORKSPACE/scripts/bundle-size.ts" --check
+
       - name: Publish the checksums
         shell: pwsh
         env:
@@ -149,6 +155,10 @@ jobs:
           else
             bunx electron-builder --mac --${{ matrix.arch }} --publish never --config electron-builder.config.ts
           fi
+
+      - name: The renderer did not grow past the limit
+        shell: bash
+        run: bun "$GITHUB_WORKSPACE/scripts/bundle-size.ts" --check
 
       - name: Publish assets to the release
         shell: bash

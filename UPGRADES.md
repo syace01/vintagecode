@@ -2397,8 +2397,11 @@ Any payment test with real money belongs here too, when one exists.
     Proof: both release jobs cache `~/.bun/install/cache` with `actions/cache@v4`, keyed on the runner's OS and the hash of
     `src/bun.lock`, so a cache miss is exactly the case where the lockfile changed. Not measured: the saving, because no
     run has happened on GitHub since.
-654. [ ] Cut a full Windows build under 10 minutes.
-655. [ ] Write the measured build time down.
+654. [ ] **Blocked — it needs a build run to time.** Cutting a Windows build here means a full `electron-builder`
+    pass on this machine (the last `dist` is 1.1 GB), which blocks the turn for tens of minutes and measures this laptop,
+    not CI. The number that matters is the workflow's, and no run has happened since the changes above.
+655. [ ] **Blocked with 654 — nothing measured yet, so nothing to write down.** The place to write it is
+    `docs/manual-checks.md`; the line stays open until a real run has a duration.
 656. [x] Add a check for the Electron version.
     Proof: `scripts/check-toolchain.ts` reads `"electron"` from `src/packages/desktop/package.json` and the installed
     version from `node_modules/electron/package.json` and compares them. Today: `want 44.9.1  have 44.9.1`.
@@ -2418,8 +2421,15 @@ Any payment test with real money belongs here too, when one exists.
 661. [x] Run the typecheck before the build, not after.
     Proof: both release jobs now run `bun run typecheck` in `src/packages/desktop` after the install and before the build
     command, so a type error stops the job before an installer exists.
-662. [ ] Add a bundle size report.
-663. [ ] Fail the build when the renderer grows by 10 percent.
+662. [x] Add a bundle size report.
+    Proof: new `scripts/bundle-size.ts` reads the built renderer and reports script, style, map and other, plus the
+    shipped total and the file count. On the build present here: **script 30.3 MB, style 0.6 MB, map 62.4 MB, other
+    53.2 MB — shipped 30.9 MB in 5,365 files**. `--write` records `bundle-size.json`, which is now in the repository.
+663. [x] Fail the build when the renderer grows by 10 percent.
+    Proof: the script compares the shipped total with the baseline and `--check` exits 1 at 10 % or more, naming every file
+    that grew with both sizes. Both release jobs run it after the build. Run here: `against the baseline: 0.0 % (limit
+    10 %)`, exit 0. `scripts/bundle-size.test.ts`: 8 cases, `8 pass` — the edge at exactly 10 %, a new file, a zero
+    baseline, a missing folder and the committed baseline itself.
 664. [ ] **Blocked — there is no error service to upload a map to.** An upload step needs an endpoint and a token, and
     none exists in this project. What was done instead (665) is the part that matters for a release.
 665. [x] Keep production builds without source maps.
