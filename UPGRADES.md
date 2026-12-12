@@ -813,9 +813,19 @@ Any payment test with real money belongs here too, when one exists.
     behind each number. The numbers are live readings taken this turn: `bun scripts/weekly-numbers.ts`
     printed 43 on v2.2.8, `bun run weekly` printed 2 for that Monday, `SELECT COUNT(*) FROM devices` answered
     4, and 2 ÷ 43 × 100 is 4.7.
-129. [ ] Add a share card image for social posts.
-130. [ ] Add a 3-line post text for X and Reddit.
-131. [ ] Write the honest limits of the app for the post.
+129. [x] Add a share card image for social posts.
+    Proof: new `site/share.svg`, 1200×630, 1,894 bytes: dark field, the green dot and the wordmark, the
+    headline `A coding agent / on your desktop.`, the line `Free, and yours.` in the accent colour, then
+    `No account. Bring your own model provider. Windows installer, ready now.` and `vintagecode.pages.dev`.
+    It parses as XML. Rendered to PNG and opened: every line sits inside the frame, nothing clipped.
+130. [x] Add a 3-line post text for X and Reddit.
+    Proof: new `docs/posts.md`: a three-line X post (the app, the provider rule, the gate and the link) and a
+    Reddit title with a short body that names the limits. Read back from the file.
+131. [x] Write the honest limits of the app for the post.
+    Proof: the second half of `docs/posts.md` lists six, each true of this build: Windows only, not
+    code-signed, the hours are per address and the ladder stops at 42, it is a client and not a model, three
+    devices per key, and 2.2.8 is the newest published build. The file says a wrong line is fixed in the same
+    commit as the code.
 132. [ ] Add a changelog page so returning users see progress.
 133. [ ] Make the changelog read from the release body.
 134. [ ] Add a "what you get free" list with 6 bullets.
@@ -824,7 +834,10 @@ Any payment test with real money belongs here too, when one exists.
 137. [ ] Make the site usable on a 360 px wide screen.
 138. [ ] Add a dark and light theme that follows the system.
 139. [ ] Add a favicon and an app icon that match.
-140. [ ] Add a PNG share image 1200×630.
+140. [x] Add a PNG share image 1200×630.
+    Proof: `bun scripts/make-share.ts` renders `site/share.svg` through sharp and answers
+    `share card: 1200x630 png, 73221 bytes`, then exits non-zero if either side is wrong. The file was opened
+    and read, so the text is known to have rendered and not to be a blank frame.
 141. [ ] Add page titles and descriptions that say "free coding agent".
 142. [ ] Add a sitemap and a robots file that allows all.
 143. [ ] Check the site with PageSpeed and fix the top 3 issues.

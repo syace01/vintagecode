@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630" role="img" aria-labelledby="card-title card-desc">
+  <title id="card-title">VintageCode share card: a coding agent on your desktop, free</title>
+  <desc id="card-desc">Dark card with the VintageCode name, the headline "A coding agent on your desktop" and the line "Free, and yours".</desc>
+  <defs>
+    <radialGradient id="glow" cx="80%" cy="-10%" r="90%">
+      <stop offset="0" stop-color="#24e07a" stop-opacity="0.18" />
+      <stop offset="1" stop-color="#24e07a" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <rect width="1200" height="630" fill="#08090b" />
+  <rect width="1200" height="630" fill="url(#glow)" />
+
+  <circle cx="92" cy="86" r="9" fill="#24e07a" />
+  <text x="116" y="94" fill="#eceef1" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="28" font-weight="650">VintageCode</text>
+
+  <text x="80" y="288" fill="#eceef1" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="76" font-weight="680" letter-spacing="-2">A coding agent</text>
+  <text x="80" y="378" fill="#eceef1" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="76" font-weight="680" letter-spacing="-2">on your desktop.</text>
+  <text x="82" y="452" fill="#24e07a" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="40" font-weight="680" letter-spacing="-0.5">Free, and yours.</text>
+
+  <text x="82" y="536" fill="#9aa3ad" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="24">No account. Bring your own model provider. Windows installer, ready now.</text>
+  <text x="82" y="580" fill="#7d8792" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="20">vintagecode.pages.dev</text>
+</svg>
