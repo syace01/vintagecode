@@ -50,6 +50,10 @@ Three actions and one file. None is a code change, and each closes named lines i
   fail**. The failure is `script/windows-installer.test.ts`, which needs PowerShell 7 (`pwsh`) to compile the installer
   script. This machine has Windows PowerShell **5.1.19041.3803** and no `pwsh`, so that one test cannot run here. The
   typecheck answers `No type errors in 3,458 files`.
+- **Every package, run once on 2026-12-12.** 22 of the 30 packages with a test script pass. Three fail when the machine is
+  loaded and pass alone — `patchmark` (a linear-time bound of 200 ms), `server` (an artifact route in 5 s), `util` (an OTLP
+  span in 6 s) — so **do not run these suites in parallel**; that is how they failed. `tui` has **8 real failures** (plugin
+  layers, slots, watchers, 1,624 pass), `core` did not finish in 400 s, and `desktop` fails only the `pwsh` test.
 - Windows 11, a fresh user account, no GPU drivers and antivirus on: **not tested.** Those are separate lines in
   `UPGRADES.md` for that reason.
 
