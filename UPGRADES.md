@@ -554,9 +554,25 @@ Any payment test with real money belongs here too, when one exists.
     one checkpoint. The test also records the limit of the design: the worker stores no token, so the
     single-use rule is Work.ink's, and the worker's part is to refuse the second answer it gets. 148
     keystore tests pass.
-77. [ ] Add a test that two activations of one key use one seat.
-78. [ ] Add a test that the fourth device gets `403` and a readable body.
-79. [ ] Add a test that a token from another link is refused when `WORKINK_LINK_ID` is set.
+77. [x] Add a test that two activations of one key use one seat.
+    Proof: already covered, re-checked now: "one key and one device use one seat, twice over" posts
+    activate twice with one key and one device and expects 200 both times with one row in `devices`.
+    The seat statement is `INSERT OR IGNORE ... WHERE (SELECT COUNT(*) ...) < ?`, so the second call
+    finds the row and adds nothing. 150 keystore tests pass.
+78. [x] Add a test that the fourth device gets `403` and a readable body.
+    Proof: already covered, re-checked now: "a fourth device is refused with no_seats" fills three
+    seats with three device ids, activates a fourth, and expects `403` with
+    `{ error: "no_seats", code: "E-NO_SEATS" }` and the seat list still at three. The body names the
+    fault in words and in a machine code, so a person and a log can both read it. 150 keystore tests
+    pass.
+79. [x] Add a test that a token from another link is refused when `WORKINK_LINK_ID` is set.
+    Proof: `foreignLink` already had the three unit cases (matching id, different id, no id set), but
+    nothing exercised the route. Two new cases in the `gate callback` block do: with `WORKINK_LINK_ID`
+    set and an answer naming link 999, the callback is 400 and mints no key and no ladder row; with a
+    matching id the callback is 200 and mints one key. A third case inside the second proves the
+    fallback: an answer with no `linkId`, which is what the public `isValid` check returns, is let
+    through, because refusing every unnamed answer would turn a stale API key into a dead gate. 150
+    keystore tests pass.
 80. [ ] Add a test that an unsigned body cannot reach the lease signer.
 81. [x] Add a test that the worker answers 405 on a wrong method.
    Proof: live `POST /health` answers 405 with `allow: GET` and

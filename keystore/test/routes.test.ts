@@ -1021,6 +1021,48 @@ describe("gate callback", () => {
     expect(lines.join("\n")).not.toContain(token)
   })
 
+  function stubGateInfo(info: Record<string, unknown>) {
+    globalThis.fetch = (async () =>
+      new Response(JSON.stringify({ valid: true, info }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      })) as typeof fetch
+  }
+
+  test("a token from another link is refused when WORKINK_LINK_ID is set", async () => {
+    stubGateInfo({ linkId: 999 })
+
+    const tables = { keys: [] as Row[], gates: [] as Row[], pending: [] as Row[] }
+    const response = await call("/v1/gate/workink/callback?uid=vc-device-1&token=other", tables, {
+      WORKINK_LINK_ID: "33YT",
+    })
+
+    expect(response.status).toBe(400)
+    // Nothing was minted for a gate this link did not run.
+    expect(tables.keys).toHaveLength(0)
+    expect(tables.gates).toHaveLength(0)
+  })
+
+  test("the right link is accepted, and an answer with no link id is too", async () => {
+    stubGateInfo({ linkId: 33 })
+
+    const mine = { keys: [] as Row[], gates: [] as Row[], pending: [] as Row[] }
+    const accepted = await call("/v1/gate/workink/callback?uid=vc-device-1&token=mine", mine, { WORKINK_LINK_ID: "33" })
+
+    expect(accepted.status).toBe(200)
+    expect(mine.keys).toHaveLength(1)
+
+    // The public `isValid` check cannot name a link. Refusing every answer without one would turn a
+    // stale API key into a dead gate, so an unnamed answer is let through.
+    stubGateInfo({})
+
+    const unnamed = { keys: [] as Row[], gates: [] as Row[], pending: [] as Row[] }
+    const through = await call("/v1/gate/workink/callback?uid=vc-device-1&token=plain", unnamed, { WORKINK_LINK_ID: "33" })
+
+    expect(through.status).toBe(200)
+    expect(unnamed.keys).toHaveLength(1)
+  })
+
   test("a gate token is spent once: the second callback mints nothing", async () => {
     // Work.ink answers one use only; this stub behaves the same way, so the test measures what the
     // worker does with the second answer instead of what the first one says.
