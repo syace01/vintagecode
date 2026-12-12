@@ -787,9 +787,15 @@ Any payment test with real money belongs here too, when one exists.
     every `src/` file and fails on the word `email`, on `<input`, or on `<form`; the worker has none of the
     three today, so the gate cannot ask for an address. `PRIVACY.md` says the same in one bullet, under what
     this project does not do. Keystore suite answers `193 pass, 0 fail`.
-121. [ ] Add a support address and a 2-day answer promise.
-122. [ ] Add a canned answer list for the top 10 questions.
-123. [ ] Add a "key not working" form that shows the device id.
+121. [ ] **Blocked — needs an address you own, and a promise you will keep.** The address has to be one a
+    person reads, and "2 days" is a commitment only the owner can make.
+122. [x] Add a canned answer list for the top 10 questions.
+    Proof: `docs/support.md` already answered eight, so it now answers ten: added `Does it work offline?` (true
+    from `PRIVACY.md`: a local model needs no network, only the licence check, which caches a lease) and `Why
+    is the installer about 250 MB?` (the Electron runtime and the opencode engine ship in one file). The
+    heading now says ten, every answer is still under 60 words, and the symptom table is unchanged.
+123. [ ] **Blocked — waits on 121.** A form needs an address to send to. The site also runs with
+    `form-action 'none'` in its CSP, so the form would have to be a mailto link or live in the app.
 124. [ ] Add an A/B test of the button text on the site: Download vs Get it free.
 125. [ ] **Partly done, and the rest is rejected with a reason.** The one number that exists without tracking, from the
     public API on 2026-12-12: the v2.2.8 installer has **43** downloads (`latest.yml` 6, blockmap 1), against 1 on v2.2.7.

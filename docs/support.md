@@ -1,6 +1,6 @@
 # Support
 
-The eight questions people ask, and a table that turns a symptom into a fix. Every answer is under 60 words.
+The ten questions people ask, and a table that turns a symptom into a fix. Every answer is under 60 words.
 
 ## 1. My key is used up — what now?
 
@@ -41,6 +41,16 @@ Open Task Manager and end every VintageCode process, then start it again. If it 
 
 The app thinks this is a fourth device. Drop a seat on the license screen, or use one of the three devices already
 registered. A reinstalled Windows looks like a new device.
+
+## 9. Does it work offline?
+
+With a local model, yes: the app needs no network except the licence check, and that one keeps a cached lease. Your
+projects and settings never need a connection at all.
+
+## 10. Why is the installer about 250 MB?
+
+It carries everything in one file: the Electron runtime, the opencode engine and their dependencies. There is no second
+download on a first start, and nothing to install beside it.
 
 ## The awkward questions
 
