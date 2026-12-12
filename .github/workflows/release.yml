@@ -18,6 +18,8 @@ permissions:
   contents: write
 
 jobs:
+  # Windows only, and first: the installer is built with Inno Setup on `windows-latest`, and this job is the one that
+  # creates the release the other platforms attach to. macOS and Linux build in the `other` job below, after this one.
   windows:
     runs-on: windows-latest
     steps:
@@ -25,11 +27,22 @@ jobs:
 
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: latest
+          bun-version-file: .bun-version
+
+      - name: Cache the bun install
+        uses: actions/cache@v4
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('src/bun.lock') }}
 
       - name: Install
         run: bun install
         working-directory: src
+
+      # The typecheck runs before the build, not after it: a type error should stop the job before an installer exists.
+      - name: Typecheck
+        run: bun run typecheck
+        working-directory: src/packages/desktop
 
       - name: Build and publish
         shell: pwsh
@@ -91,11 +104,21 @@ jobs:
 
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: latest
+          bun-version-file: .bun-version
+
+      - name: Cache the bun install
+        uses: actions/cache@v4
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('src/bun.lock') }}
 
       - name: Install
         run: bun install
         working-directory: src
+
+      - name: Typecheck
+        run: bun run typecheck
+        working-directory: src/packages/desktop
 
       - name: Build and package
         shell: bash

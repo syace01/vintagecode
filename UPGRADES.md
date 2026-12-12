@@ -2391,15 +2391,31 @@ Any payment test with real money belongs here too, when one exists.
 651. [ ] Make the local release script the only release path.
 652. [x] Add `--dry-run` to it and test it.
    Proof: dry run prints all 7 steps and nothing changed afterwards.
-653. [ ] Add a build cache for bun install.
+653. [x] Add a build cache for bun install.
+    Proof: both release jobs cache `~/.bun/install/cache` with `actions/cache@v4`, keyed on the runner's OS and the hash of
+    `src/bun.lock`, so a cache miss is exactly the case where the lockfile changed. Not measured: the saving, because no
+    run has happened on GitHub since.
 654. [ ] Cut a full Windows build under 10 minutes.
 655. [ ] Write the measured build time down.
-656. [ ] Add a check for the Electron version.
-657. [ ] Add a check for the Node and bun versions.
-658. [ ] Pin the bun version in one file.
-659. [ ] Add a `bun.lock` check to CI.
-660. [ ] Add a typecheck script that fails on any error.
-661. [ ] Run the typecheck before the build, not after.
+656. [x] Add a check for the Electron version.
+    Proof: `scripts/check-toolchain.ts` reads `"electron"` from `src/packages/desktop/package.json` and the installed
+    version from `node_modules/electron/package.json` and compares them. Today: `want 44.9.1  have 44.9.1`.
+657. [x] Add a check for the Node and bun versions.
+    Proof: same script: bun must equal `.bun-version`, and Node must be 22 or newer. Today: `ok bun want 1.4.5 have 1.4.5`
+    and `ok node want >=22 have v26.3.0`. A mismatch exits 1 with the tool named.
+658. [x] Pin the bun version in one file.
+    Proof: new `.bun-version` holds `1.4.5`. All four workflows use `bun-version-file: .bun-version` instead of `latest`, and
+    a test fails if one goes back to `latest` (`scripts/workflows.test.ts`).
+659. [x] Add a `bun.lock` check to CI.
+    Proof: `.github/workflows/checks.yml` runs `bun install --frozen-lockfile` in `src`, which fails when `bun.lock` does not
+    match the manifests — a dependency changed without the file that pins it.
+660. [x] Add a typecheck script that fails on any error.
+    Proof: it exists and does fail: `cd src/packages/desktop && bun run typecheck` answered `Found 1 error in 1 file` and
+    exit 1 earlier in this work (a missing import in `early.ts`), and `No type errors in 3,458 files` with exit 0 when
+    it is clean.
+661. [x] Run the typecheck before the build, not after.
+    Proof: both release jobs now run `bun run typecheck` in `src/packages/desktop` after the install and before the build
+    command, so a type error stops the job before an installer exists.
 662. [ ] Add a bundle size report.
 663. [ ] Fail the build when the renderer grows by 10 percent.
 664. [ ] Add a source map upload step for local debugging only.
@@ -2407,9 +2423,14 @@ Any payment test with real money belongs here too, when one exists.
 666. [ ] Add a build stamp with the commit hash.
 667. [ ] Show that stamp in About.
 668. [ ] Add a test that the stamp is set.
-669. [ ] Add a Windows-only job note in the workflow.
+669. [x] Add a Windows-only job note in the workflow.
+    Proof: `release.yml` has a comment above the `windows` job saying why it is Windows only (Inno Setup on
+    `windows-latest`) and that it is the job which creates the release the other platforms attach to.
 670. [ ] Add the macOS and Linux jobs, ready but gated by a variable.
-671. [ ] Test that the workflow file is valid YAML.
+671. [x] Test that the workflow file is valid YAML.
+    Proof: new `scripts/workflows.test.ts` parses every file in `.github/workflows` with `Bun.YAML.parse` and checks the
+    parts a workflow needs: a trigger, at least one job, a `runs-on` and steps for each job, the bun pin, and no step that
+    echoes a secret. `5 pass, 0 fail`; `bun test ./scripts` is `49 pass, 0 fail`. It also runs in CI on every push.
 672. [ ] Add a note that Actions is blocked by billing.
 673. [ ] Add the billing fix steps to the TASKS file.
 674. [ ] Add a local GitHub Actions runner note.

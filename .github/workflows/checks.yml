@@ -19,7 +19,19 @@ jobs:
 
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: latest
+          bun-version-file: .bun-version
+
+      # The lockfile has to match the manifests: an install that would rewrite `bun.lock` means a dependency changed
+      # without the file that pins it, and the next build would use something nobody reviewed.
+      - name: Install from the lockfile, without changing it
+        run: bun install --frozen-lockfile
+        working-directory: src
+
+      - name: The toolchain is the pinned one
+        run: bun scripts/check-toolchain.ts
+
+      - name: The workflow files parse
+        run: bun test ./scripts/workflows.test.ts
 
       - name: No secret shape in a tracked file
         run: bun scripts/check-secrets.ts

@@ -1,0 +1,67 @@
+import { describe, expect, test } from "bun:test"
+import { readFileSync, readdirSync } from "node:fs"
+import { join } from "node:path"
+
+/**
+ * A workflow that does not parse runs nothing, and the failure shows up as a red tick after a release rather than at
+ * the desk. Every file is parsed with Bun's own YAML reader, and the parts a workflow needs are checked by name.
+ */
+const DIR = join(import.meta.dir, "..", ".github", "workflows")
+const files = readdirSync(DIR).filter((name) => name.endsWith(".yml") || name.endsWith(".yaml"))
+
+type Workflow = {
+  on?: unknown
+  jobs?: Record<string, { "runs-on"?: string; steps?: Array<Record<string, unknown>> }>
+  permissions?: unknown
+}
+
+const parsed = files.map((name) => ({ name, doc: Bun.YAML.parse(readFileSync(join(DIR, name), "utf8")) as Workflow }))
+
+describe("the workflows", () => {
+  test("there is at least one, and every one parses", () => {
+    expect(files.length).toBeGreaterThan(2)
+    for (const file of parsed) expect({ name: file.name, doc: typeof file.doc }).toEqual({ name: file.name, doc: "object" })
+  })
+
+  test("each one says what starts it", () => {
+    for (const { name, doc } of parsed) expect({ name, trigger: doc.on !== undefined }).toEqual({ name, trigger: true })
+  })
+
+  test("each job names a runner and has steps", () => {
+    for (const { name, doc } of parsed) {
+      const jobs = doc.jobs ?? {}
+
+      expect({ name, jobs: Object.keys(jobs).length > 0 }).toEqual({ name, jobs: true })
+
+      for (const [job, body] of Object.entries(jobs)) {
+        expect({ name, job, runsOn: typeof body["runs-on"] }).toEqual({ name, job, runsOn: "string" })
+        expect({ name, job, steps: Array.isArray(body.steps) }).toEqual({ name, job, steps: true })
+      }
+    }
+  })
+
+  test("every job that runs bun pins the same version from one file", () => {
+    // The pin lives in `.bun-version`; `latest` would make a release depend on the day it ran.
+    for (const { name, doc } of parsed) {
+      for (const [job, body] of Object.entries(doc.jobs ?? {})) {
+        const setup = (body.steps ?? []).find((step) => String(step.uses ?? "").startsWith("oven-sh/setup-bun"))
+
+        if (!setup) continue
+        expect({ name, job, pin: JSON.stringify(setup.with) }).toEqual({
+          name,
+          job,
+          pin: JSON.stringify({ "bun-version-file": ".bun-version" }),
+        })
+      }
+    }
+  })
+
+  test("no workflow prints a secret", () => {
+    for (const { name } of parsed) {
+      const text = readFileSync(join(DIR, name), "utf8")
+
+      // A secret may be passed as an environment variable or as `with:`, never echoed by a step.
+      expect({ name, echo: /echo[^\n]*\$\{\{\s*secrets\./i.test(text) }).toEqual({ name, echo: false })
+    }
+  })
+})
