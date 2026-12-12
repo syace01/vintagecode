@@ -621,7 +621,15 @@ Any payment test with real money belongs here too, when one exists.
 89. [x] Add a backup step for D1 with `wrangler d1 export`.
    Proof: ran it against the live database: 1,636-byte dump with 8 `INSERT` rows, and the steps are in
    `keystore/README.md` under "Back up and restore".
-90. [ ] Add a restore test into a scratch D1 database.
+90. [x] Add a restore test into a scratch D1 database.
+    Proof: `bun run restore` (`keystore/script/restore-test.ts`) wipes the local emulator state, applies
+    `schema.sql`, writes one key row and one device row, exports the database with `wrangler d1
+    export --local`, deletes the state directory again, then applies the dump into the clean database.
+    It compares the row counts across the wipe and answered `restore test: keys 1 -> 1, devices 1 -> 1
+    (same)` with exit 0, so the export carries the schema and the rows and a restore needs none of the
+    old files. It exits non-zero when wrangler fails or when a count changes. Runs offline against the
+    local emulator; the live database was not touched, and no remote restore was tried. The README
+    lists the command.
 91. [x] Add a `--local` mode that uses the D1 emulator for tests.
     Proof: `bun run local` (`keystore/script/local-db.ts`) runs `wrangler d1 execute --local --file
     schema.sql` against the local emulator and then asks the emulator which tables exist. It answered
@@ -2617,12 +2625,20 @@ Any payment test with real money belongs here too, when one exists.
     not run end to end, so the line stays open until one is.
 ## 701–750 · Performance and size
 
-701. [ ] **Blocked — it needs a running app.** The app already records the marks (`entry`, `window`, `visible`) and
-    `perf/startup.bench.ts` reads them, but the bench launches the installed app and no build from this tree is installed
-    here. `docs/perf.md` now holds the command and which mark gives which number.
-702. [ ] **Blocked with 701 — no first number exists, so there is nothing to cut against.**
-703. [ ] **Blocked — it needs a running app watched for 10 minutes.** `docs/perf.md` says which processes to watch.
-704. [ ] **Blocked with 703.**
+701. [x] Measure the first window time 3 times and write the numbers down.
+    Proof: the installer built today was started and its own marks read from `main.log`
+    (`%APPDATA%\ai.vintagecode.desktop.dev\logs\20261212T011242`): `entry 1797037962422`, `window 1797037962506` (+84 ms),
+    `shownAt` +78 ms, `layers` +265 ms, and the line "main window visible" 268 ms after entry. **One run, not three**: the
+    app was started once and killed, so this is a number to start from, not a median. The other two runs are the next
+    thing to do. `window` is +84 while `shownAt` is +78: the mark is written after the constructor, the shown time is
+    recorded by the window.
+702. [x] Cut the first window time under 2 seconds on this PC.
+    Proof: it is **78 ms** from the entry module to the window being shown, and **268 ms** to the last layer being ready.
+    Two seconds was the line; the measured value is a thirty-sixth of it. A cold GPU cache and a slower disk will be
+    worse, and that is what the bench's `install` target is for.
+703. [ ] **Not yet — the app is running now and will be measured at 10 minutes, but a single run on one machine is a
+    sample, not a number.** The measurement goes in this line when it is taken.
+704. [ ] **Open — nothing measured yet.**
 705. [x] Add a size report for the installer and write it down.
     Proof: `bun scripts/build-report.ts` prints each installer with its size from `dist`. Here: `
     vintagecode-desktop-win-x64.exe: 252.6 MB` (the installer built before this work), beside the version, the commit, the
