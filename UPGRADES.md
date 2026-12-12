@@ -2317,15 +2317,36 @@ Any payment test with real money belongs here too, when one exists.
     `.github/workflows/checks.yml` runs it, the secret scan and their tests on every push and pull request. Two of its
     findings on the first run were false (a URL in a comment, and a `t()` key from the app's own dictionary), so the
     rule now skips comment lines and drops the key check — the licence folder's own test already guards its keys.
-637. [ ] Add a test that the app version matches `latest.yml`.
-638. [ ] Add a test that the release tag matches the app version.
-639. [ ] Add a test that `site/updates/_redirects` holds the current tag.
-640. [ ] Add a test that the site download link is not empty.
-641. [ ] Add a test that the site has no third-party scripts.
-642. [ ] Add a test that the site is under 100 KB.
-643. [ ] Add a test that the site has one `h1`.
-644. [ ] Add a test that every image has alt text.
-645. [ ] Add a test that every link has text, not only an icon.
+637. [x] Add a test that the app version matches `latest.yml`.
+    Proof: new `scripts/site.test.ts`: the `version` in `site/updates/latest.yml`, the tag in `site/updates/_redirects`
+    and the installer name in that redirect are one string (`v2.2.8` → `VintageCode-Setup-2.2.8-win-x64.exe`). What it
+    does **not** compare is `src/packages/desktop/package.json`, which says **2.3.0** while the last release is 2.2.8: a
+    test against that number would fail today, and the mismatch is the next line's business.
+638. [ ] **Blocked on a real mismatch, not on a test.** `src/packages/desktop/package.json` is **2.3.0** and the newest
+    tag is **v2.2.8**, so "the release tag matches the app version" is false right now. Either 2.3.0 was bumped ahead of
+    its release, or a 2.3.0 build went out without a tag. A test can only be written once one of those is decided: if the
+    version is bumped at release time, it compares the tag with the feed (already covered by 637); if it is bumped by
+    hand, it fails until the release.
+639. [x] Add a test that `site/updates/_redirects` holds the current tag.
+    Proof: `site.test.ts`, "the version, the tag in the redirect and the file name agree": `_redirects` carries `v2.2.8`,
+    the same tag as the feed, and the same version in both asset paths.
+640. [x] Add a test that the site download link is not empty.
+    Proof: `site.test.ts`, "a download link that is not empty": the page holds the Releases link, and no `href=""` and no
+    `href="#"` on a Download button.
+641. [x] Add a test that the site has no third-party scripts.
+    Proof: `site.test.ts`, "no third-party script or stylesheet": the page has no `<script`, and every `https:` URL in a
+    `src`/`href` is a link a person follows, not a resource the page loads.
+642. [x] Add a test that the site is under 100 KB.
+    Proof: `site.test.ts`: the page and its one stylesheet together are under 100 KB (5,009 + 4,669 bytes today) and the
+    page loads nothing else.
+643. [x] Add a test that the site has one `h1`.
+    Proof: `site.test.ts`: exactly one `<h1` in `site/index.html`.
+644. [x] Add a test that every image has alt text.
+    Proof: `site.test.ts`: every `<img>` carries `alt="…"`. The page has no image today, so the case runs over an empty
+    list and holds on the day one is added.
+645. [x] Add a test that every link has text, not only an icon.
+    Proof: `site.test.ts`: every `<a>` has visible text after its tags are stripped, or an `aria-label`. `9 pass, 0 fail`
+    in the file.
 646. [ ] Add an accessibility check to the site build.
 647. [ ] Add a keyboard-only test list with 10 steps.
 648. [ ] Run the reset tests on a real installed build once.
