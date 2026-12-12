@@ -881,15 +881,26 @@ Any payment test with real money belongs here too, when one exists.
     Proof: new `site/sitemap.xml` with three URLs (`/`, `seats.html`, `changelog.html`) and new
     `site/robots.txt` with `User-agent: *`, `Allow: /` and the sitemap line. The sitemap parses as XML and
     holds three entries. Not live: a Pages deploy is needed before a crawler can read either file.
-143. [ ] Check the site with PageSpeed and fix the top 3 issues.
+143. [ ] **Blocked — the pages it would measure are not live.** PageSpeed fetches a public URL, and the new
+    pages (seats, changelog, the flow figure) wait for a Pages deploy. Running it now measures the old page.
 144. [x] Keep the site under 100 KB total.
-    Proof: the eight files in `site/` add to 25,978 bytes (`changelog.html` 2,479, `index.html` 6,856,
-    `seats.html` 5,953, `style.css` 8,918, `favicon.svg` 384, `robots.txt` 75, `sitemap.xml` 621,
+    Proof: the eight files in `site/` add to 27,196 bytes (`changelog.html` 2,479, `index.html` 7,298,
+    `seats.html` 5,953, `style.css` 9,694, `favicon.svg` 384, `robots.txt` 75, `sitemap.xml` 621,
     `_headers` 692). The share card moved to `branding/` when the site reached 99,695 bytes of 100 KB: no page
-    loads the card, so it is not part of the site's weight. That leaves room for the light theme added here.
-145. [ ] Add a short "how the key works" diagram in plain HTML.
+    loads the card, so it is not part of the site's weight. That left room for the light theme and the flow
+    figure added since.
+145. [x] Add a short "how the key works" diagram in plain HTML.
+    Proof: `site/index.html` has a new `figure.flow` in `#key` with four plain list items — `Work.ink gate` →
+    `a key is minted` → `a lease is signed` → `the app opens` — and a caption that says the lease is checked
+    on this machine. No image, no script and no inline style: the arrows are a CSS `::after`, so the CSP is
+    no looser. `site/style.css` adds the `.flow` rules; `check-css` reports all 25 classes used and
+    `check-a11y` passes. Site total is 27,196 bytes. Not viewed in a browser.
 146. [ ] Add a receipt of which version the user runs, in the key email.
-147. [ ] Write a rule: no ads inside the app, the gate is the only door.
+147. [x] Write a rule: no ads inside the app, the gate is the only door.
+    Proof: `CONTRIBUTING.md` rule 10 now reads `No ads inside the app, ever, and the gate is the only door to a
+    key. A second door (a sale, a trial without a gate) is a product decision and a change to this rule, not a
+    patch.` It matches `PRIVACY.md` ("No ads, in the app or on the site") and the worker, where
+    `/v1/gate/workink/callback` is the only route that mints a key.
 148. [ ] Add a yearly plan draft, price and limits.
 149. [ ] Add a break-even note: what the gate must earn per month.
 150. [ ] Review the numbers after 30 days and change one thing.

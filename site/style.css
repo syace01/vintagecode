@@ -253,6 +253,51 @@ h1 span {
   font-weight: 600;
 }
 
+/* How the key works, drawn with boxes and arrows: a plain HTML figure, so it reads with no script and no image. */
+.flow {
+  margin: 26px 0 0;
+}
+
+.flow ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.flow li {
+  position: relative;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  padding: 8px 12px;
+  color: var(--text);
+  font-size: 13px;
+}
+
+.flow li:not(:last-child) {
+  margin-right: 20px;
+}
+
+.flow li:not(:last-child)::after {
+  content: "→";
+  position: absolute;
+  right: -16px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--faint);
+  font-size: 13px;
+}
+
+.flow figcaption {
+  margin-top: 12px;
+  color: var(--faint);
+  font-size: 13px;
+  max-width: 620px;
+}
+
 /* A plain list for "what you get free" and the changelog: the marker is a small green square, drawn with CSS,
    so no extra file is fetched. */
 .free {
