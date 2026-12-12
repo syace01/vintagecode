@@ -5,6 +5,10 @@ import path from "node:path"
 
 const windows = test.skipIf(process.platform !== "win32")
 
+// The ACL check reads an SDDL string with Get-Acl. PowerShell 7 (`pwsh`) is not on every Windows machine, but
+// Windows PowerShell 5.1 always is and answers the same, so the test uses whichever one is installed.
+const shell = Bun.which("pwsh") ? "pwsh" : "powershell.exe"
+
 // Matches the 16 hex characters the staged directory name takes from APP_64_HASH.
 const payloadHash = "0123456789ABCDEF0123456789ABCDEF"
 
@@ -92,7 +96,7 @@ windows(
 
     const acl = (file: string) =>
       succeed([
-        "pwsh",
+        shell,
         "-NoProfile",
         "-NonInteractive",
         "-Command",
