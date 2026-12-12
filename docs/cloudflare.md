@@ -14,7 +14,7 @@ project, `site/_headers` (CSP, HSTS) never reaches a browser.
 | Worker | from `keystore/wrangler.jsonc` (`name`) | `keystore/wrangler.jsonc` |
 | D1 database | `vintagecode-license`, id in `database_id` | `keystore/wrangler.jsonc` |
 | Pages project | `vintagecode-updates` (feed only) | `PROJECT` in `src/script/push.ts` |
-| Pages project | `vintagecode` (the landing page) | **not in this tree** |
+| Pages project | `vintagecode` (the landing page) | `site/`, deployed by hand; it has not been deployed since the page changed |
 
 The worker name and the database id live in **one file** — `keystore/wrangler.jsonc` — so they cannot disagree between a
 deploy and a script.

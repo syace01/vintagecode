@@ -15,6 +15,20 @@ x-content-type-options: nosniff
 **No `content-security-policy`. No `strict-transport-security`.** The two headers in `site/_headers` do not arrive. The two
 that do arrive are the ones Cloudflare Pages adds on its own.
 
+**The cause is simpler than it looked: `site/` has not been deployed since `_headers` was added.** The page that answers is
+an **older copy** of `site/index.html`:
+
+| | live | this tree |
+| --- | --- | --- |
+| `index.html` | 5,009 bytes | 5,649 bytes |
+| `style.css` | 4,669 bytes | 5,962 bytes |
+| "Skip to content" | absent | present |
+| "Your data" section | absent | present |
+
+The title and the `h1` are the same, so it is an earlier version of the same page, not another page. So the skip link, the
+"Your data" section, the 32 px targets and the darker `--faint` are **not live**, and neither is `_headers`. A deploy of
+`site/` to the `vintagecode` project puts all of it up, headers included.
+
 ## `vintagecode-updates.pages.dev` — the feed
 
 - `/` answers **302** to `https://vintagecode.pages.dev/`: `site/updates/_redirects` ends with
@@ -59,10 +73,18 @@ same version. The dry run also printed the Pages command it would have run:
 **`site/`**, one folder up, and `site/_headers` sits beside it. So:
 
 1. `_headers` is never part of a deploy from this repository.
-2. The page at `vintagecode.pages.dev` is served by a **second Pages project** whose deploy is not in this tree at all.
-   That is why it is frozen at the headers Cloudflare adds and nothing else.
+2. The page at `vintagecode.pages.dev` answers with an **older copy** of `site/index.html` (5,009 bytes against 5,649, and
+   a 4,669-byte stylesheet against 5,962), so `site/` was deployed once and not since. It is not another project with
+   another source: the title and the `h1` are the same.
 
-The page's own files are correct; nothing in the repository contradicts them. The deploy is what is missing.
+The page's own files are correct; nothing in the repository contradicts them. The deploy is what is missing. One command
+puts it up:
+
+```
+bunx wrangler pages deploy site --project-name vintagecode --branch main
+```
+
+That is a deploy of the public site, so it waits for the owner's yes.
 
 ## The two ways to fix it, and who decides
 
