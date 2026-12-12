@@ -94,6 +94,23 @@ jobs:
           if ($version -notmatch '^\d+\.\d+\.\d+$') { throw "bad version: $version" }
           bun run src/script/push.ts --version $version --github --deploy --repo ${{ github.repository }} --out site/updates
 
+      # A runner that bumps the version and builds a release leaves the repository one version behind, and the next
+      # release bumps from the stale number. This is the commit that keeps the tree and the release on the same version.
+      - name: Commit the version and the feed back
+        shell: pwsh
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          $version = (Get-Content src/packages/desktop/package.json -Raw | ConvertFrom-Json).version
+          cd src
+          bun install
+          cd ..
+          git add site/updates src/packages/desktop/package.json src/bun.lock
+          git diff --cached --quiet
+          if ($LASTEXITCODE -eq 0) { Write-Host "nothing to commit"; exit 0 }
+          git commit -m "release: $version [skip ci]"
+          git push
+
       # The renderer is what a person waits for on every start. Ten percent growth fails the release, unless someone
       # records a new baseline on purpose (bundle-size.json, written in the same commit).
       - name: The renderer did not grow past the limit

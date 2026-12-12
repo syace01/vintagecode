@@ -85,6 +85,15 @@ describe("the workflows", () => {
     expect({ token: text.includes("CLOUDFLARE_API_TOKEN") && text.includes("CLOUDFLARE_ACCOUNT_ID") }).toEqual({ token: true })
   })
 
+  test("a release writes its version back, or the next release bumps a stale number", () => {
+    const release = parsed.find((file) => file.name.startsWith("release"))!
+    const text = JSON.stringify(release.doc)
+
+    expect({ commits: /git commit -m/.test(text) && /\[skip ci\]/.test(text) }).toEqual({ commits: true })
+    // The manifests move without the lockfile, the next frozen install fails.
+    expect({ lockfile: /bun install/.test(text) && /src\/bun\.lock/.test(text) }).toEqual({ lockfile: true })
+  })
+
   test("no workflow prints a secret", () => {
     for (const { name } of parsed) {
       const text = readFileSync(join(DIR, name), "utf8")

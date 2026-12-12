@@ -2926,6 +2926,10 @@ Any payment test with real money belongs here too, when one exists.
     older asset name, so the app would have fetched an older build than the feed advertised, or a 404. It is now written by
     `push.ts` with the feed, from the same version (`src/script/redirects.ts`), and `scripts/redirects.test.ts` pins the
     lines: 7 cases, `7 pass`.
+    **A fourth gap, fixed:** the workflow bumped the version, built, and never wrote that version back, so `main` stayed a
+    release behind — the same drift that made the desktop 2.3.0 against every other manifest's 2.2.5. A step now runs
+    `bun install`, commits `site/updates`, the version and `src/bun.lock`, and pushes with `[skip ci]` so the checks do not
+    loop. `scripts/workflows.test.ts` fails if a release runs `git commit` without a lockfile refresh or without `[skip ci]`.
 804. [x] Add the key server steps in 10 lines.
     Proof: `keystore/README.md`, section **Deploy** — login, D1 create and schema, the eight secrets, deploy.
 805. [x] Add a support page with the top 8 questions.
