@@ -826,10 +826,22 @@ Any payment test with real money belongs here too, when one exists.
     code-signed, the hours are per address and the ladder stops at 42, it is a client and not a model, three
     devices per key, and 2.2.8 is the newest published build. The file says a wrong line is fixed in the same
     commit as the code.
-132. [ ] Add a changelog page so returning users see progress.
-133. [ ] Make the changelog read from the release body.
-134. [ ] Add a "what you get free" list with 6 bullets.
-135. [ ] Put the gate wait time in the open, not hidden.
+132. [x] Add a changelog page so returning users see progress.
+    Proof: new `site/changelog.html` (2,367 bytes) lists `2.3.0 — unreleased`, `v2.2.8` and `v2.2.7` with the
+    same lines as `CHANGELOG.md`, newest first, and the home page nav links to it. It uses the site's own
+    classes and no script. Not deployed, so it is not on vintagecode.pages.dev yet.
+133. [ ] **Blocked — the site runs no script on purpose.** `site/_headers` sets `script-src 'none'`, so a page
+    cannot fetch a release body at load. Doing this means a build step that writes the page from the API, or a
+    worker route that serves it; both are a change of design, not one line.
+134. [x] Add a "what you get free" list with 6 bullets.
+    Proof: `site/index.html` has a new `#free` section, `What you get free`, with six bullets: the agent on the
+    opencode engine, your own provider and key, projects and settings on your machine, updates on restart, the
+    reset button, and no account, card or trial clock. Counted in the file: six `<li>` in that list, and the
+    page's `<ul>`/`<li>` tags balance (1 list, 9 items with the three steps).
+135. [x] Put the gate wait time in the open, not hidden.
+    Proof: step 02 of `#key` in `site/index.html` now ends `It takes about a minute.` The number is not new:
+    `docs/support.md` already says one gate costs about a minute of the person's time. Read back from the file;
+    the page is not redeployed.
 136. [ ] Test the gate on a phone browser.
 137. [ ] Make the site usable on a 360 px wide screen.
 138. [ ] Add a dark and light theme that follows the system.
@@ -841,7 +853,11 @@ Any payment test with real money belongs here too, when one exists.
 141. [ ] Add page titles and descriptions that say "free coding agent".
 142. [ ] Add a sitemap and a robots file that allows all.
 143. [ ] Check the site with PageSpeed and fix the top 3 issues.
-144. [ ] Keep the site under 100 KB total.
+144. [x] Keep the site under 100 KB total.
+    Proof: the seven files in `site/` add to 97,629 bytes (`changelog.html` 2,367, `index.html` 6,792,
+    `seats.html` 5,726, `style.css` 6,937, `share.svg` 1,894, `share.png` 73,221, `_headers` 692). The PNG is
+    the card a post attaches and no page loads it, so all three pages plus the stylesheet are 21,822 bytes
+    (about 22 KB).
 145. [ ] Add a short "how the key works" diagram in plain HTML.
 146. [ ] Add a receipt of which version the user runs, in the key email.
 147. [ ] Write a rule: no ads inside the app, the gate is the only door.
