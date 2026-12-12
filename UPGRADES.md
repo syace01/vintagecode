@@ -2513,7 +2513,12 @@ Any payment test with real money belongs here too, when one exists.
 685. [ ] Add a build that works offline with a warm cache.
 686. [ ] Write the offline build steps.
 687. [ ] Test the build on a second machine.
-688. [ ] Add a Windows path check for spaces and accents.
+688. [x] Add a Windows path check for spaces and accents.
+    Proof: new `scripts/check-path-safety.ts` makes a folder named `vintagecode test Ößé ünïcode/sub folder` in the temp
+    directory, writes a script with an accent in its own name, and runs a child process that writes a file with a space in
+    its name through that path. Run here: `ok  a child process read and wrote a path with a space and an accent`, exit 0.
+    `scripts/path-safety.test.ts` runs it in the suite (2 cases). **Not covered:** the full installer build from such a
+    folder — that stays a manual check.
 689. [ ] Add a check that the build does not use the user's global config.
 690. [ ] Clean the build env before a release build.
 691. [ ] Add the build log to the release notes.
@@ -2521,10 +2526,20 @@ Any payment test with real money belongs here too, when one exists.
 693. [ ] Add a check that the installer opens on Windows 11.
 694. [ ] Test an install over an older version.
 695. [ ] Test an uninstall leaves no service behind.
-696. [ ] Confirm the data folder stays after uninstall.
-697. [ ] Write the uninstall steps in 3 lines.
-698. [ ] Add a build check that the app icon is present.
-699. [ ] Add a check that the file version shows in Explorer.
+696. [ ] **Blocked — it needs an installed build to remove.** Nothing is installed on this machine from this tree, so
+    there is no uninstall to watch. The step is written down and waits for the check.
+697. [x] Write the uninstall steps in 3 lines.
+    Proof: `docs/manual-checks.md` has a new **Install, upgrade and remove** section. The removal line is three parts: the
+    app and its shortcuts go, the background service is gone after a restart (Task Manager), and the data folder stays.
+    The next line names the folder and says removing it by hand is a choice, not part of the uninstall.
+698. [x] Add a build check that the app icon is present.
+    Proof: new `scripts/check-assets.ts` follows every `icon:` path in `electron-builder.config.ts` and fails on a missing
+    file or a Windows icon with no 256 px image. Run here: `ok resources/icons/icon.icns — 309 KB`, `ok
+    resources/icons/icon.ico — 16, 24, 32, 48, 64, 128, 256 px, 26 KB`, `3 icon path(s) present`, exit 0. `5 pass` in
+    `scripts/assets.test.ts`, including the ICO rule that a width byte of 0 means 256. It runs in CI.
+699. [ ] **Blocked — Explorer shows the version of a built `.exe`, and no build was made here.** The version comes from
+    `packages/desktop/package.json` (2.3.0) with no `fileVersion` override in the config, so it will print, but I did not
+    see it in a property sheet. The step is in `docs/manual-checks.md`.
 700. [ ] Write a 10-line "how to release" note and follow it once.
 ## 701–750 · Performance and size
 

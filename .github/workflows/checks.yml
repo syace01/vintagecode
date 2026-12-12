@@ -27,6 +27,11 @@ jobs:
         run: bun install --frozen-lockfile
         working-directory: src
 
+      - name: The icons a release needs are there
+        run: |
+          bun scripts/check-assets.ts
+          bun scripts/check-path-safety.ts
+
       - name: Every manifest carries the same version
         run: bun scripts/version.ts
 

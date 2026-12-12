@@ -26,6 +26,15 @@ repository. Run the list before a release; write the date and the build beside e
 - [ ] The site on a phone: one column, the download button reachable, no sideways scroll.
 - [ ] The daily TLS check's report is empty (`bun scripts/check-tls.ts`, `.github/workflows/tls.yml`).
 
+## Install, upgrade and remove
+
+- [ ] Install over the older version with the app open: the window closes, the new version starts, and the settings are
+      still there.
+- [ ] Remove the app in **Settings → Apps**. Three lines: the app and its shortcuts go, the background service is gone
+      (Task Manager shows no VintageCode process after a restart), and the data folder stays.
+- [ ] The data folder, `%APPDATA%\VintageCode`, still holds the keys, projects and logs after the removal. Remove it by
+      hand only if that is what you want.
+
 ## The services
 
 - [ ] A rotation done once, on paper and then for real (`docs/rotation.md`).
