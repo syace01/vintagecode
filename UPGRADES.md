@@ -573,7 +573,13 @@ Any payment test with real money belongs here too, when one exists.
     fallback: an answer with no `linkId`, which is what the public `isValid` check returns, is let
     through, because refusing every unnamed answer would turn a stale API key into a dead gate. 150
     keystore tests pass.
-80. [ ] Add a test that an unsigned body cannot reach the lease signer.
+80. [x] Add a test that an unsigned body cannot reach the lease signer.
+    Proof: the case runs activate with `LICENSE_PRIVATE_KEY` set to an empty string, so anything that
+    reaches the signer fails as a 500. Six malformed bodies are sent: text that is not JSON, `{}`, a
+    numeric key, a key with no device, a short device id, and a numeric device id. Each answers 400,
+    carries no `lease`, and leaves no seat row. The control in the same case sends a well-formed body
+    and gets 500, which shows the signer is the thing that fails after the checks pass, so the 400s
+    prove an order and not a coincidence. 151 keystore tests pass.
 81. [x] Add a test that the worker answers 405 on a wrong method.
    Proof: live `POST /health` answers 405 with `allow: GET` and
    `{"error":"method_not_allowed","code":"E-METHOD_NOT_ALLOWED"}`; `routes.test.ts` pins both.

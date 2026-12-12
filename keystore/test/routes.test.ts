@@ -364,6 +364,40 @@ describe("small answers", () => {
     }
   })
 
+  test("a body that fails the checks never reaches the signer", async () => {
+    // With no usable private key, anything that does reach the signer answers 500. Every malformed
+    // body below is a 400, so each one was refused before a lease was signed.
+    const broken = { LICENSE_PRIVATE_KEY: "" }
+    const bodies: unknown[] = [
+      "not json",
+      "{}",
+      { key: 123 },
+      { key: key.key },
+      { key: key.key, hwid: "vc-1" },
+      { key: key.key, hwid: 42 },
+    ]
+
+    for (const body of bodies) {
+      const tables: Parameters<typeof makeDB>[0] = { keys: [key], devices: [] }
+      const response = await post("/v1/activate", body, tables, broken)
+
+      expect({ body, status: response.status }).toEqual({ body, status: 400 })
+      expect(await response.json()).not.toHaveProperty("lease")
+      expect(tables.devices).toHaveLength(0)
+    }
+
+    // The control: a well-formed body in the same broken run does reach the signer, so the case above
+    // proves an order and not a coincidence.
+    const control = await post(
+      "/v1/activate",
+      { key: key.key, hwid: `vc-${"a".repeat(32)}` },
+      { keys: [key], devices: [] },
+      broken,
+    )
+
+    expect(control.status).toBe(500)
+  })
+
   test("the key lookup accepts lower case", async () => {
     const response = await call("/v1/key/vc-aaaaa-bbbbb-ccccc-ddddd", { keys: [key] })
 
