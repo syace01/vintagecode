@@ -687,7 +687,16 @@ Any payment test with real money belongs here too, when one exists.
    old leases stop verifying when the new public key ships.
 99. [x] Add a route that returns the public key so clients can fetch it on change.
    Proof: live `/health` returns `publicKey` (`MCowBQYDK2VwAyEAIGSV...`) and `kid` (`vc-w7p0mgby`).
-100. [ ] Add a test that the served public key matches the pinned one.
+100. [x] Add a test that the served public key matches the pinned one.
+    Proof: `bun scripts/check-served-key.ts` reads the pinned key and kid out of the app's
+    `license/config.ts`, asks `/health` on the worker, and refuses on any difference: a wrong key, a
+    wrong kid, a non-200 answer or an answer that is not JSON. Run against the live worker it printed
+    `served key: the worker and the app agree (kid vc-w7p0mgby, worker build ea227a8f-…)` and exited
+    0, so the two sides match today. Run against the site host, which answers 200 with a page, it
+    printed `served key: https://vintagecode.pages.dev/health answered 200 without JSON` and exited 1,
+    so the check does fail when it should. `pinned.test.ts` already compares the app's pin with the
+    local `.dev.vars` when that file exists; this script is the served half. It is a script and not a
+    unit test because it needs the network, so `bun test` never depends on it.
 
 ## 101–150 · Work.ink and revenue
 
