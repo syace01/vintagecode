@@ -77,6 +77,28 @@ function makeDB(tables: {
             return { meta: { changes: 0 } }
           }
 
+          if (query.includes("reset_at")) {
+            // The clear names one value (the uid); the stamp names two (the time, then the uid).
+            if (query.includes("reset_at = NULL")) {
+              const row = gates.find((entry) => entry.uid === values[0])
+              if (row) row.reset_at = null
+
+              return { meta: { changes: row ? 1 : 0 } }
+            }
+
+            const [at, uid] = values
+            const row = gates.find((entry) => entry.uid === uid)
+            // `AND reset_at IS NULL` is part of the statement, so an existing stamp stays where it was.
+            const free = !query.includes("IS NULL") || row?.reset_at === null || row?.reset_at === undefined
+
+            if (row && free) {
+              row.reset_at = at
+              return { meta: { changes: 1 } }
+            }
+
+            return { meta: { changes: 0 } }
+          }
+
           if (query.includes("INSERT INTO revoked")) {
             const [id, at, reason] = values
             const row = revoked.find((entry) => entry.key_id === id)
@@ -542,6 +564,65 @@ describe("activation and seats", () => {
 
     expect(answers.map((response) => response.status)).toEqual([200, 200])
     expect(devices).toHaveLength(1)
+  })
+})
+
+describe("ladder reset stamp", () => {
+  const spent = { ...key, created_at: now - 90 * 86_400_000, expires_at: now - 1 }
+
+  test("an expired last key writes the reset time on the row and names it in decode", async () => {
+    const tables: Parameters<typeof makeDB>[0] = {
+      keys: [spent],
+      gates: [{ uid: "vc-test", checkpoints: 3, updated_at: now }],
+    }
+
+    const body = await (await call("/v1/status?uid=vc-test", tables)).json()
+
+    expect(body).toMatchObject({ checkpoints: 0, resetAt: spent.expires_at })
+    expect(tables.gates?.[0]?.reset_at).toBe(spent.expires_at)
+  })
+
+  test("a second poll keeps the first stamp instead of moving it", async () => {
+    const tables: Parameters<typeof makeDB>[0] = {
+      keys: [spent],
+      gates: [{ uid: "vc-test", checkpoints: 3, updated_at: now, reset_at: spent.expires_at - 12_345 }],
+    }
+
+    const body = await (await call("/v1/status?uid=vc-test", tables)).json()
+
+    expect(body.resetAt).toBe(spent.expires_at - 12_345)
+    expect(tables.gates?.[0]?.reset_at).toBe(spent.expires_at - 12_345)
+  })
+
+  test("a live key reports no reset time", async () => {
+    const live = { ...key, created_at: now - 3_600_000, expires_at: now + 3_600_000 }
+    const tables: Parameters<typeof makeDB>[0] = {
+      keys: [live],
+      gates: [{ uid: "vc-test", checkpoints: 2, updated_at: now }],
+    }
+
+    const body = await (await call("/v1/status?uid=vc-test", tables)).json()
+
+    expect(body).toMatchObject({ checkpoints: 2, resetAt: null })
+  })
+
+  test("a finished gate clears the old stamp", async () => {
+    globalThis.fetch = (async () =>
+      new Response(JSON.stringify({ valid: true }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      })) as typeof fetch
+
+    const tables: Parameters<typeof makeDB>[0] = {
+      keys: [] as Row[],
+      gates: [{ uid: "vc-device-1", checkpoints: 0, updated_at: now, reset_at: now - 1 }],
+      pending: [] as Row[],
+    }
+
+    const response = await call("/v1/gate/workink/callback?uid=vc-device-1&token=fresh", tables)
+
+    expect(response.status).toBe(200)
+    expect(tables.gates?.[0]?.reset_at).toBeNull()
   })
 })
 

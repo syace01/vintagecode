@@ -3,8 +3,16 @@
 CREATE TABLE IF NOT EXISTS gates (
   uid TEXT PRIMARY KEY,
   checkpoints INTEGER NOT NULL DEFAULT 0,
-  updated_at INTEGER NOT NULL
+  updated_at INTEGER NOT NULL,
+  -- When the ladder was found to have reset, as the expiry time of the last key. NULL means no reset
+  -- has been seen for this device, and a completed gate clears it again.
+  reset_at INTEGER
 );
+
+-- A database created before `reset_at` existed needs one line, run once:
+--   ALTER TABLE gates ADD COLUMN reset_at INTEGER;
+-- The code reads and writes the column inside a guard, so a database without it keeps working and
+-- only loses the stamp.
 
 -- A key is minted when the gate completes and waits here until the app claims it.
 CREATE TABLE IF NOT EXISTS pending (

@@ -438,6 +438,8 @@ async function callback(url: URL, env: Env) {
     .bind(uid, step, now)
     .run()
 
+  await clearReset(uid, env)
+
   await env.DB.prepare("INSERT INTO keys (key, uid, hours, created_at, expires_at) VALUES (?, ?, ?, ?, ?)")
     .bind(key, uid, hours, now, expires)
     .run()
@@ -463,7 +465,9 @@ async function status(url: URL, env: Env) {
 
   const { effective, tiers } = await ladderState(uid, env)
 
-  return json(ladder(effective, tiers))
+  // The ladder itself is computed; the reset time is a fact on the row, so a support call can say when
+  // the ladder restarted instead of guessing from the last key's expiry.
+  return json({ ...ladder(effective, tiers), resetAt: await resetAt(uid, env) })
 }
 
 async function claim(url: URL, env: Env) {
@@ -732,7 +736,40 @@ async function ladderState(uid: string, env: Env, now = Date.now()) {
 
   const expired = last !== null && last.expires_at <= now
 
+  if (expired) await stampReset(uid, last.expires_at, env)
+
   return { effective: expired ? 0 : Math.max(gate?.checkpoints ?? 0, 0), expired, tiers: parseTiers(env.TIERS) }
+}
+
+// The reset is written once, by the first request that sees the expired key, and keeps the time of that
+// expiry. A later poll reads the same value instead of recomputing it from the key table.
+async function stampReset(uid: string, at: number, env: Env) {
+  try {
+    await env.DB.prepare("UPDATE gates SET reset_at = ? WHERE uid = ? AND reset_at IS NULL").bind(at, uid).run()
+  } catch (error) {
+    console.warn("gates.reset_at is missing; the reset time is not stored", { error: String(error) })
+  }
+}
+
+async function resetAt(uid: string, env: Env) {
+  try {
+    const row = await env.DB.prepare("SELECT reset_at FROM gates WHERE uid = ?").bind(uid).first<{ reset_at: number | null }>()
+
+    return row?.reset_at ?? null
+  } catch (error) {
+    console.warn("gates.reset_at is missing; the reset time is not read", { error: String(error) })
+
+    return null
+  }
+}
+
+// A completed gate starts the ladder again, so the old reset stamp no longer describes the row.
+async function clearReset(uid: string, env: Env) {
+  try {
+    await env.DB.prepare("UPDATE gates SET reset_at = NULL WHERE uid = ?").bind(uid).run()
+  } catch (error) {
+    console.warn("gates.reset_at is missing; the reset time is not cleared", { error: String(error) })
+  }
 }
 
 // Excludes 0/O and 1/I/L: the key is read off a screen and typed by hand.
