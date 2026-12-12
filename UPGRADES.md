@@ -2934,7 +2934,8 @@ Any payment test with real money belongs here too, when one exists.
     `bun install`, commits `site/updates`, the version and `src/bun.lock`, and pushes with `[skip ci]` so the checks do not
     loop. `scripts/workflows.test.ts` fails if a release runs `git commit` without a lockfile refresh or without `[skip ci]`.
     **A fifth and worse one, found and fixed:** the feed folder held a copy of the **211.5 MB** installer, and Cloudflare
-    Pages refuses any asset over **25 MiB** — one such file stops the whole deploy, so the feed was never published. The
+    Pages refuses any asset over **25 MiB** — one such file stops the whole deploy, so a deploy from `push.ts` failed. (The
+    live feed answers today because `local-release.sh` published it, and that script never copied the installer.) The
     copy is removed; `_redirects` now covers both the bare download name and the **versioned** name that `latest.yml`
     carries as `path`, which had no rule at all and fell through to the catch-all. A dry run writes a 234 KB folder.
     `scripts/redirects.test.ts` pins the versioned rule: 8 pass.

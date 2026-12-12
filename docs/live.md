@@ -22,21 +22,29 @@ that do arrive are the ones Cloudflare Pages adds on its own.
 - `/latest.yml` answers 200 with the feed: version **2.2.8**, the same file that is in the repository.
 - No CSP and no HSTS here either.
 
-## The download redirect was stale
+## The download works today, but the redirect was written by hand
 
-`site/updates/_redirects` pointed `/vintagecode-desktop-win-x64.exe` at
-`releases/download/v2.2.8/VintageCode-Setup-2.2.8-win-x64.exe` — the **previous tag**, and an **older asset name** (the
-current release script uploads `vintagecode-desktop-win-x64-2.3.0.exe`). The feed names the bare file, so an installed app
-would have downloaded a build older than the feed advertised, or a 404. `push.ts` now writes `_redirects` beside
-`latest.yml`, from the same version (`src/script/redirects.ts`), so the two cannot disagree. The copy committed today is
-still the old hand-written one; the next release replaces it.
+```
+GET /vintagecode-desktop-win-x64.exe
+  302 -> github.com/syace01/vintagecode/releases/download/v2.2.8/VintageCode-Setup-2.2.8-win-x64.exe
+  200
+```
+
+It resolves because the feed and the redirect both say **2.2.8**, and that asset exists on the release. **A person can
+download the app today.** I claimed earlier that this was broken; it is not, and this is the measurement that says so.
+
+The gap is the next release. The redirect was edited by hand, and the release script uploads
+`vintagecode-desktop-win-x64-<version>.exe`, not the `VintageCode-Setup-...` name in the redirect. Left alone, the release
+would move the feed to the new version and leave the download on the old tag. `push.ts` now writes `_redirects` beside
+`latest.yml`, from the same version (`src/script/redirects.ts`), and covers both names. The copy committed today is still
+the hand-written one; the next release replaces it.
 
 ## The feed folder held the installer itself, which Pages cannot take
 
 `push.ts` copied the 211.5 MB installer into the folder it deploys to Pages. Cloudflare's
 [limits page](https://developers.cloudflare.com/pages/platform/limits) says the largest single asset is **25 MiB**, and one
-file over that stops the whole deploy. So the feed was never published, and a `latest.yml` that never updates is an app
-that never updates. The copy is gone: the installer stays on the GitHub release, and `_redirects` sends both the bare name
+file over that stops the whole deploy. So a deploy from `push.ts` would have failed — and the live feed was published by
+`local-release.sh`, which never copied the installer, which is why the feed answers today. The copy is gone: the installer stays on the GitHub release, and `_redirects` sends both the bare name
 and the versioned name (the one the feed's `path` carries) to that asset. A dry run now writes a **234 KB** folder
 (`_redirects`, `latest.yml`, the blockmap), not a 211 MB one.
 
