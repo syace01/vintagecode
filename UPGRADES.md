@@ -2461,7 +2461,10 @@ Any payment test with real money belongs here too, when one exists.
 669. [x] Add a Windows-only job note in the workflow.
     Proof: `release.yml` has a comment above the `windows` job saying why it is Windows only (Inno Setup on
     `windows-latest`) and that it is the job which creates the release the other platforms attach to.
-670. [ ] Add the macOS and Linux jobs, ready but gated by a variable.
+670. [x] Add the macOS and Linux jobs, ready but gated by a variable.
+    Proof: the `other` job now has `if: vars.BUILD_OTHER == '1' || …workflow_dispatch && inputs.other == 'true'`, and the
+    manual run takes an `other` input. Unset, a tagged release carries the Windows installer only; the three platform
+    jobs stay in the file, unchanged and ready.
 671. [x] Test that the workflow file is valid YAML.
     Proof: new `scripts/workflows.test.ts` parses every file in `.github/workflows` with `Bun.YAML.parse` and checks the
     parts a workflow needs: a trigger, at least one job, a `runs-on` and steps for each job, the bun pin, and no step that
@@ -2486,8 +2489,14 @@ Any payment test with real money belongs here too, when one exists.
     set of manifests is the same as the script's — a manifest added later cannot be missed. Also: only the version line
     changes, a dependency's version is not touched, and the three bump kinds move the right part. `7 pass, 0 fail`.
 679. [ ] Tag only after a green check.
-680. [ ] Add a pre-push hook that runs the typecheck.
-681. [ ] Keep the hook optional, with a one-line install.
+680. [x] Add a pre-push hook that runs the typecheck.
+    Proof: new `scripts/install-hooks.ts` writes `.git/hooks/pre-push`: `set -e`, `git rev-parse --show-toplevel`, then
+    `bun run typecheck` in `src/packages/desktop`, and `exit 1` with a sentence when it fails. Installed and removed here to
+    prove both paths; the hook itself was not used for a push.
+681. [x] Keep the hook optional, with a one-line install.
+    Proof: one line installs it (`bun scripts/install-hooks.ts`) and one removes it (`--remove`). A test asserts it is
+    **not** installed in a fresh checkout, that it names both the removal command and `--no-verify`, and that a failed
+    typecheck stops the push. `5 pass, 0 fail`.
 682. [x] Add a `clean` script that removes `dist` and caches.
     Proof: new `scripts/clean.ts` lists only build output and caches — `desktop/dist`, `desktop/out`, `cli/dist`,
     `app/dist`, `keystore/.wrangler`, the fuzz log — and removes nothing until it is called with `--write`. Run here: it
@@ -2498,7 +2507,9 @@ Any payment test with real money belongs here too, when one exists.
     `ok  199.0 GB free, 5 GB needed`. An unreadable answer is not a failure (the build tries), and the threshold can be
     passed as an argument. `scripts/build-hygiene.test.ts` pins the edge (exactly 5 GB passes, one byte less does not)
     and the sentence it prints.
-684. [ ] Add a note on the 2 GB asset limit.
+684. [x] Add a note on the 2 GB asset limit.
+    Proof: `docs/release.md` opens with the limit, why the installer has room under it, the two ways out if an asset ever
+    goes over (a split NSIS installer, or the Pages mirror with `_redirects`), and the size check to run before tagging.
 685. [ ] Add a build that works offline with a warm cache.
 686. [ ] Write the offline build steps.
 687. [ ] Test the build on a second machine.

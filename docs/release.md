@@ -1,3 +1,16 @@
+# The 2 GB limit, and what happens at it
+
+A GitHub Release asset can be at most **2 GB**. The Windows installer is about 250 MB, so there is room, but the
+`.dmg` that carries the engine and the `latest.yml` beside it count against the same release. If an asset ever goes
+over: split the installer (NSIS supports a web installer that downloads its payload), or publish the large file on the
+Pages mirror and point the feed at it with `_redirects`.
+
+A release that needs two attempts because of this wastes a tag. Check the built size before tagging:
+
+```bash
+ls -l src/packages/desktop/dist/*.exe src/packages/desktop/dist/*.dmg
+```
+
 # Checking a download against its published checksum
 
 Every release carries `SHA256SUMS-Windows.txt`, `SHA256SUMS-macOS.txt` and `SHA256SUMS-Linux.txt`, one line per
