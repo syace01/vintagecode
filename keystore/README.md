@@ -18,6 +18,9 @@ the app checks offline.
 | `GET /v1/key/<key>` | support lookup: `found`, `live`, `hours`, `ends`, `ladder`. Never returns a device id. `429` past 20 calls per address per 10 minutes |
 | `POST /v1/activate` | `{key, hwid}` to `{lease}`. `429` + `retry-after` past 20 calls per address per 10 minutes |
 | `POST /v1/activate?dry=1` | signs a one-minute lease and writes nothing. Header `x-dry-token` only, and the route is a 404 unless `DRY_TOKEN` is set |
+| `GET /v1/key/<key>/devices` | the seats a key holds, oldest first, with the limit. Device ids only, no key |
+| `DELETE /v1/key/<key>/devices/<id>` | frees one seat, so a replaced machine stops holding one. `404 no_seat` when the id holds none |
+| `POST /v1/revoke` | `{key, reason?}` stops a key from minting another lease. Header `x-admin-token` only, and the route is a 404 unless `ADMIN_TOKEN` is set |
 
 Every JSON error carries a `code` next to `error`, so a support ticket with one string is enough to
 find the request: `{"error":"invalid_key","code":"E-INVALID_KEY"}`.
@@ -47,6 +50,7 @@ bunx wrangler secret put PUBLIC_BASE_URL             # this worker's host, no tr
 bunx wrangler secret put WORKINK_API_KEY             # Work.ink → For Developers → API Keys
 bunx wrangler secret put WORKINK_LINK_ID             # optional, from the Work.ink dashboard
 bunx wrangler secret put HWID_SALT                   # optional; salts the device hash (see below)
+bunx wrangler secret put ADMIN_TOKEN                 # optional; the only credential /v1/revoke takes
 bunx wrangler deploy
 ```
 

@@ -530,8 +530,23 @@ Any payment test with real money belongs here too, when one exists.
     answers 200. 114 keystore tests pass. Not deployed: the live database has no `revoked` table and
     no key is in it, so nothing is refused yet; the code is safe in that state by the fail-open rule.
     There is no route to add a row until item 74.
-74. [ ] Add a `/v1/revoke` route that needs an admin token.
-75. [ ] Keep the admin token in a Cloudflare secret only.
+74. [x] Add a `/v1/revoke` route that needs an admin token.
+    Proof: `POST /v1/revoke` takes `{ key, reason? }` and returns `{ keyId, revoked: true }`. It reads
+    the admin token from the `x-admin-token` header only, because a query token lands in the Workers
+    log and any proxy access log, and it answers 404 `not_found` when the header is missing or wrong,
+    or when `ADMIN_TOKEN` is unset, so the route does not advertise itself. Body faults are 400
+    `bad_request`; the insert is an upsert, so revoking twice keeps one row and refreshes the reason;
+    the key is folded to upper case; the reason is cut to 200 characters. Seven cases cover the
+    refusal, the unset secret, both bad-body paths, a read method as 405 with `allow: POST`, a
+    lower-case key, a repeated call, and the end-to-end one: revoke, then activate the same key and
+    get 403 `E-REVOKED`. 144 keystore tests pass. The README lists the route and the secret. Not
+    deployed; the live worker has no such route until a deploy, and no `ADMIN_TOKEN` set.
+75. [x] Keep the admin token in a Cloudflare secret only.
+    Proof: `ADMIN_TOKEN` is read from `env` and never written to disk, logged or put in the repo; the
+    README shows `bunx wrangler secret put ADMIN_TOKEN` beside the other secrets, and the route's
+    background is the same rule the dry-run token follows (header only, 404 when unset). `git grep
+    ADMIN_TOKEN` finds only the Env type, the route, the tests' fake value (`test-admin`) and the
+    README line; no real token exists in the tree.
 76. [ ] Add a test for replay of a used gate token.
 77. [ ] Add a test that two activations of one key use one seat.
 78. [ ] Add a test that the fourth device gets `403` and a readable body.

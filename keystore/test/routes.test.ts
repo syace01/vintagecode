@@ -20,7 +20,9 @@ function makeDB(tables: {
   const gates = tables.gates ?? []
   const pending = tables.pending ?? []
   const devices = tables.devices ?? []
-  const revoked = tables.revoked ?? []
+  // Written back onto `tables`, so a test can read the rows the worker wrote without passing the
+  // array in itself.
+  const revoked = (tables.revoked ??= [])
   const throttle = tables.throttle ?? []
 
   return {
@@ -73,6 +75,19 @@ function makeDB(tables: {
             }
 
             return { meta: { changes: 0 } }
+          }
+
+          if (query.includes("INSERT INTO revoked")) {
+            const [id, at, reason] = values
+            const row = revoked.find((entry) => entry.key_id === id)
+            if (row) {
+              row.revoked_at = at
+              row.reason = reason
+            } else {
+              revoked.push({ key_id: id, revoked_at: at, reason })
+            }
+
+            return { meta: { changes: 1 } }
           }
 
           if (query.includes("DELETE FROM devices")) {
@@ -664,6 +679,78 @@ describe("revoked keys", () => {
     )
 
     expect(response.status).toBe(200)
+  })
+})
+
+describe("revoke a key", () => {
+  const hwid = `vc-${"f".repeat(32)}`
+  const secret = { ADMIN_TOKEN: "test-admin" }
+  const revoke = (body: unknown, headers: Record<string, string> = { "x-admin-token": "test-admin" }, tables: Parameters<typeof makeDB>[0] = { keys: [key] }) =>
+    post("/v1/revoke", body, tables, secret, headers)
+
+  test("stops the key, and activate then refuses it", async () => {
+    const tables: Parameters<typeof makeDB>[0] = { keys: [key], devices: [] }
+    const response = await revoke({ key: key.key, reason: "refund" }, undefined, tables)
+
+    expect(response.status).toBe(200)
+    expect(await response.json()).toMatchObject({ revoked: true, keyId: await keyId(key.key) })
+    expect(tables.revoked).toHaveLength(1)
+
+    // The same tables then refuse a lease for that key, end to end.
+    const activate = await post("/v1/activate", { key: key.key, hwid }, tables)
+
+    expect(activate.status).toBe(403)
+    expect(await activate.json()).toMatchObject({ error: "revoked", code: "E-REVOKED" })
+  })
+
+  test("revoking twice keeps one row", async () => {
+    const tables: Parameters<typeof makeDB>[0] = { keys: [key] }
+
+    await revoke({ key: key.key, reason: "first" }, undefined, tables)
+    const second = await revoke({ key: key.key, reason: "second" }, undefined, tables)
+
+    expect(second.status).toBe(200)
+    expect(tables.revoked).toHaveLength(1)
+    expect(tables.revoked?.[0]?.reason).toBe("second")
+  })
+
+  test("a lower-case key is the same key", async () => {
+    const tables: Parameters<typeof makeDB>[0] = { keys: [key] }
+    const response = await revoke({ key: key.key.toLowerCase() }, undefined, tables)
+
+    expect(response.status).toBe(200)
+    expect(tables.revoked?.[0]?.key_id).toBe(await keyId(key.key))
+  })
+
+  test("no token, a wrong token and a token in the query string are all a 404", async () => {
+    const noToken = await post("/v1/revoke", { key: key.key }, { keys: [key] }, secret)
+    const wrong = await revoke({ key: key.key }, { "x-admin-token": "nope" })
+    const query = await post("/v1/revoke?token=test-admin", { key: key.key }, { keys: [key] }, secret)
+
+    for (const response of [noToken, wrong, query]) {
+      expect(response.status).toBe(404)
+      expect(await response.json()).toMatchObject({ error: "not_found" })
+    }
+  })
+
+  test("an unset admin secret makes the route a 404 even with the header", async () => {
+    const response = await post("/v1/revoke", { key: key.key }, { keys: [key] })
+
+    expect(response.status).toBe(404)
+  })
+
+  test("a missing key is a 400", async () => {
+    const response = await revoke({ reason: "no key" })
+
+    expect(response.status).toBe(400)
+    expect(await response.json()).toMatchObject({ error: "bad_request", code: "E-BAD_REQUEST" })
+  })
+
+  test("a read method is a 405 with post named", async () => {
+    const response = await call("/v1/revoke", { keys: [key] })
+
+    expect(response.status).toBe(405)
+    expect(response.headers.get("allow")).toBe("POST")
   })
 })
 
