@@ -2461,7 +2461,10 @@ Any payment test with real money belongs here too, when one exists.
 654. [x] Cut a full Windows build under 10 minutes.
     Proof: a full installer build ran here today, end to end: `OPENCODE_CHANNEL=dev bun run build` then
     `bunx electron-builder --win nsis --x64 --publish never`. Total **2 m 8.9 s**, exit 0, installer written. Ten minutes
-    was the line; this is a fifth of it.
+    was the line; this is a fifth of it. **What is not in that number:** a prod build first compiles the bundled CLI, and
+    that step builds every platform on its own (`cli-darwin-arm64`, `cli-linux-*`, `cli-windows-*`, 2.6 GB of output here)
+    and did not reach the Windows target in twelve minutes on this machine. The release path pays that; the installer does
+    not.
 655. [x] Write the measured build time down.
     Proof: `docs/manual-checks.md`, **The machine these checks have run on**: 2 m 8.9 s for build and package, of which the
     renderer is 21.3 s. The workflow's own duration is still unknown, and the line says so. What was measured here: a renderer
@@ -2554,8 +2557,10 @@ Any payment test with real money belongs here too, when one exists.
     manifest says 2.3.0.
 677. [x] Add a bump script that edits all version places.
     Proof: `bun scripts/version.ts --set 2.4.0`, `--bump patch|minor|major`, or `--from-desktop` writes the version in all
-    36 manifests, changing only the version line of each. `bun install --frozen-lockfile` still answers "no changes", so
-    the lockfile does not pin these numbers.
+    36 manifests, changing only the version line of each. **Correction:** the lockfile *does* carry these numbers —
+    `src/bun.lock` lists each workspace package's version, and `bun install` rewrote all 32 entries to 2.3.0. That change is
+    now committed, and `scripts/version.ts` says so in its header: after a bump, run `bun install` and commit the lockfile
+    too, or the next frozen install fails.
 678. [x] Add a test that the bump script touches every place.
     Proof: `scripts/version.test.ts`, 7 cases, including one that walks the tree a second, independent way and asserts the
     set of manifests is the same as the script's — a manifest added later cannot be missed. Also: only the version line

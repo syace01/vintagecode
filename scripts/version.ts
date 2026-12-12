@@ -6,6 +6,10 @@
  * source of truth; this copies its version to the others, which is what `src/script/sync-workspace.ts` calls during a
  * release.
  *
+ * `src/bun.lock` carries the workspace versions too, and `bun install` rewrites them. After a `--set` or `--bump`, run
+ * `cd src && bun install --frozen-lockfile` (or plain `bun install`) so the lockfile matches, then commit both — a
+ * stale lockfile fails the next frozen install.
+ *
  * Run: bun scripts/version.ts                     (print each place; exit 1 when they differ)
  *      bun scripts/version.ts --set 2.4.0         (write that version everywhere)
  *      bun scripts/version.ts --bump patch        (patch, minor or major, from the desktop version)
