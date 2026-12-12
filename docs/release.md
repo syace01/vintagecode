@@ -65,6 +65,13 @@ call it, so the tag, the asset name and the rules cannot drift apart. `local-rel
 `scripts/release/local-release.ps1` still previews the **old** sed rewrite, because its tests run against a fixture that
 holds no generator. Do not use it to predict what a release will write.
 
+## The dev and beta channels
+
+A channel other than prod writes its feed to `<out>/<channel>/`, so the app asks for `/dev/latest.yml`. Pages reads **one**
+`_redirects` per deploy, at the root, and ignores a copy in a subfolder — so a channel's download rules are merged into the
+root file, and only that channel's own lines are replaced. A dev release therefore keeps the prod rules, and a prod release
+keeps the dev ones. Checked with a dry run: after a prod run at 2.3.0 and a dev run at 2.4.0, the root file carried both.
+
 ## Before a release, on every push
 
 `checks.yml` runs the privacy, docs, a11y, CSS, icon, version, toolchain, secret and user string checks, `bun test ./scripts`,

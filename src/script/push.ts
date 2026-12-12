@@ -23,7 +23,7 @@
 //      CLOUDFLARE_API_TOKEN + CLOUDFLARE_ACCOUNT_ID authenticate wrangler.
 
 import { parseArgs } from "node:util"
-import { redirectsFor } from "./redirects"
+import { mergeRedirects, redirectsFor } from "./redirects"
 import { cp, mkdir, readFile, readdir, rm, stat, writeFile } from "node:fs/promises"
 import { dirname, join, resolve } from "node:path"
 
@@ -144,7 +144,19 @@ const feedFile = join(channelDir, "latest.yml")
 await writeFile(feedFile, yml)
 
 // The download redirect is written from the same version, so the app can never fetch an older build than the feed says.
-await writeFile(join(channelDir, "_redirects"), redirectsFor(version, values.repo ?? "syace01/vintagecode"))
+const repo = values.repo ?? "syace01/vintagecode"
+const prefix = channel === "prod" ? "" : `/${channel}`
+
+await writeFile(join(channelDir, "_redirects"), redirectsFor(version, repo, prefix))
+
+// Pages reads one `_redirects` per deploy, at the root, and ignores a copy in a subfolder. A channel's rules go into the
+// root file as well, merged, so a dev release neither loses the prod rules nor leaves its own download without a rule.
+if (prefix !== "") {
+  const rootFile = join(out, "_redirects")
+  const existing = await readFile(rootFile, "utf8").catch(() => "")
+
+  await writeFile(rootFile, mergeRedirects(existing, version, repo, prefix))
+}
 
 // The versioned copy is what the feed points at; keep the copy the download page links to
 // beside it so site/downloads and updates/ never drift apart.

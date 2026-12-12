@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test"
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
-import { redirectsFor } from "../src/script/redirects"
+import { mergeRedirects, redirectsFor } from "../src/script/redirects"
 
 const text = redirectsFor("2.3.0", "syace01/vintagecode")
 
@@ -31,7 +31,27 @@ describe("the feed host's redirects", () => {
   })
 
   test("the feed itself is served, not redirected", () => {
-    expect(text).toContain("/latest.yml                               /latest.yml 200")
+    expect(text).toMatch(/^\/latest\.yml\s+\/latest\.yml 200$/m)
+  })
+
+  test("a channel's rules carry its prefix, and land in the root file", () => {
+    const dev = redirectsFor("2.3.0", "syace01/vintagecode", "/dev")
+
+    expect(dev).toMatch(/^\/dev\/latest\.yml\s+\/dev\/latest\.yml 200$/m)
+    expect(dev).toContain("/dev/vintagecode-desktop-win-x64.exe")
+    expect(dev).toContain("releases/download/v2.3.0/vintagecode-desktop-win-x64-2.3.0.exe")
+  })
+
+  test("merging a dev release keeps the prod rules, and replaces only the dev ones", () => {
+    const prod = redirectsFor("2.3.0", "syace01/vintagecode")
+    const once = mergeRedirects(prod, "2.4.0-dev.1", "syace01/vintagecode", "/dev")
+    const twice = mergeRedirects(once, "2.4.0-dev.2", "syace01/vintagecode", "/dev")
+
+    expect(twice).toContain("/vintagecode-desktop-win-x64.exe")
+    expect(twice).toContain("releases/download/v2.3.0/vintagecode-desktop-win-x64-2.3.0.exe")
+    expect(twice).toContain("releases/download/v2.4.0-dev.2/")
+    expect(twice).not.toContain("2.4.0-dev.1")
+    expect(twice.trim().split("\n").filter((line) => line.startsWith("/*"))).toHaveLength(1)
   })
 
   test("the catch-all is last, so it cannot swallow a rule above it", () => {
