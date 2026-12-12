@@ -3,6 +3,17 @@
 A test runs code. These need a person, a screen, or a network, and none of them is covered by the suites in this
 repository. Run the list before a release; write the date and the build beside each line.
 
+## Waiting on one decision, today (2026-12-12)
+
+Three actions and one file. None is a code change, and each closes named lines in `UPGRADES.md`.
+
+| action | command | what it closes |
+| --- | --- | --- |
+| Deploy the landing page | `bunx wrangler pages deploy site --project-name vintagecode --branch main` | the CSP and HSTS of 581, the skip link and the "Your data" section, and the daily `tls.yml` job |
+| Deploy the key server | `cd keystore && bunx wrangler deploy` | the missing HSTS and `nosniff` on the live worker, and the plain-http answer of 599 |
+| Install this build | run `src/packages/desktop/dist/vintagecode-desktop-win-x64.exe` | the install, upgrade and remove lines below (692 to 696), and the runtime half of 539 |
+| Delete or port the older script | `scripts/release/local-release.ps1` | it previews a rewrite that no longer exists; it says so in `docs/release.md` |
+
 ## A release build, installed (not a dev run)
 
 - [ ] The installer finishes, the app starts from the Start menu, and About shows the version in `latest.yml`.
