@@ -518,7 +518,18 @@ Any payment test with real money belongs here too, when one exists.
     the 16-hex shape, and checks the key itself is not in the payload. 111 keystore tests and 102
     license tests pass; desktop typecheck reports no errors in 3,458 files. Not deployed, so no live
     lease carries the claim yet.
-73. [ ] Add a revoked-keys table and check it on activate.
+73. [x] Add a revoked-keys table and check it on activate.
+    Proof: `schema.sql` adds `revoked (key_id PRIMARY KEY, revoked_at NOT NULL, reason)`, holding the
+    short id a lease carries (item 72) and never the key itself, so the table is useless to a reader.
+    `activate` checks it after the expiry test and before any seat is touched, and answers
+    `{ error: "revoked" }` with `code: "E-REVOKED"`; the app already maps `revoked` to
+    `license.error.revoked` ("That key was revoked."). The check fails open: a database that has not
+    run the schema yet has no `revoked` table, and a missing table logs a warning and lets the
+    activation through, the same rule the rate limiter follows. Three cases: a revoked key is 403
+    with no seat spent, another key's row does not stop this key, and a table that throws still
+    answers 200. 114 keystore tests pass. Not deployed: the live database has no `revoked` table and
+    no key is in it, so nothing is refused yet; the code is safe in that state by the fail-open rule.
+    There is no route to add a row until item 74.
 74. [ ] Add a `/v1/revoke` route that needs an admin token.
 75. [ ] Keep the admin token in a Cloudflare secret only.
 76. [ ] Add a test for replay of a used gate token.

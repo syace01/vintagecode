@@ -48,3 +48,11 @@ CREATE TABLE IF NOT EXISTS throttle (
 );
 
 CREATE INDEX IF NOT EXISTS throttle_by_window ON throttle (window);
+
+-- Keys that must not mint another lease. `key_id` is the short id a lease carries (see
+-- src/keyid.ts), not the key itself, so this table is useless to anyone who reads it.
+CREATE TABLE IF NOT EXISTS revoked (
+  key_id TEXT PRIMARY KEY,
+  revoked_at INTEGER NOT NULL,
+  reason TEXT
+);

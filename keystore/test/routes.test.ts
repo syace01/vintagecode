@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test"
 import { verifyLease } from "../../src/packages/desktop/src/renderer/license/verify"
 import worker from "../src/index"
+import { keyId } from "../src/keyid"
 
 type Row = Record<string, any>
 
@@ -12,12 +13,14 @@ function makeDB(tables: {
   pending?: Row[]
   devices?: Row[]
   throttle?: Row[]
+  revoked?: Row[]
   down?: boolean
 }) {
   const keys = tables.keys ?? []
   const gates = tables.gates ?? []
   const pending = tables.pending ?? []
   const devices = tables.devices ?? []
+  const revoked = tables.revoked ?? []
   const throttle = tables.throttle ?? []
 
   return {
@@ -51,6 +54,7 @@ function makeDB(tables: {
           }
           if (query.includes("FROM gates")) return gates.find((row) => row.uid === values[0]) ?? null
           if (query.includes("FROM pending")) return pending.find((row) => row.uid === values[0]) ?? null
+          if (query.includes("FROM revoked")) return revoked.find((row) => row.key_id === values[0]) ?? null
           return null
         },
         async all() {
@@ -151,7 +155,9 @@ const post = (
     env(tables, extra),
   )
 
-const now = Date.UTC(2026, 11, 11)
+// From the real clock, not a date written down here: a fixed date turns every case that reads a live key into a
+// time bomb, and the suite starts failing a day later for no reason. The rows are still built relative to each other.
+const now = Date.now()
 const key = { key: "VC-AAAAA-BBBBB-CCCCC-DDDDD", uid: "vc-test", hours: 24, created_at: now, expires_at: now + 86_400_000 }
 
 describe("health", () => {
@@ -613,6 +619,51 @@ describe("delete a seat", () => {
 
     expect(response.status).toBe(405)
     expect(response.headers.get("allow")).toBe("DELETE")
+  })
+})
+
+describe("revoked keys", () => {
+  const hwid = `vc-${"e".repeat(32)}`
+  const listed = async (key: string, reason = "refund") => [{ key_id: await keyId(key), revoked_at: now, reason }]
+
+  test("a revoked key mints no lease and spends no seat", async () => {
+    const devices: Row[] = []
+    const response = await post(
+      "/v1/activate",
+      { key: key.key, hwid },
+      { keys: [key], devices, revoked: await listed(key.key) },
+    )
+
+    expect(response.status).toBe(403)
+    expect(await response.json()).toMatchObject({ error: "revoked", code: "E-REVOKED" })
+    expect(devices).toHaveLength(0)
+  })
+
+  test("another key's row does not stop this one", async () => {
+    const response = await post(
+      "/v1/activate",
+      { key: key.key, hwid },
+      { keys: [key], devices: [], revoked: await listed("VC-BBBBB-CCCCC-DDDDD-EEEEE") },
+    )
+
+    expect(response.status).toBe(200)
+    expect((await response.json()).lease).toBeString()
+  })
+
+  test("a missing table fails open, because a late migration is not a lockout", async () => {
+    const missing = Object.assign([], {
+      find: () => {
+        throw new Error("no such table: revoked")
+      },
+    })
+
+    const response = await post(
+      "/v1/activate",
+      { key: key.key, hwid },
+      { keys: [key], devices: [], revoked: missing as Row[] },
+    )
+
+    expect(response.status).toBe(200)
   })
 })
 

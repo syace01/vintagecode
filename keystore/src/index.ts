@@ -57,8 +57,13 @@ const cors = {
 
 const html = { "content-type": "text/html; charset=utf-8" }
 
-// The browser must not guess a type from the bytes, and a link to this worker must not carry its path onward.
-const safe = { "x-content-type-options": "nosniff", "referrer-policy": "strict-origin-when-cross-origin" }
+// The browser must not guess a type from the bytes, a link to this worker must not carry its path onward, and the
+// host must be reached over https for a year after the first visit.
+const safe = {
+  "x-content-type-options": "nosniff",
+  "referrer-policy": "strict-origin-when-cross-origin",
+  "strict-transport-security": "max-age=31536000; includeSubDomains",
+}
 
 // The paths this worker answers, and the methods each one takes. A wrong method gets a 405 with an
 // `allow` header instead of a 404, so a client typo is named for what it is.
@@ -158,7 +163,7 @@ async function dispatch(request: Request, url: URL, env: Env): Promise<Response>
     if (allowed && !allowed.includes(request.method)) {
       return new Response(JSON.stringify({ error: "method_not_allowed", code: errorCode("method_not_allowed") }), {
         status: 405,
-        headers: { ...cors, "content-type": "application/json", allow: allowed.join(", ") },
+        headers: { ...cors, ...safe, "content-type": "application/json", allow: allowed.join(", ") },
       })
     }
 
@@ -503,6 +508,11 @@ async function activate(request: Request, url: URL, env: Env) {
 
   if (row.expires_at <= now) return json({ error: "expired" }, 403)
 
+  // A key that was stopped mints nothing more, on any machine. The lookup fails open: a database that
+  // has not run the migration yet has no `revoked` table, and a missing table must not lock out every
+  // customer. That is the same rule the rate limiter follows.
+  if (await revoked(key, env)) return json({ error: "revoked" }, 403)
+
   // D1 holds the hash, never the id. A row written before this change still holds the id, so both shapes count as
   // this machine: a returning device keeps its seat and does not spend a second one.
   const stored = await deviceHash(hwid, env.HWID_SALT ?? "")
@@ -545,6 +555,22 @@ async function activate(request: Request, url: URL, env: Env) {
   })
 
   return json({ lease })
+}
+
+// True when the key's short id is in the revocation list. Any failure to read the list answers false,
+// so a deploy that lands before the migration degrades to "nothing revoked" instead of an outage.
+async function revoked(key: string, env: Env) {
+  try {
+    const row = await env.DB.prepare("SELECT key_id FROM revoked WHERE key_id = ?")
+      .bind(await keyId(key))
+      .first<{ key_id: string }>()
+
+    return row !== null && row !== undefined
+  } catch (error) {
+    console.warn("revocation list unavailable; no key is revoked", { error: String(error) })
+
+    return false
+  }
 }
 
 const RATE_WINDOW_SECONDS = 600
