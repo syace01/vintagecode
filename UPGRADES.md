@@ -2168,9 +2168,18 @@ Any payment test with real money belongs here too, when one exists.
 604. [ ] Add a coverage run for `license/` and write the number down.
 605. [ ] Raise `license/` coverage above 90 percent.
 606. [ ] Add a coverage run for `usage-reset/`.
-607. [ ] Add a test for the gate with a 30-second network stall.
-608. [ ] Add a test for the gate with a 500 answer.
-609. [ ] Add a test for the gate with a bad JSON answer.
+607. [x] Add a test for the gate with a 30-second network stall.
+    Proof: new `renderer/license/gate-net-cases.test.ts`: a request that is aborted (what a 30-second stall looks like to
+    the client) is tried three times with waits of 500 ms and 1 s, then the error reaches the caller; the same stall
+    counts as a failure for the breaker, which opens after five. `8 pass, 0 fail` in the file.
+608. [x] Add a test for the gate with a 500 answer.
+    Proof: same file: a 500 is tried again and the third one is handed back with the breaker at one failure; a 500 that
+    clears on the second try answers 200 and leaves the breaker closed; a 400 is returned at once with no wait, because
+    it is an answer.
+609. [x] Add a test for the gate with a bad JSON answer.
+    Proof: same file: a 200 whose body is `not json at all` is handed back untouched and the caller's `json()` rejects;
+    a 200 with the wrong shape is the caller's check; and a client whose breaker has opened throws its own
+    `GateUnreachable`, not a fetch error.
 610. [x] Add a test for a lease whose payload field order changed.
     Proof: new `renderer/license/verify-payload.test.ts`, "a payload whose fields were written in another order still
     verifies": the same claims with sorted keys, signed over those bytes, open. The signature covers the bytes, so no
