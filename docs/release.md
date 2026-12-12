@@ -12,6 +12,25 @@
    never builds.
 10. Put the build lines in the notes: `bun scripts/build-report.ts`.
 
+# Building an installer by hand, for a check
+
+Two commands, and one trap worth knowing.
+
+```bash
+cd src/packages/cli
+OPENCODE_TARGET=windows-x64-baseline bun run script/build.ts --skip-install --skip-web-ui   # 14.5 s
+cd ../../packages/desktop
+export OPENCODE_CHANNEL=prod            # NOT `OPENCODE_CHANNEL=prod bun run build && bunx …`
+bun run build && bunx electron-builder --win nsis --x64 --publish never
+```
+
+The trap: in `VAR=prod command1 && command2`, the variable reaches **only** `command1`. Written that way, `bun run build`
+was prod and `electron-builder` was dev, so the installer came out named **VintageCode Dev** with the dev data folder. Use
+`export`, or put the variable before each command.
+
+Measured here on Windows 10: CLI target 14.5 s, app build and packaging 2 m 11 s, repackaging the same app 50.2 s. Prod
+installer: **211.5 MB**, ProductName `VintageCode`, FileVersion 2.3.0.
+
 # Two ways to make a release
 
 |  | on this machine (`push.bat`) | in GitHub Actions |

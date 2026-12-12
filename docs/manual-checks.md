@@ -30,8 +30,11 @@ repository. Run the list before a release; write the date and the build beside e
 
 - **Windows 10, version 10.0.19045** (22H2), x64. A renderer build and the whole script suite run here, and a full
   installer build was made here on 2026-12-11: **2 m 8.9 s** for build and package, installer **237.1 MB**, exit 0.
-- That build used `OPENCODE_CHANNEL=dev`, so its name is **VintageCode Dev** and its data folder is the dev one. A prod
-  build needs the CLI in `src/packages/cli/dist`, which was empty.
+- A **prod** installer was made afterwards on the same machine: `OPENCODE_CHANNEL=prod`, ProductName **VintageCode**, FileVersion
+  **2.3.0**, **211.5 MB**, and the app started from it and wrote to `%APPDATA%\ai.vintagecode.desktop`.
+- A prod build needs the bundled CLI first. One target is enough and takes 14.5 s; the full CLI build emits every platform
+  and did not finish in twelve minutes here.
+- First window, three starts: shown **54–81 ms** after the entry module (median 78), every layer ready at 228–265 ms.
 - Windows 11, a fresh user account, no GPU drivers and antivirus on: **not tested.** Those are separate lines in
   `UPGRADES.md` for that reason.
 

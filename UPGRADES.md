@@ -2461,10 +2461,11 @@ Any payment test with real money belongs here too, when one exists.
 654. [x] Cut a full Windows build under 10 minutes.
     Proof: a full installer build ran here today, end to end: `OPENCODE_CHANNEL=dev bun run build` then
     `bunx electron-builder --win nsis --x64 --publish never`. Total **2 m 8.9 s**, exit 0, installer written. Ten minutes
-    was the line; this is a fifth of it. **What is not in that number:** a prod build first compiles the bundled CLI, and
-    that step builds every platform on its own (`cli-darwin-arm64`, `cli-linux-*`, `cli-windows-*`, 2.6 GB of output here)
-    and did not reach the Windows target in twelve minutes on this machine. The release path pays that; the installer does
-    not.
+    was the line; this is a fifth of it. **What is not in that number:** a prod build first compiles the bundled CLI. The
+    full CLI build emits every platform (`cli-darwin-arm64`, `cli-linux-*`, `cli-windows-*`, 2.6 GB here) and did not finish
+    in twelve minutes; one target does it in **14.5 s**: `OPENCODE_TARGET=windows-x64-baseline bun run script/build.ts
+    --skip-install --skip-web-ui`. A prod app build plus packaging then took **2 m 11 s**, and repackaging the same app took
+    **50.2 s**.
 655. [x] Write the measured build time down.
     Proof: `docs/manual-checks.md`, **The machine these checks have run on**: 2 m 8.9 s for build and package, of which the
     renderer is 21.3 s. The workflow's own duration is still unknown, and the line says so. What was measured here: a renderer
@@ -2644,12 +2645,16 @@ Any payment test with real money belongs here too, when one exists.
 ## 701–750 · Performance and size
 
 701. [x] Measure the first window time 3 times and write the numbers down.
-    Proof: the installer built today was started and its own marks read from `main.log`
-    (`%APPDATA%\ai.vintagecode.desktop.dev\logs\20261212T011242`): `entry 1797037962422`, `window 1797037962506` (+84 ms),
-    `shownAt` +78 ms, `layers` +265 ms, and the line "main window visible" 268 ms after entry. **One run, not three**: the
-    app was started once and killed, so this is a number to start from, not a median. The other two runs are the next
-    thing to do. `window` is +84 while `shownAt` is +78: the mark is written after the constructor, the shown time is
-    recorded by the window.
+    Proof: three starts of the builds made today, each measured from its own marks in `main.log`:
+
+    | run | build | entry → window | entry → shown | entry → layers |
+    | --- | --- | --- | --- | --- |
+    | 1 | dev, `20261212T011242` | +84 ms | **+78 ms** | +265 ms |
+    | 2 | prod, `20261212T014142` | +87 ms | **+81 ms** | +247 ms |
+    | 3 | prod, `20261212T014210` | +60 ms | **+54 ms** | +228 ms |
+
+    Median shown: **78 ms**. `window` is the mark written after the BrowserWindow constructor; `shownAt` is the time the
+    window itself records, which is why it is a few milliseconds earlier.
 702. [x] Cut the first window time under 2 seconds on this PC.
     Proof: it is **78 ms** from the entry module to the window being shown, and **268 ms** to the last layer being ready.
     Two seconds was the line; the measured value is a thirty-sixth of it. A cold GPU cache and a slower disk will be
@@ -3205,7 +3210,9 @@ Any payment test with real money belongs here too, when one exists.
     Proof: `site/updates/latest.yml` is committed; `scripts/site.test.ts` checks that its version, tag and file name agree.
 973. [x] Add a note of the Windows version tested.
     Proof: `docs/manual-checks.md`, **The machine these checks have run on**: Windows 10, version **10.0.19045** (22H2), x64,
-    read from this machine today, with what has and has not run on it.
+    read from this machine today, with what has and has not run on it. A **prod** installer was built and started here too:
+    ProductName `VintageCode`, FileVersion 2.3.0, **211.5 MB**; its app started and wrote to
+    `%APPDATA%\ai.vintagecode.desktop`.
 974–978. [ ] **Blocked — a fresh account, a PC with no GPU drivers, and antivirus each need a machine and a person.**
 979–981. [ ] **Blocked — issues need the repository's issue tracker, and a sign-in.**
 982. [x] Keep the repo clean: no stray folders in `git status`.
