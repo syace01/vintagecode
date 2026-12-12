@@ -5,7 +5,8 @@
   --line: #1e242c;
   --text: #eceef1;
   --muted: #9aa3ad;
-  --faint: #6d7681;
+  /* #6d7681 was 4.32:1 on the page background, under the 4.5:1 line for body text. */
+  --faint: #7d8792;
   --accent: #24e07a;
 }
 
@@ -69,6 +70,14 @@ footer nav {
   gap: 22px;
   color: var(--muted);
   font-size: 14px;
+}
+
+/* A link is a hit target, not a word: 14 px of text is 20 px of box, too small on a phone. */
+.nav nav a,
+footer nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
 }
 
 .nav nav a:hover,
@@ -313,6 +322,41 @@ footer {
   footer {
     flex-direction: column;
     align-items: flex-start;
+  }
+}
+
+/* The first thing Tab reaches: out of sight until it has focus, then a bar at the top. */
+.skip {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 20;
+  padding: 10px 16px;
+  border-radius: 0 0 10px 0;
+  background: var(--accent);
+  color: #05130b;
+  font-weight: 650;
+}
+
+.skip:focus {
+  left: 0;
+}
+
+/* A person who asked the system for less motion should not get a glide or a lift. */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+
+  .button:hover {
+    transform: none;
   }
 }
 

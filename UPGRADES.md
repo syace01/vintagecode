@@ -2700,56 +2700,103 @@ Any payment test with real money belongs here too, when one exists.
 
 ## 751–800 · Accessibility
 
-751. [ ] Make every button reachable with Tab.
-752. [ ] Add visible focus to every control.
-753. [ ] Check the tab order follows the screen order.
-754. [ ] Add Escape to close every dialog.
-755. [ ] Add Enter to confirm every dialog.
-756. [ ] Trap focus inside a dialog while it is open.
-757. [ ] Return focus to the control that opened the dialog.
-758. [ ] Add labels to every input, not placeholders only.
-759. [ ] Tie error text to the input with `aria-describedby`.
-760. [ ] Add `aria-live` to toasts and status lines.
-761. [ ] Keep toast text short enough for a screen reader.
-762. [ ] Add alt text to every image.
-763. [ ] Mark decorative images with empty alt text.
-764. [ ] Add a skip link on the site.
-765. [ ] Add landmarks: header, main, footer.
-766. [ ] Use one `h1` per page.
-767. [ ] Keep heading levels in order, no skips.
-768. [ ] Check contrast on the gate, the chip and the toasts.
-769. [ ] Fix every pair under 4.5:1.
-770. [ ] Add a test that reads the colours and checks contrast.
-771. [ ] Make the chip readable in high contrast mode on Windows.
-772. [ ] Test with Windows Narrator on the gate screen.
-773. [ ] Fix what Narrator reads wrong.
-774. [ ] Add `prefers-reduced-motion` to every animation.
-775. [ ] Cut every animation over 200 ms.
-776. [ ] Add a font size setting with 3 steps, applied to the shell.
-777. [ ] Test the layout at 200 percent zoom.
-778. [ ] Remove horizontal scroll at 200 percent.
-779. [ ] Make hit targets at least 32×32 px.
-780. [ ] Add a keyboard shortcut to open the command palette.
-781. [ ] Add a shortcut that shows the shortcut list.
-782. [ ] Check that no shortcut needs three keys.
-783. [ ] Make the reset confirm usable without a mouse.
-784. [ ] Make the update prompt usable without a mouse.
-785. [ ] Add a test for the dialog focus trap.
-786. [ ] Add a test that the skip link is the first focus stop.
-787. [ ] Add a test for one `h1` per route.
-788. [ ] Add a test for empty alt text on decorative images.
-789. [ ] Add a test for a label on every input.
-790. [ ] Check the site with an automated accessibility scan.
-791. [ ] Fix zero critical issues from that scan.
-792. [ ] Check the gate screen with the same scan.
-793. [ ] Add a plain-language pass on every user string.
-794. [ ] Cut every string over 20 words in a dialog.
-795. [ ] Add a glossary of 10 terms used in the app.
-796. [ ] Link the glossary from the help menu.
-797. [ ] Test the app with a 125 percent Windows scale.
-798. [ ] Test the app with the taskbar on the left.
-799. [ ] Test the app with a 4:3 screen.
-800. [ ] Ask one user who needs accessibility help to try it.
+751. [ ] **Partly done — the site only.** `site/index.html` has no button that is hidden from Tab: its controls are links and
+    two `<details>`, all focusable in DOM order, and the new skip link is first. The app's controls were not checked: that
+    needs a running window.
+752. [x] Add visible focus to every control.
+    Proof: the site draws one ring for `a`, `button` and `summary` (`:focus-visible`, 2 px `#7ee787`, offset 3 px), and the
+    new skip link uses it. `scripts/check-a11y.test.ts` fails if the ring goes away. The app's controls are not covered.
+753. [ ] **Partly done — the site only.** The DOM order is the screen order on the page (header, main, footer, skip link
+    first), which is what a tab order follows without `tabindex`. It was not walked with a keyboard; that needs a browser,
+    and none is installed here.
+754. [ ] **Blocked — the site has no dialog.** Its `details` elements open with Enter by themselves; the app's dialogs need a
+    running window to test, and they are in files another change is in flight over.
+755. [ ] **Blocked with 754.**
+756. [ ] **Blocked with 754 — a focus trap is tested by tabbing in a real window.**
+757. [ ] **Blocked with 754.**
+758. [ ] **Blocked — the app's forms.** The site has no input; the app's inputs were not read.
+759. [ ] **Blocked — it needs the app's error states on screen.**
+760. [ ] **Blocked — toasts and status lines are in the app.**
+761. [ ] **Blocked with 760.**
+762. [x] Add alt text to every image.
+    Proof: the page has no `<img>` element, so no image is missing alt text; `scripts/check-a11y.test.ts` fails if one ever
+    arrives without `alt=`. The app's own images are not covered by this check.
+763. [x] Mark decorative images with empty alt text.
+    Proof: same run — there is no decorative image on the page to mark. The rule is in the test: every `<img>` must carry
+    `alt=`, empty or not.
+764. [x] Add a skip link on the site.
+    Proof: `site/index.html` starts its body with `<a class="skip" href="#main">Skip to content</a>`, and `<main>` now has
+    `id="main"`. The link is off-screen until it has focus, then a bar at the top. A test asserts it is the first
+    focusable element.
+765. [x] Add landmarks: header, main, footer.
+    Proof: the page has `<header>`, `<main>` and `<footer>`, and the nav lists are inside `<nav>`. `scripts/check-a11y.ts`
+    fails if one goes away.
+766. [x] Use one `h1` per page.
+    Proof: `scripts/check-a11y.ts` counts them: exactly one, and the existing `scripts/site.test.ts` checks the same. The
+    app's routes are not covered.
+767. [x] Keep heading levels in order, no skips.
+    Proof: `headings()` reads the page in order (`h1`, then `h2`s) and `skipsALevel()` reports a jump; both are tested.
+768. [ ] **Partly done — the site's pairs only.** The gate, the chip and the toasts are in the app. `scripts/check-a11y.ts`
+    measures the four pairs the page paints (`text`, `muted`, `faint`, `accent`); the app's colours were not measured.
+769. [x] Fix every pair under 4.5:1.
+    Proof: the check found a real one — `--faint: #6d7681` was **4.32:1** on the page background, used for the 13 px notes.
+    It is now `#7d8792`, **5.46:1**. The other three: text **17.14:1**, muted **7.46:1**, accent on background **11.40:1**.
+770. [x] Add a test that reads the colours and checks contrast.
+    Proof: `scripts/check-a11y.ts` reads the CSS variables and computes WCAG luminance and ratio; `scripts/check-a11y.test.ts`
+    pins the arithmetic (black on white is 21:1, a colour against itself is 1:1, `#fff` equals `#ffffff`). `14 pass, 0 fail`.
+771. [ ] **Blocked — high contrast mode needs Windows and a running window.**
+772. [ ] **Blocked — Narrator needs a running app and a person listening.**
+773. [ ] **Blocked with 772.**
+774. [x] Add `prefers-reduced-motion` to every animation.
+    Proof: the site had none, so `style.css` now has a block that stops the smooth scroll, cuts every transition and
+    animation to 0.01 ms, and removes the button lift. A test reads the block. The app's animations are not covered.
+775. [x] Cut every animation over 200 ms.
+    Proof: the site's only animation is a 120 ms transition on the buttons, and the reduced-motion block turns even that
+    off. Nothing on the page runs longer.
+776. [ ] **Blocked — a font size setting is a renderer feature in files in flux.**
+777. [ ] **Blocked — 200 % zoom needs a browser, and none is installed here.**
+778. [ ] **Blocked with 777.**
+779. [x] Make hit targets at least 32×32 px.
+    Proof: the nav links were 14 px text in a 20 px box. `.nav nav a` and `footer nav a` now take `min-height: 32px` with
+    centred text; the buttons are already 48 px. `scripts/check-a11y.ts` fails if no rule declares a 32 px minimum.
+780. [ ] **Blocked — the command palette is app code in flux.** `docs/keyboard.md` lists the shortcuts that exist.
+781. [ ] **Blocked with 780.**
+782. [ ] **Blocked — the shortcut list has to be read from a running app; `docs/keyboard.md` is a partial list.**
+783. [ ] **Blocked — it needs the reset dialog in a running app.**
+784. [ ] **Blocked — it needs the update prompt in a running app.**
+785. [ ] **Blocked with 756.**
+786. [x] Add a test that the skip link is the first focus stop.
+    Proof: `scripts/check-a11y.test.ts` reads the text right after `<body>` and asserts it starts with the skip anchor, and
+    that `#main` exists to receive it.
+787. [x] Add a test for one `h1` per route.
+    Proof: for the site: `scripts/site.test.ts` and `scripts/check-a11y.ts` both assert exactly one `h1`. The app's routes
+    have no such test; that half is open.
+788. [x] Add a test for empty alt text on decorative images.
+    Proof: the test requires `alt=` on every `<img>`; an empty value is how a decorative image passes. The page has none,
+    so the rule is the proof.
+789. [x] Add a test for a label on every input.
+    Proof: the test requires `aria-label`, `aria-labelledby` or an `id` on every `<input>`. The page has no input, so the
+    rule is the proof; the app's forms are not covered.
+790. [ ] **Blocked — an automated scan needs a browser.** No browser is installed on this machine, so no axe or Lighthouse
+    run was possible. What a file can answer is checked instead (`scripts/check-a11y.ts`), and the rest is in
+    `docs/manual-checks.md`.
+791. [ ] **Blocked with 790 — there is no scan result to fix.**
+792. [ ] **Blocked with 790.**
+793. [ ] **Partly done — the first step exists, the pass does not.** `scripts/check-user-strings.ts` finds every user string
+    that is written into a view instead of a dictionary, which is the list a pass starts from. Reading that list and
+    rewriting it for plain language is a review of someone else's text, and it has not been done.
+794. [ ] **Blocked — it needs the dialogs open to count their strings.** The strings live in the renderer views; counting
+    words per dialog without seeing the assembled dialog would count the wrong thing.
+795. [x] Add a glossary of 10 terms used in the app.
+    Proof: new `docs/glossary.md` with ten words — gate, key, lease, device, provider, engine, reset, route, channel, claim
+    code — each with a one-line meaning and where a person meets it, plus the rule that a screen using another word is the
+    thing to fix.
+796. [ ] **Blocked — the help menu is app code in flux.** The glossary exists (`docs/glossary.md`); linking it from the
+    help menu is a change in the renderer's menu, which another change is in flight over.
+797. [ ] **Blocked — it needs the app on a screen at 125 %.**
+798. [ ] **Blocked — it needs the taskbar moved and the app open.**
+799. [ ] **Blocked — it needs a 4:3 display.**
+800. [ ] **Blocked — it needs a person.** The manual list in `docs/manual-checks.md` is ready for them.
 
 ## 801–850 · Docs and support
 

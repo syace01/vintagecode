@@ -27,6 +27,9 @@ jobs:
         run: bun install --frozen-lockfile
         working-directory: src
 
+      - name: The landing page is reachable and readable
+        run: bun scripts/check-a11y.ts
+
       - name: The site stylesheet is used and small
         run: bun scripts/check-css.ts
 
