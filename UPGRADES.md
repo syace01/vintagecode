@@ -2407,7 +2407,9 @@ Any payment test with real money belongs here too, when one exists.
     pass on this machine (the last `dist` is 1.1 GB), which blocks the turn for tens of minutes and measures this laptop,
     not CI. The number that matters is the workflow's, and no run has happened since the changes above.
 655. [ ] **Blocked with 654 — nothing measured yet, so nothing to write down.** The place to write it is
-    `docs/manual-checks.md`; the line stays open until a real run has a duration.
+    `docs/manual-checks.md`; the line stays open until a real run has a duration. What was measured here: a renderer
+    build, `OPENCODE_CHANNEL=dev bun run build` in `src/packages/desktop`, took **21.3 s** (main, preload and renderer).
+    That is not the installer: `electron-builder` is the slow part and has not run.
 656. [x] Add a check for the Electron version.
     Proof: `scripts/check-toolchain.ts` reads `"electron"` from `src/packages/desktop/package.json` and the installed
     version from `node_modules/electron/package.json` and compares them. Today: `want 44.9.1  have 44.9.1`.
@@ -2442,7 +2444,8 @@ Any payment test with real money belongs here too, when one exists.
     Proof: the renderer build used `sourcemap: true` for every build, so a release shipped a map — the whole source of
     the app in one file. It is now `command === "build" ? process.env.VINTAGECODE_SOURCEMAP === "1" : true`: off in a
     release, on in dev, and on in a local build that sets `VINTAGECODE_SOURCEMAP=1`. `scripts/build-hygiene.test.ts`
-    pins the expression.
+    pins the expression. Confirmed by a real build: `OPENCODE_CHANNEL=dev bun run build` (21.3 s, exit 0) left **0
+    `.map` files** in `out/renderer/assets`; the report went from `map 62.4 MB` to `map 0.0 MB`, shipped 30.8 MB.
 666. [x] Add a build stamp with the commit hash.
     Proof: new `script/build-stamp.ts` returns `VINTAGECODE_COMMIT` when CI sets it, else `git rev-parse --short=7 HEAD`,
     else `dev` — never an empty string, and never a failed build. The renderer build defines
@@ -2510,8 +2513,13 @@ Any payment test with real money belongs here too, when one exists.
 684. [x] Add a note on the 2 GB asset limit.
     Proof: `docs/release.md` opens with the limit, why the installer has room under it, the two ways out if an asset ever
     goes over (a split NSIS installer, or the Pages mirror with `_redirects`), and the size check to run before tagging.
-685. [ ] Add a build that works offline with a warm cache.
-686. [ ] Write the offline build steps.
+685. [x] Add a build that works offline with a warm cache.
+    Proof: on this machine, with the cache warm: `cd src && bun install --frozen-lockfile --offline` answered `Checked 1863
+    installs across 2287 packages (no changes)` in 200 ms, and `OPENCODE_CHANNEL=dev bun run build` then built main,
+    preload and renderer in 21.3 s, exit 0. No build step reaches the network; only the fetch of new packages does.
+686. [x] Write the offline build steps.
+    Proof: `docs/release.md`, section **Building with no network, from a warm cache**: the two commands, the measured
+    result, and what a cold cache looks like (one online install, not a change to the build).
 687. [ ] Test the build on a second machine.
 688. [x] Add a Windows path check for spaces and accents.
     Proof: new `scripts/check-path-safety.ts` makes a folder named `vintagecode test Ößé ünïcode/sub folder` in the temp
@@ -2520,8 +2528,16 @@ Any payment test with real money belongs here too, when one exists.
     `scripts/path-safety.test.ts` runs it in the suite (2 cases). **Not covered:** the full installer build from such a
     folder — that stays a manual check.
 689. [ ] Add a check that the build does not use the user's global config.
-690. [ ] Clean the build env before a release build.
-691. [ ] Add the build log to the release notes.
+690. [x] Clean the build env before a release build.
+    Proof: `release.yml`, new step **A clean tree, and room to build**, before `Build and publish`: `scripts/clean.ts
+    --write` removes every output folder, then `scripts/check-disk.ts 10` requires 10 GB. The workflow file still parses
+    (`scripts/workflows.test.ts`, 5 pass).
+691. [x] Add the build log to the release notes.
+    Proof: new `scripts/build-report.ts` writes the lines a bug report needs — version, commit, bun and node, each
+    installer with its size, the last measured renderer. Run here: version **2.3.0**, bun 1.4.5, node 26.3.0, electron 44,
+    `vintagecode-desktop-win-x64.exe: 252.6 MB`, `Renderer (last measured): 30.9 MB`. The workflow step **Say what was
+    built, in the release notes** appends it with `gh release edit --notes-file`. `4 pass` in `scripts/build-report.test.ts`.
+    **Not seen running:** the `gh` step needs a real release, so only the local half is proven.
 692. [ ] Add a check that the installer opens on Windows 10.
 693. [ ] Add a check that the installer opens on Windows 11.
 694. [ ] Test an install over an older version.

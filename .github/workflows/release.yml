@@ -48,6 +48,14 @@ jobs:
         run: bun run typecheck
         working-directory: src/packages/desktop
 
+      # A runner is fresh, but a cache or an earlier attempt is not. The release build starts from no output and from
+      # a disk with room for an installer.
+      - name: A clean tree, and room to build
+        shell: pwsh
+        run: |
+          bun "$env:GITHUB_WORKSPACE/scripts/clean.ts" --write
+          bun "$env:GITHUB_WORKSPACE/scripts/check-disk.ts" 10
+
       - name: Build and publish
         shell: pwsh
         env:
@@ -69,6 +77,21 @@ jobs:
       - name: The renderer did not grow past the limit
         shell: pwsh
         run: bun "$env:GITHUB_WORKSPACE/scripts/bundle-size.ts" --check
+
+      # What a bug report needs: the version, the commit, the toolchain and the size of the download, on the page a
+      # person lands on.
+      - name: Say what was built, in the release notes
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $tag = "${{ github.ref_name }}"
+          $version = "${{ inputs.version }}"
+          if ($version) { $tag = "v$version" }
+          bun "$env:GITHUB_WORKSPACE/scripts/build-report.ts" --write "$env:RUNNER_TEMP/build.md"
+          $body = gh release view $tag --json body -q .body
+          "$body" + "`n`n" + (Get-Content "$env:RUNNER_TEMP/build.md" -Raw) | Set-Content -Encoding utf8 "$env:RUNNER_TEMP/notes.md"
+          gh release edit $tag --notes-file "$env:RUNNER_TEMP/notes.md"
 
       - name: Publish the checksums
         shell: pwsh

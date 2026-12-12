@@ -1,3 +1,29 @@
+# How to release, in ten lines
+
+1. `git status` is clean and `bun scripts/version.ts` says every manifest agrees.
+2. Run the checks: `bun test ./scripts`, then `bun run typecheck` in `src/packages/desktop`.
+3. `bun scripts/check-assets.ts` finds the icons; `bun scripts/check-disk.ts` finds 5 GB.
+4. `bun scripts/clean.ts --write`, so no old output goes into the installer.
+5. `push.bat` (or `push.bat --version 2.4.0`) builds the installer and the feed.
+6. `bun scripts/bundle-size.ts --check` is under 10 %.
+7. Install it once, from the build, and open it.
+8. Commit and push the version bump that `push.ts` wrote.
+9. Tag `v<version>` only after steps 1–8 pass, then watch the release workflow.
+10. Put the build lines in the notes: `bun scripts/build-report.ts`.
+
+# Building with no network, from a warm cache
+
+A build needs no network once the packages are in place. This is how to do it on a machine that has built before:
+
+```bash
+cd src && bun install --frozen-lockfile --offline    # packages from the local cache, nothing downloaded
+cd packages/desktop && bun run build                  # main, preload and renderer
+```
+
+Measured here: `bun install --frozen-lockfile --offline` answered `Checked 1863 installs across 2287 packages (no
+changes)` in 200 ms. If the cache is cold the install fails with a message that names the missing package, and the fix is
+one online install — not a change to the build.
+
 # The 2 GB limit, and what happens at it
 
 A GitHub Release asset can be at most **2 GB**. The Windows installer is about 250 MB, so there is room, but the
