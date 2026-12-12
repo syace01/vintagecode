@@ -64,10 +64,22 @@ jobs:
           OPENCODE_TARGET: windows-x64-baseline
         run: bun run --cwd packages/cli build --skip-install
 
+      # A feed that is written on the runner and never published leaves every installed copy on the old version.
+      - name: The Cloudflare secrets are set
+        shell: pwsh
+        env:
+          TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if (-not $env:TOKEN) { throw "CLOUDFLARE_API_TOKEN is not set, so the feed cannot be published" }
+          if (-not $env:ACCOUNT) { throw "CLOUDFLARE_ACCOUNT_ID is not set, so the feed cannot be published" }
+
       - name: Build and publish
         shell: pwsh
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           OPENCODE_CHANNEL: prod
           # The same target the CLI was built for, so `afterPack` finds the architecture it expects.
           OPENCODE_TARGET: windows-x64-baseline
@@ -80,7 +92,7 @@ jobs:
           $version = "${{ inputs.version }}"
           if (-not $version) { $version = "${{ github.ref_name }}".TrimStart("v") }
           if ($version -notmatch '^\d+\.\d+\.\d+$') { throw "bad version: $version" }
-          bun run src/script/push.ts --version $version --github --repo ${{ github.repository }} --out site/updates
+          bun run src/script/push.ts --version $version --github --deploy --repo ${{ github.repository }} --out site/updates
 
       # The renderer is what a person waits for on every start. Ten percent growth fails the release, unless someone
       # records a new baseline on purpose (bundle-size.json, written in the same commit).

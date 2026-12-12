@@ -2908,6 +2908,10 @@ Any payment test with real money belongs here too, when one exists.
     renderer, exit 0.
 803. [x] Add the release steps in 10 lines.
     Proof: `docs/release.md` opens with **How to release, in ten lines**.
+    **Gap found 2026-12-12 and fixed:** the workflow called `push.ts` without `--deploy`, so the feed was written on the
+    runner and never published — an installed copy would never see a new version. It now passes `--deploy`, with
+    `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, and a step before it stops with a named secret when either is unset.
+    `scripts/workflows.test.ts` fails if a release job writes the feed without publishing it.
 804. [x] Add the key server steps in 10 lines.
     Proof: `keystore/README.md`, section **Deploy** — login, D1 create and schema, the eight secrets, deploy.
 805. [x] Add a support page with the top 8 questions.

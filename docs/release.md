@@ -47,6 +47,7 @@ It prints the size, the product name and the file version, and fails on the wron
 | --- | --- | --- |
 | Builds with | the tools installed here | `windows-latest`, pinned by `.bun-version` |
 | Bundled CLI | `build.bat` line 85 builds it | a step builds it before `push.ts`, which never runs `script/build.ts` |
+| Publishes the feed | `push.bat --deploy` | `push.ts --deploy`, with `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`; a step fails first if they are unset |
 | Needs | this laptop awake, a warm cache | a runner, and Actions minutes |
 | Fails when | the machine sleeps, or a disk is full | billing is blocked, or a step breaks on a clean box |
 | Writes | installer, `latest.yml`, checksums, release | the same, plus the build lines in the notes |

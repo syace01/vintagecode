@@ -73,6 +73,18 @@ describe("the workflows", () => {
     }
   })
 
+  test("a release publishes the feed, because an unpublished feed never reaches an installed app", () => {
+    const release = parsed.find((file) => file.name.startsWith("release"))!
+    const text = JSON.stringify(release.doc)
+
+    const runsPush = text.includes("push.ts")
+
+    expect({ runsPush }).toEqual({ runsPush: true })
+    // `--deploy` is what runs `wrangler pages deploy`; without it the feed stays on the runner.
+    expect({ deploy: /push\.ts[^"]*--deploy/.test(text) }).toEqual({ deploy: true })
+    expect({ token: text.includes("CLOUDFLARE_API_TOKEN") && text.includes("CLOUDFLARE_ACCOUNT_ID") }).toEqual({ token: true })
+  })
+
   test("no workflow prints a secret", () => {
     for (const { name } of parsed) {
       const text = readFileSync(join(DIR, name), "utf8")
