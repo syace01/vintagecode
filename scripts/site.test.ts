@@ -65,6 +65,30 @@ describe("the landing page", () => {
   })
 })
 
+// A 360 px phone: the narrowest screen the page claims to work on. A fixed width wider than that is the one thing a
+// browser cannot fix, so it is the one thing a file can prove.
+describe("a 360 px screen", () => {
+  const narrow = css.slice(css.indexOf("@media (max-width: 420px)"))
+
+  test("no rule sets a width wider than a phone", () => {
+    const fixed = [...css.matchAll(/(?:^|[;\s{])((?:min-)?width):\s*(\d+)px/g)].map((match) => Number(match[2]))
+
+    // The rule has to look at something: a regex that matches nothing passes every file.
+    expect(fixed.length).toBeGreaterThan(0)
+    for (const px of fixed) expect(px).toBeLessThanOrEqual(360)
+  })
+
+  test("the nav wraps instead of running off the side", () => {
+    // Four links and the brand are wider than the screen at the 640 px setting, so this block must exist.
+    expect(css).toContain("@media (max-width: 420px)")
+    expect(narrow.slice(0, 1200)).toContain("flex-wrap: wrap")
+  })
+
+  test("the buttons take the full width, which is the easier target", () => {
+    expect(narrow.slice(0, 1200)).toContain("width: 100%")
+  })
+})
+
 // The static half of an accessibility check: what a file can prove without a browser. Colour contrast, tab order and
 // what a screen reader actually says need one, and those are on the manual list in `docs/manual-checks.md`.
 describe("accessibility of the page", () => {

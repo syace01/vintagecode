@@ -54,7 +54,8 @@ describe("this tree's docs", () => {
       .filter((section) => /^\d+\. /.test(section))
       .map((section) => ({ title: section.split("\n")[0]!, body: section }))
 
-    expect(sections.length).toBe(8)
+    // The count is a guard against a broken parse, not a rule about the page: it grows when a question is added.
+    expect(sections.length).toBe(10)
 
     for (const { title, body } of sections) {
       const words = body.split(/\s+/).filter((word) => /[A-Za-z]/.test(word)).length

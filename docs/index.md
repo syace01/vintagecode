@@ -5,7 +5,8 @@ Start here, then follow the one that matches what you are doing.
 | File | Read it when |
 | --- | --- |
 | `README.md` | you want the download, the free key, and the tests |
-| `docs/support.md` | someone has a problem: eight questions, a troubleshooting table, the log path |
+| `docs/support.md` | someone has a problem: ten questions, a troubleshooting table, the log path |
+| `docs/posts.md` | you are about to share the project: three lines for X, a Reddit body, and the limits |
 | `docs/glossary.md` | a word on a screen is unclear; ten words, one line each |
 | `docs/architecture.md` | you want the key flow, the tables, the routes and the error codes on one page |
 | `docs/release.md` | you are making a release: ten lines, the two paths, offline builds, the 2 GB limit |

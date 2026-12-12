@@ -844,7 +844,14 @@ Any payment test with real money belongs here too, when one exists.
     the page is not redeployed.
 136. [ ] **Blocked — needs a phone.** The gate is opened from the app, but the browser a phone runs and the
     layout it shows are the test, and neither is on this machine.
-137. [ ] Make the site usable on a 360 px wide screen.
+137. [x] Make the site usable on a 360 px wide screen.
+    Proof: `site/style.css` has a `@media (max-width: 420px)` block where the nav wraps to a second line (it
+    held four links and the brand, wider than the screen), the buttons take the full width, the page padding
+    drops to 16 px and the h1 to 34 px. Three new cases in `scripts/site.test.ts` keep it: no rule in the
+    stylesheet sets a `width` or `min-width` in px above 360 (and the case fails if it finds no such rule at
+    all), the narrow block exists and wraps the nav, and the narrow block sets `width: 100%`. `bun test
+    ./scripts/site.test.ts` answers `17 pass, 0 fail`; `check-css` reports every class used; `check-a11y`
+    passes. Not seen in a browser at 360 px, so the wrap was not watched.
 138. [ ] Add a dark and light theme that follows the system.
 139. [x] Add a favicon and an app icon that match.
     Proof: new `site/favicon.svg`: the same mark as `src/packages/desktop/icons/prod/icon.png` (dark rounded
@@ -866,10 +873,11 @@ Any payment test with real money belongs here too, when one exists.
     holds three entries. Not live: a Pages deploy is needed before a crawler can read either file.
 143. [ ] Check the site with PageSpeed and fix the top 3 issues.
 144. [x] Keep the site under 100 KB total.
-    Proof: the ten files in `site/` add to 98,981 bytes (`changelog.html` 2,479, `index.html` 6,856,
-    `seats.html` 5,822, `style.css` 6,937, `favicon.svg` 384, `share.svg` 1,894, `share.png` 73,221,
+    Proof: the ten files in `site/` add to 99,695 bytes (`changelog.html` 2,479, `index.html` 6,856,
+    `seats.html` 5,822, `style.css` 7,651, `favicon.svg` 384, `share.svg` 1,894, `share.png` 73,221,
     `robots.txt` 75, `sitemap.xml` 621, `_headers` 692). The PNG is the card a post attaches and no page loads
-    it, so the three pages, the stylesheet and the favicon are 22,478 bytes (about 22 KB).
+    it, so the three pages, the stylesheet and the favicon are 23,192 bytes (about 23 KB). Only 305 bytes are
+    left under the limit, so the next page must be small, or the PNG moves out of `site/`.
 145. [ ] Add a short "how the key works" diagram in plain HTML.
 146. [ ] Add a receipt of which version the user runs, in the key email.
 147. [ ] Write a rule: no ads inside the app, the gate is the only door.

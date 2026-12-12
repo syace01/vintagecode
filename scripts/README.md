@@ -1,6 +1,6 @@
 # What each script answers
 
-One line each, so a check can be found without reading 27 headers. **Runs in** is where it is wired: `checks.yml` on every
+One line each, so a check can be found without reading 28 headers. **Runs in** is where it is wired: `checks.yml` on every
 push, `release.yml` on a release, `tls.yml` on a daily clock, `watch` in `autonomy/watch.sh`, or `hand`.
 
 | script | answers | runs in |
@@ -28,12 +28,14 @@ push, `release.yml` on a release, `tls.yml` on a daily clock, `watch` in `autono
 | `check-user-strings.ts` | is a user string written straight into a screen | `checks.yml` |
 | `clean.ts` | remove what a build leaves behind | `release.yml` |
 | `install-hooks.ts` | install the optional pre-push typecheck | hand |
+| `make-share.ts` | renders `site/share.png`, the 1200×630 card a social post attaches, from `share.svg` | hand |
 | `release-sums.ts` | write the checksum file for a release | `release.yml` |
 | `profile-idle.ps1` | what each process holds while the app sits idle, in Task Manager's own column | hand |
 | `secrets-patterns.ts` | the shapes a secret takes, shared by both secret scans | module |
 | `version.ts` | is the version the same in every manifest | `checks.yml` |
 | `weekly-numbers.ts` | the download count for the weekly note | hand |
 
-Ten of these have no test under their own name: `check-assets`, `check-disk`, `check-docs`, `check-keybinds`,
-`check-path-safety`, `check-reset`, `check-served-key`, `check-toolchain`, `clean` and `secrets-patterns`. Some are covered by
+Eleven of these have no test under their own name: `check-assets`, `check-disk`, `check-docs`, `check-keybinds`,
+`check-path-safety`, `check-reset`, `check-served-key`, `check-toolchain`, `clean`, `make-share` and
+`secrets-patterns`. Some are covered by
 another file (`scripts/docs.test.ts` tests `check-docs.ts`); the rest are one-line answers that a person reads.
