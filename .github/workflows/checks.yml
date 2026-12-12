@@ -39,6 +39,12 @@ jobs:
       - name: The site stylesheet is used and small
         run: bun scripts/check-css.ts
 
+      # resources/icons is generated from icons/prod by copy-icons, and it is not in git, so a fresh runner has no
+      # icons until this step runs. This was the step that failed on every push: the check ran before the copy.
+      - name: Copy the release icons in
+        run: bun script/copy-icons.ts prod
+        working-directory: src/packages/desktop
+
       - name: The icons a release needs are there
         run: |
           bun scripts/check-assets.ts
